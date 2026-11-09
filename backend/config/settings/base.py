@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "habits",
     "tracking",
     "integrations",
+    "focus",
 ]
 
 MIDDLEWARE = [

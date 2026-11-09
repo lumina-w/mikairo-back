@@ -11,6 +11,7 @@ api_v1 = [
     path("", include("habits.urls")),
     path("", include("tracking.urls")),
     path("", include("integrations.urls")),
+    path("", include("focus.urls")),
 ]
 
 urlpatterns = [
