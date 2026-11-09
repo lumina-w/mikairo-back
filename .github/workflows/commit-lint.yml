@@ -1,0 +1,21 @@
+name: Commit lint
+
+# Thin caller. Logic in lumina-w/agents (shared-commitlint.yml).
+# Lints only the commits each push introduces, against .commitlintrc.json,
+# which extends @lumina-w/dev-standards/commitlint at dev-standards-ref,
+# cloned into a scratch install (never this repo's own package.json).
+on:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  commitlint:
+    uses: lumina-w/agents/.github/workflows/shared-commitlint.yml@v4
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+      dev-standards-ref: v0.6.0
+    secrets:
+      DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}

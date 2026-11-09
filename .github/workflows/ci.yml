@@ -1,0 +1,32 @@
+name: CI
+
+# Thin caller. Logic in lumina-w/agents (shared-gitleaks.yml).
+# Documentation phase: there is no application code yet, so the only gate is
+# the secret scan. The stack CI job (`ci`, calling the shared-ci-*.yml workflow
+# of this repo's stack, which ends in `ci / gate`) and the security audit job
+# (`audit`) are added here together with the first application code.
+on:
+  pull_request:
+    branches: [main, stg, dev]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gitleaks:
+    uses: lumina-w/agents/.github/workflows/shared-gitleaks.yml@v4
+    # gitleaks-action lists the PR's commits to scan only the diff, which
+    # needs pull-requests: read. GITLEAKS_LICENSE has to exist in both the
+    # Actions and the Dependabot secret stores (see shared-gitleaks.yml).
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+    secrets:
+      GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

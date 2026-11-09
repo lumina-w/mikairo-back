@@ -1,0 +1,26 @@
+name: Promote dev to stg
+
+# Thin caller. Logic in lumina-w/agents (shared-promote-dev-to-stg.yml).
+# Opens (or reuses) the dev -> stg PR, waits for the required checks and merges it.
+on:
+  schedule:
+    # 05:00 Colombia time (UTC-5, no DST). GitHub cron runs in UTC.
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+# The check wait uses the workflow token: a fine-grained PAT cannot be granted
+# access to checks. actions: read lets `gh pr checks` resolve each check's run.
+permissions:
+  contents: read
+  pull-requests: write
+  checks: read
+  statuses: read
+  actions: read
+
+jobs:
+  promote:
+    uses: lumina-w/agents/.github/workflows/shared-promote-dev-to-stg.yml@v4
+    with:
+      runner-label: '["self-hosted", "build", "lumina-w"]'
+    secrets:
+      PROMOTE_TOKEN: ${{ secrets.PROMOTE_TOKEN }}
