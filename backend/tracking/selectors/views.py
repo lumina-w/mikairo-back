@@ -410,12 +410,17 @@ def week_view(user: Any, start: date, now: datetime | None = None) -> dict[str, 
     }
 
 
-def month_view(user: Any, year: int, month: int, now: datetime | None = None) -> dict[str, Any]:
+def daily_compliance(
+    user: Any,
+    first: date,
+    last: date,
+    habits: list[Habit] | None = None,
+    now: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Per-day counts of daily habit statuses; the rate only covers closed days."""
     now = now or timezone.now()
     today = local_today(user, now)
-    first = date(year, month, 1)
-    last = (date(year + month // 12, month % 12 + 1, 1)) - timedelta(days=1)
-    habits = live_habits(user, last)
+    habits = live_habits(user, last) if habits is None else habits
     loaded = load(habits, first, last)
     out = []
     for day in daterange(first, last):
@@ -443,7 +448,13 @@ def month_view(user: Any, year: int, month: int, now: datetime | None = None) ->
                 ),
             }
         )
-    return {"year": year, "month": month, "days": out}
+    return out
+
+
+def month_view(user: Any, year: int, month: int, now: datetime | None = None) -> dict[str, Any]:
+    first = date(year, month, 1)
+    last = (date(year + month // 12, month % 12 + 1, 1)) - timedelta(days=1)
+    return {"year": year, "month": month, "days": daily_compliance(user, first, last, now=now)}
 
 
 def day_view(user: Any, day: date, now: datetime | None = None) -> dict[str, Any]:
