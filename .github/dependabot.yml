@@ -1,0 +1,22 @@
+version: 2
+
+# Documentation phase: GitHub Actions is the only ecosystem in this repo. The
+# package ecosystem of the stack (pip for kairo-back, npm with pnpm for
+# kairo-front and kairo-page) is added here with its first manifest, grouped
+# and with the chore(deps) prefix, as in the other Lumina W repos.
+#
+# No target-branch on purpose: Dependabot opens its PRs against the default
+# branch, which must be dev so they pass validate-pr-base.yml.
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: chore(ci)
+    groups:
+      github-actions:
+        patterns:
+          - '*'

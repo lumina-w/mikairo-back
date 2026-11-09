@@ -1,0 +1,103 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in `kairo-back`, the Django API of
+Kairo by Lúmina W. `AGENTS.md` carries the same rules in a
+generic form for other agents; the two never contradict each other. This file
+wins over `~/.claude/CLAUDE.md` where they overlap.
+
+## Status
+
+Documentation phase: there is no application code yet. Until the owner opens
+the build phase, the only valid changes here are documentation and repository
+configuration.
+
+## Read before acting
+
+1. `kairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
+2. `kairo-docs/docs/product/mvp-scope.md` and
+   `kairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
+3. `kairo-docs/docs/architecture/backend-modules.md`,
+   `kairo-docs/docs/data-model/erd.md`, `kairo-docs/docs/api/README.md` and
+   `kairo-docs/docs/api/openapi.yaml`.
+4. `kairo-docs/docs/security/security-requirements.md` (SR-1 to SR-26) and
+   `kairo-docs/docs/security/threat-model.md`.
+5. This repository's `docs/architecture.md`, `docs/environment.md`,
+   `docs/security.md` and the latest `docs/checkpoints/` file.
+
+## Scope
+
+- Django project, apps, Celery tasks, the implementation of the OpenAPI design,
+  Docker files of the API stack, deploy scripts.
+- Never: frontend assets, landing content, product-wide documentation (that is
+  `kairo-docs`).
+
+## Rules
+
+- **MVP only.** Nothing outside `kairo-docs/docs/product/mvp-scope.md`. No
+  Phase 2 work (push from server, PDF reports, garden, AI chatbot, Google Fit,
+  Microsoft Calendar, `.xlsx` import, projects and tasks) and no placeholder
+  code for it.
+- **English only** in code, comments, docs, commits and PRs. User-facing text
+  (validation messages, problem details, emails, milestone and report text)
+  goes through Django translations in `es` and `en`.
+- **Security first.** Every queryset is scoped to `request.user`; an object of
+  another user answers 404. `user` never comes from the request body.
+  Serializers whitelist writable fields. OAuth tokens are encrypted at rest
+  and never serialized or logged. No secret in code; environment variables
+  only.
+- **Design before code.** A new or changed endpoint updates
+  `kairo-docs/docs/api/openapi.yaml` and `endpoints.md` first.
+- **Layers.** Business rules in `services.py`; views and serializers stay thin;
+  Celery tasks call services. UUID primary keys, descriptive migration names.
+- **Errors** are RFC 9457 problem details through one exception handler.
+- **The product name** comes from the `APP_NAME` setting; never hardcode
+  "Kairo".
+- **Conventional Commits** with a mandatory scope; no em dashes; dates
+  `DD-MM-YYYY` in documentation.
+
+## Commands (future, placeholders)
+
+None of these exist yet. They will be filled in when the Django project is
+created, following the shared CI workflow `shared-ci-django.yml`.
+
+| What | Command |
+|---|---|
+| Tests | `TBD` (pytest with pytest-django) |
+| Lint | `TBD` (ruff) |
+| Format check | `TBD` (black --check) |
+| Django system check | `TBD` (`python manage.py check`) |
+| Pending migrations | `TBD` (`python manage.py makemigrations --check --dry-run`) |
+| Translations check | `TBD` (`makemessages` without untranslated strings) |
+| Dependency audit | `TBD` (pip-audit) |
+| Dev server | `TBD` |
+
+## Working here
+
+**Allowed without asking:** reading files, `git status`, `git log`,
+`git diff`, `git branch -a`, and, once they exist, the commands above.
+
+**Never do:** push to `dev`, `stg` or `main`; merge; commit `.env` or real
+values; run deploy or restore scripts against a non-local environment; create
+endpoints without user scoping; write business logic in views or serializers;
+start Phase 2 work; copy TerraCore code or content.
+
+## Done criteria
+
+Documentation phase: `kairo-docs/docs/quality/definition-of-done.md`
+("For every change"). Build phase: the same document, "For application code".
+
+## Git
+
+### Shared git flow
+
+<!-- shared-git-flow:start -->
+
+@.claude/shared-git-flow.md
+
+<!-- shared-git-flow:end -->
+
+`.commitlintrc.json` extends `@lumina-w/dev-standards/commitlint` and the
+shared flow callers of `lumina-w/agents` live in `.github/workflows/`,
+byte-identical to the other Lúmina W repos. Local hooks: run
+`bash <path to dev-standards>/setup.sh` once per clone. GitHub settings that
+are still pending: `CONTRIBUTING.md`.
