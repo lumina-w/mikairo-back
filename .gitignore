@@ -1,0 +1,56 @@
+# Environment
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django
+*.sqlite3
+media/
+staticfiles/
+logs/*.log
+*.mo
+
+# Data exports and backups never belong in git
+exports/
+*.dump
+*.sql.gz
+
+# Node (only for @lumina-w/dev-standards)
+node_modules/
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings and hook symlinks from @lumina-w/dev-standards
+.claude/settings.local.json
+.claude/worktrees/
+.claude/hooks/guard_protected_commit.sh
+.claude/hooks/guard_branch_scoped_git.sh
+.claude/hooks/guard_merge_confirmation.sh
