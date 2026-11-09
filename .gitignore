@@ -56,3 +56,6 @@ Thumbs.db
 
 # Runtime data (exports) of local runs
 var/
+
+# Local Redis snapshots
+*.rdb
