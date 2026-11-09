@@ -16,8 +16,8 @@ its own.
 - [x] Django project skeleton, settings per environment, Docker files, `.env.example`, CI (ruff, black, mypy, pytest with PostgreSQL and Redis, pip-audit, bandit, contract test)
 - [x] `core`: base model, owner scoping, RFC 9457 handler, pagination, throttles, idempotency, concurrency, MultiFernet, audit, structured logs
 - [x] `accounts`: email + password and Google via django-allauth headless, verification and recovery, consent, timezone, week start, locale, theme, `/me`, export and deletion (items 1 and 15, account part)
-- [ ] `categories` (item 2)
-- [ ] `habits` and `tracking`: habits, reminders, logs, period results, streaks, archive, milestones (items 3, 5, 6, 7)
+- [x] `categories` (item 2)
+- [x] `habits` and `tracking`: habits, reminders, logs, period results, streaks, archive, milestones (items 3, 5, 6, 7; milestone endpoints with notifications)
 - [ ] Aggregated views (`/today`, `/week`, `/calendar/*`) and sync (item 4)
 - [ ] `integrations`: Google Calendar provider, OAuth, encrypted tokens, incremental sync, broken links (item 10)
 - [ ] `focus`: presets, sessions, preconditions, block suggestion (item 11)

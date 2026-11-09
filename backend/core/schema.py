@@ -26,11 +26,11 @@ class AutoSchema(openapi.AutoSchema):
     """drf-spectacular AutoSchema that documents an explicit DELETE body.
 
     `DELETE /me` takes a confirmation body (contract); spectacular drops
-    bodies on DELETE unless told otherwise.
+    bodies on DELETE, so a view opts in with `delete_has_body = True`.
     """
 
     def _get_request_body(self, direction: str = "request") -> Any:
-        if self.method == "DELETE" and self.get_request_serializer() is not None:
+        if self.method == "DELETE" and getattr(self.view, "delete_has_body", False):
             self.method = "POST"
             try:
                 return super()._get_request_body(direction)

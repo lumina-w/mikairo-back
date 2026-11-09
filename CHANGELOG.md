@@ -9,6 +9,12 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 09-11-2026: `categories`, `habits` and `tracking`: categories with palette
+  colors and reassignment, habits with validation, configuration versions
+  (R6), reminders, archive and soft delete, idempotent logs with check-in
+  slots and negative days, the evaluation engine (periods, streaks, R8
+  archive, R9 milestones), stats and history, the hourly evaluation job, and
+  the `change_seq` sequence for sync.
 - 09-11-2026: Django project skeleton (Python 3.12, Django 5.2, DRF,
   drf-spectacular, Celery with celery-beat), settings per environment,
   Docker image and Compose stack, CI (shared Django workflow, quality job,

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 18:45+0000\n"
+"POT-Creation-Date: 2026-11-09 19:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,15 +17,15 @@ msgstr ""
 msgid "Accept the current privacy policy."
 msgstr "Acepta la política de privacidad vigente."
 
-#: accounts/services/deletion.py:39
+#: accounts/services/deletion.py:40
 msgid "Confirm your password and try again."
 msgstr "Confirma tu contraseña e inténtalo de nuevo."
 
-#: accounts/services/deletion.py:44
+#: accounts/services/deletion.py:46
 msgid "Type your account email to confirm."
 msgstr "Escribe el correo de tu cuenta para confirmar."
 
-#: accounts/services/deletion.py:45
+#: accounts/services/deletion.py:49
 msgid "Does not match your email."
 msgstr "No coincide con tu correo."
 
@@ -68,79 +68,113 @@ msgstr "Tu exportación de datos está lista"
 msgid "Unknown timezone."
 msgstr "Zona horaria desconocida."
 
-#: core/errors.py:33
+#: categories/services/categories.py:19
+msgid "You already have a category with that name."
+msgstr "Ya tienes una categoría con ese nombre."
+
+#: categories/services/categories.py:20
+msgid "Already in use."
+msgstr "Ya está en uso."
+
+#: categories/services/categories.py:75
+msgid "Choose another of your categories."
+msgstr "Elige otra de tus categorías."
+
+#: core/errors.py:38
 msgid "Validation error"
 msgstr "Error de validación"
 
-#: core/errors.py:34
+#: core/errors.py:39
 msgid "Confirmation does not match"
 msgstr "La confirmación no coincide"
 
-#: core/errors.py:35
+#: core/errors.py:40
 msgid "Invalid cursor"
 msgstr "Cursor no válido"
 
-#: core/errors.py:36
+#: core/errors.py:41
 msgid "Authentication required"
 msgstr "Debes iniciar sesión"
 
-#: core/errors.py:37
+#: core/errors.py:42
 msgid "Recent authentication required"
 msgstr "Debes confirmar tu identidad de nuevo"
 
-#: core/errors.py:38
+#: core/errors.py:43
 msgid "Permission denied"
 msgstr "Permiso denegado"
 
-#: core/errors.py:39
+#: core/errors.py:44
 msgid "Email not verified"
 msgstr "Correo sin verificar"
 
-#: core/errors.py:40
+#: core/errors.py:45
 msgid "Not found"
 msgstr "No encontrado"
 
-#: core/errors.py:41
+#: core/errors.py:46
 msgid "Method not allowed"
 msgstr "Método no permitido"
 
-#: core/errors.py:42
+#: core/errors.py:47
 msgid "Not acceptable"
 msgstr "Formato no aceptable"
 
-#: core/errors.py:43
+#: core/errors.py:48
 msgid "The resource changed since you read it"
 msgstr "El recurso cambió desde que lo leíste"
 
-#: core/errors.py:44
+#: core/errors.py:49
+msgid "That name is already in use"
+msgstr "Ese nombre ya está en uso"
+
+#: core/errors.py:50
+msgid "Already logged"
+msgstr "Ya está registrado"
+
+#: core/errors.py:51
+msgid "Calendar connection required"
+msgstr "Debes conectar un calendario"
+
+#: core/errors.py:52
+msgid "Invalid calendar series"
+msgstr "Serie del calendario no válida"
+
+#: core/errors.py:53
+msgid "This habit is tracked by focus sessions"
+msgstr "Este hábito se mide con sesiones de enfoque"
+
+#: core/errors.py:54
 msgid "Export expired"
 msgstr "La exportación venció"
 
-#: core/errors.py:45
+#: core/errors.py:55
 msgid "Payload too large"
 msgstr "El contenido es demasiado grande"
 
-#: core/errors.py:46
+#: core/errors.py:56
 msgid "Unsupported media type"
 msgstr "Tipo de contenido no soportado"
 
-#: core/errors.py:47
+#: core/errors.py:57
 msgid "Idempotency-Key header required"
 msgstr "Falta el encabezado Idempotency-Key"
 
-#: core/errors.py:48
+#: core/errors.py:58
 msgid "Idempotency-Key reused with another request"
 msgstr "Idempotency-Key reutilizada con otra solicitud"
 
-#: core/errors.py:49
+#: core/errors.py:59
 msgid "Too many requests"
 msgstr "Demasiadas solicitudes"
 
-#: core/errors.py:50 core/views.py:72
+#: core/errors.py:60 core/views.py:76
 msgid "Server error"
 msgstr "Error del servidor"
 
-#: core/errors.py:81 core/exceptions.py:110 core/idempotency.py:53
+#: core/errors.py:91 core/exceptions.py:110 core/idempotency.py:55
+#: habits/services/habits.py:32 habits/services/habits.py:214
+#: habits/services/rules.py:27
 msgid "One or more fields are invalid."
 msgstr "Uno o más campos no son válidos."
 
@@ -148,10 +182,109 @@ msgstr "Uno o más campos no son válidos."
 msgid "Malformed request body."
 msgstr "El cuerpo de la solicitud está mal formado."
 
-#: core/idempotency.py:48
+#: core/idempotency.py:49
 msgid "Send an Idempotency-Key header."
 msgstr "Envía un encabezado Idempotency-Key."
 
-#: core/idempotency.py:54
+#: core/idempotency.py:58
 msgid "8 to 64 characters."
 msgstr "De 8 a 64 caracteres."
+
+#: habits/services/habits.py:34
+msgid "Unknown category."
+msgstr "Categoría desconocida."
+
+#: habits/services/habits.py:49 habits/services/habits.py:217
+msgid "At most 10 reminders."
+msgstr "Máximo 10 recordatorios."
+
+#: habits/services/habits.py:119 habits/services/rules.py:127
+msgid "Free habits are not linked to a calendar."
+msgstr "Los hábitos libres no se vinculan a un calendario."
+
+#: habits/services/rules.py:60
+msgid "A habit to quit uses check-ins."
+msgstr "Un hábito por dejar se registra con marcas."
+
+#: habits/services/rules.py:63 habits/services/rules.py:66
+#: tracking/services/logs.py:87 tracking/services/logs.py:90
+msgid "Not used by a habit to quit."
+msgstr "No aplica a un hábito por dejar."
+
+#: habits/services/rules.py:70 habits/services/rules.py:72
+#: tracking/services/logs.py:85 tracking/services/logs.py:103
+#: tracking/services/logs.py:117
+msgid "This field is required."
+msgstr "Este campo es obligatorio."
+
+#: habits/services/rules.py:74
+msgid "Must be greater than zero."
+msgstr "Debe ser mayor que cero."
+
+#: habits/services/rules.py:77
+msgid "Must be greater than or equal to the minimum."
+msgstr "Debe ser mayor o igual al mínimo."
+
+#: habits/services/rules.py:80 habits/services/rules.py:82
+msgid "Check-ins are counted in whole numbers."
+msgstr "Las marcas se cuentan en números enteros."
+
+#: habits/services/rules.py:91
+msgid "Cannot exceed the check-ins per day."
+msgstr "No puede superar las marcas por día."
+
+#: habits/services/rules.py:98
+msgid "Only check habits have several check-ins a day."
+msgstr "Solo los hábitos de marca tienen varias marcas al día."
+
+#: habits/services/rules.py:106
+msgid "Daily habits use schedule days."
+msgstr "Los hábitos diarios usan días programados."
+
+#: habits/services/rules.py:113
+msgid "Use a daily habit with schedule days."
+msgstr "Usa un hábito diario con días programados."
+
+#: habits/services/rules.py:116
+msgid "Out of range for this frequency."
+msgstr "Fuera de rango para esta frecuencia."
+
+#: habits/services/rules.py:118
+msgid "Use ISO weekdays 1 (Monday) to 7 (Sunday)."
+msgstr "Usa días ISO del 1 (lunes) al 7 (domingo)."
+
+#: habits/services/rules.py:133
+msgid "Connect a calendar first."
+msgstr "Primero conecta un calendario."
+
+#: habits/services/rules.py:135
+msgid "Choose a calendar series."
+msgstr "Elige una serie del calendario."
+
+#: tracking/services/logs.py:28
+msgid "That check-in is already logged."
+msgstr "Ese registro ya existe."
+
+#: tracking/services/logs.py:65
+msgid "Log time on this habit with a focus session."
+msgstr "Registra el tiempo de este hábito con una sesión de enfoque."
+
+#: tracking/services/logs.py:80
+msgid "Pick a day between the habit's start and tomorrow."
+msgstr "Elige un día entre el inicio del hábito y mañana."
+
+#: tracking/services/logs.py:97
+msgid "Only habits to quit log relapses."
+msgstr "Solo los hábitos por dejar registran recaídas."
+
+#: tracking/services/logs.py:106
+msgid "Out of range for the check-ins per day."
+msgstr "Fuera del rango de marcas por día."
+
+#: tracking/services/logs.py:109
+msgid "A check-in counts as 1."
+msgstr "Una marca cuenta como 1."
+
+#: tracking/services/logs.py:114
+msgid "Only check habits use check-in slots."
+msgstr "Solo los hábitos de marca usan turnos de marca."

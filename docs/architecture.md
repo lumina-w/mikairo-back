@@ -25,14 +25,17 @@ kairo-back/
     config/            # settings (base, local, test, ci alias, production), urls, celery, wsgi, asgi
     core/              # shared building blocks (below), AuditLog, IdempotencyRecord, /health, /meta/enums
     accounts/          # User, DataExport, allauth adapters and signup form, /me, export, deletion
+    categories/        # Category
+    habits/            # Habit, HabitConfigVersion, Reminder; validation and R6 scheduling
+    tracking/          # HabitLog, PeriodResult, Milestone; evaluation engine, logs, stats, history
     locale/            # es, en (.po and compiled .mo)
     conftest.py        # shared pytest fixtures
   docs/
   .github/workflows/   # thin callers of lumina-w/agents plus the quality job
 ```
 
-Built so far: `core` and `accounts`. Each next module adds its app
-(`categories`, `habits`, `tracking`, `focus`, `integrations`, `gamification`,
+Built so far: `core`, `accounts`, `categories`, `habits` and `tracking`. Each
+next module adds its app (`focus`, `integrations`, `gamification`,
 `notifications`, `reports`, `imports`) in its own PR, in the order of
 `kairo-docs/docs/ROADMAP.md`.
 
@@ -42,9 +45,9 @@ Built so far: `core` and `accounts`. Each next module adds its app
 |---|---|---|---|
 | `core` | `AuditLog`, `IdempotencyRecord`, shared base classes | Conventions | Built |
 | `accounts` | `User`, `DataExport` | R1, R12, privacy | Built |
-| `categories` | `Category` | | Next |
-| `habits` | `Habit`, `HabitConfigVersion`, `Reminder` | R2, R6, R7, R8, R14 | Next |
-| `tracking` | `HabitLog`, `PeriodResult`, `Milestone`; aggregated views; sync | R1 to R5, R8, R9, R10, R13 | Pending |
+| `categories` | `Category` | | Built |
+| `habits` | `Habit`, `HabitConfigVersion`, `Reminder` | R2, R6, R7, R8, R14 | Built |
+| `tracking` | `HabitLog`, `PeriodResult`, `Milestone`; aggregated views and sync come next | R1 to R5, R8, R9, R10, R13 | Built (evaluation, logs, stats, history) |
 | `focus` | `FocusPreset`, `FocusSession` | R15, R16 | Pending |
 | `integrations` | `CalendarConnection`, `CalendarSource`, `CalendarEventSeries`, `CalendarEventInstance` | R14, R17 | Pending |
 | `gamification` | `CoinTransaction`, `StreakFreeze` | R18, R19 | Pending |
@@ -94,6 +97,25 @@ flowchart LR
 | `schema` | drf-spectacular extensions and shared header parameters |
 | `contract` | Shape comparison used by the contract test |
 | `enums` | Product-wide enumerations served by `/meta/enums` |
+| `periods` | Period math (R2, R12): bounds, cut periods, week number, due days |
+| `time` | The user's local today, local midnight, ranges (R1) |
+| `models.ChangeSeqModel` | `change_seq` from the `kairo_change_seq` sequence on every write (sync pull); bulk updates use `NextChangeSeq()` |
+
+## Evaluation engine (`tracking/services/evaluation.py`)
+
+- `evaluate_habit(habit)` recomputes every closed period from the logs and
+  the configuration versions, then streaks (R5), the automatic archive (R8)
+  and milestones (R9). It is idempotent: results only change when their
+  values change, so `change_seq` and the signals move only on real changes.
+- It runs after every log write (so retroactive edits are reflected at once)
+  and in the hourly job (`tracking.tasks.enqueue_period_evaluations` at :05,
+  one `evaluate_user_periods` per user whose local midnight passed).
+- Closed periods keep their stored bounds (R12); new periods follow the
+  current week start day and are cut where a configuration version begins
+  (R6). The open period is never stored (`open_period_progress`).
+- Other modules subscribe to `tracking.signals` (`period_evaluated`,
+  `habit_consolidated`, `milestone_achieved`, `milestone_revoked`) and plug
+  in through `core.registry` (calendar link validation, session values).
 
 ## Conventions
 

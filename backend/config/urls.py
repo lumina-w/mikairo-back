@@ -7,6 +7,9 @@ from django.urls import include, path
 api_v1 = [
     path("", include("core.urls")),
     path("", include("accounts.urls")),
+    path("", include("categories.urls")),
+    path("", include("habits.urls")),
+    path("", include("tracking.urls")),
 ]
 
 urlpatterns = [

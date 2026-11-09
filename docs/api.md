@@ -42,4 +42,6 @@ The generated schema is never published: there is no schema or docs route.
   `core/schema.py`).
 - Implemented so far: `/health`, `/meta/enums`, `/auth/csrf`, the allauth
   headless auth endpoints, `/me` (GET, PATCH, DELETE), `/me/export`,
-  `/me/exports/{id}`.
+  `/me/exports/{id}`, `/categories`, `/categories/{id}`, `/habits`,
+  `/habits/{id}` with `archive`, `unarchive`, `stats`, `history` and
+  `reminders`, `/reminders/{id}`, `/logs`, `/logs/{id}`.

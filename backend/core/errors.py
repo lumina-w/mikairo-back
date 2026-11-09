@@ -20,6 +20,11 @@ class ErrorCode:
     METHOD_NOT_ALLOWED = "method_not_allowed"
     NOT_ACCEPTABLE = "not_acceptable"
     STALE_UPDATE = "stale_update"
+    DUPLICATE_NAME = "duplicate_name"
+    CHECKIN_ALREADY_LOGGED = "checkin_already_logged"
+    CALENDAR_CONNECTION_REQUIRED = "calendar_connection_required"
+    CALENDAR_SERIES_INVALID = "calendar_series_invalid"
+    HABIT_TRACKED_BY_SESSIONS = "habit_tracked_by_sessions"
     EXPORT_EXPIRED = "export_expired"
     PAYLOAD_TOO_LARGE = "payload_too_large"
     UNSUPPORTED_MEDIA_TYPE = "unsupported_media_type"
@@ -41,6 +46,11 @@ TITLES: dict[str, Any] = {
     ErrorCode.METHOD_NOT_ALLOWED: _("Method not allowed"),
     ErrorCode.NOT_ACCEPTABLE: _("Not acceptable"),
     ErrorCode.STALE_UPDATE: _("The resource changed since you read it"),
+    ErrorCode.DUPLICATE_NAME: _("That name is already in use"),
+    ErrorCode.CHECKIN_ALREADY_LOGGED: _("Already logged"),
+    ErrorCode.CALENDAR_CONNECTION_REQUIRED: _("Calendar connection required"),
+    ErrorCode.CALENDAR_SERIES_INVALID: _("Invalid calendar series"),
+    ErrorCode.HABIT_TRACKED_BY_SESSIONS: _("This habit is tracked by focus sessions"),
     ErrorCode.EXPORT_EXPIRED: _("Export expired"),
     ErrorCode.PAYLOAD_TOO_LARGE: _("Payload too large"),
     ErrorCode.UNSUPPORTED_MEDIA_TYPE: _("Unsupported media type"),

@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 18:45+0000\n"
+"POT-Creation-Date: 2026-11-09 19:18+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -17,15 +17,15 @@ msgstr ""
 msgid "Accept the current privacy policy."
 msgstr ""
 
-#: accounts/services/deletion.py:39
+#: accounts/services/deletion.py:40
 msgid "Confirm your password and try again."
 msgstr ""
 
-#: accounts/services/deletion.py:44
+#: accounts/services/deletion.py:46
 msgid "Type your account email to confirm."
 msgstr ""
 
-#: accounts/services/deletion.py:45
+#: accounts/services/deletion.py:49
 msgid "Does not match your email."
 msgstr ""
 
@@ -39,8 +39,8 @@ msgstr ""
 #: accounts/templates/accounts/email/account_deleted_message.txt:3
 #, python-format
 msgid ""
-"All your data will be permanently erased on %(date)s. If you did not request"
-" this, reply to this email before that date."
+"All your data will be permanently erased on %(date)s. If you did not request "
+"this, reply to this email before that date."
 msgstr ""
 
 #: accounts/templates/accounts/email/account_deleted_subject.txt:1
@@ -50,8 +50,8 @@ msgstr ""
 #: accounts/templates/accounts/email/export_ready_message.txt:1
 #, python-format
 msgid ""
-"Your %(app_name)s data export is ready. Download it from Settings in the app"
-" within %(hours)s."
+"Your %(app_name)s data export is ready. Download it from Settings in the app "
+"within %(hours)s."
 msgstr ""
 
 #: accounts/templates/accounts/email/export_ready_subject.txt:1
@@ -62,79 +62,113 @@ msgstr ""
 msgid "Unknown timezone."
 msgstr ""
 
-#: core/errors.py:33
-msgid "Validation error"
+#: categories/services/categories.py:19
+msgid "You already have a category with that name."
 msgstr ""
 
-#: core/errors.py:34
-msgid "Confirmation does not match"
+#: categories/services/categories.py:20
+msgid "Already in use."
 msgstr ""
 
-#: core/errors.py:35
-msgid "Invalid cursor"
-msgstr ""
-
-#: core/errors.py:36
-msgid "Authentication required"
-msgstr ""
-
-#: core/errors.py:37
-msgid "Recent authentication required"
+#: categories/services/categories.py:75
+msgid "Choose another of your categories."
 msgstr ""
 
 #: core/errors.py:38
-msgid "Permission denied"
+msgid "Validation error"
 msgstr ""
 
 #: core/errors.py:39
-msgid "Email not verified"
+msgid "Confirmation does not match"
 msgstr ""
 
 #: core/errors.py:40
-msgid "Not found"
+msgid "Invalid cursor"
 msgstr ""
 
 #: core/errors.py:41
-msgid "Method not allowed"
+msgid "Authentication required"
 msgstr ""
 
 #: core/errors.py:42
-msgid "Not acceptable"
+msgid "Recent authentication required"
 msgstr ""
 
 #: core/errors.py:43
-msgid "The resource changed since you read it"
+msgid "Permission denied"
 msgstr ""
 
 #: core/errors.py:44
-msgid "Export expired"
+msgid "Email not verified"
 msgstr ""
 
 #: core/errors.py:45
-msgid "Payload too large"
+msgid "Not found"
 msgstr ""
 
 #: core/errors.py:46
-msgid "Unsupported media type"
+msgid "Method not allowed"
 msgstr ""
 
 #: core/errors.py:47
-msgid "Idempotency-Key header required"
+msgid "Not acceptable"
 msgstr ""
 
 #: core/errors.py:48
-msgid "Idempotency-Key reused with another request"
+msgid "The resource changed since you read it"
 msgstr ""
 
 #: core/errors.py:49
+msgid "That name is already in use"
+msgstr ""
+
+#: core/errors.py:50
+msgid "Already logged"
+msgstr ""
+
+#: core/errors.py:51
+msgid "Calendar connection required"
+msgstr ""
+
+#: core/errors.py:52
+msgid "Invalid calendar series"
+msgstr ""
+
+#: core/errors.py:53
+msgid "This habit is tracked by focus sessions"
+msgstr ""
+
+#: core/errors.py:54
+msgid "Export expired"
+msgstr ""
+
+#: core/errors.py:55
+msgid "Payload too large"
+msgstr ""
+
+#: core/errors.py:56
+msgid "Unsupported media type"
+msgstr ""
+
+#: core/errors.py:57
+msgid "Idempotency-Key header required"
+msgstr ""
+
+#: core/errors.py:58
+msgid "Idempotency-Key reused with another request"
+msgstr ""
+
+#: core/errors.py:59
 msgid "Too many requests"
 msgstr ""
 
-#: core/errors.py:50 core/views.py:72
+#: core/errors.py:60 core/views.py:76
 msgid "Server error"
 msgstr ""
 
-#: core/errors.py:81 core/exceptions.py:110 core/idempotency.py:53
+#: core/errors.py:91 core/exceptions.py:110 core/idempotency.py:55
+#: habits/services/habits.py:32 habits/services/habits.py:214
+#: habits/services/rules.py:27
 msgid "One or more fields are invalid."
 msgstr ""
 
@@ -142,10 +176,109 @@ msgstr ""
 msgid "Malformed request body."
 msgstr ""
 
-#: core/idempotency.py:48
+#: core/idempotency.py:49
 msgid "Send an Idempotency-Key header."
 msgstr ""
 
-#: core/idempotency.py:54
+#: core/idempotency.py:58
 msgid "8 to 64 characters."
+msgstr ""
+
+#: habits/services/habits.py:34
+msgid "Unknown category."
+msgstr ""
+
+#: habits/services/habits.py:49 habits/services/habits.py:217
+msgid "At most 10 reminders."
+msgstr ""
+
+#: habits/services/habits.py:119 habits/services/rules.py:127
+msgid "Free habits are not linked to a calendar."
+msgstr ""
+
+#: habits/services/rules.py:60
+msgid "A habit to quit uses check-ins."
+msgstr ""
+
+#: habits/services/rules.py:63 habits/services/rules.py:66
+#: tracking/services/logs.py:87 tracking/services/logs.py:90
+msgid "Not used by a habit to quit."
+msgstr ""
+
+#: habits/services/rules.py:70 habits/services/rules.py:72
+#: tracking/services/logs.py:85 tracking/services/logs.py:103
+#: tracking/services/logs.py:117
+msgid "This field is required."
+msgstr ""
+
+#: habits/services/rules.py:74
+msgid "Must be greater than zero."
+msgstr ""
+
+#: habits/services/rules.py:77
+msgid "Must be greater than or equal to the minimum."
+msgstr ""
+
+#: habits/services/rules.py:80 habits/services/rules.py:82
+msgid "Check-ins are counted in whole numbers."
+msgstr ""
+
+#: habits/services/rules.py:91
+msgid "Cannot exceed the check-ins per day."
+msgstr ""
+
+#: habits/services/rules.py:98
+msgid "Only check habits have several check-ins a day."
+msgstr ""
+
+#: habits/services/rules.py:106
+msgid "Daily habits use schedule days."
+msgstr ""
+
+#: habits/services/rules.py:113
+msgid "Use a daily habit with schedule days."
+msgstr ""
+
+#: habits/services/rules.py:116
+msgid "Out of range for this frequency."
+msgstr ""
+
+#: habits/services/rules.py:118
+msgid "Use ISO weekdays 1 (Monday) to 7 (Sunday)."
+msgstr ""
+
+#: habits/services/rules.py:133
+msgid "Connect a calendar first."
+msgstr ""
+
+#: habits/services/rules.py:135
+msgid "Choose a calendar series."
+msgstr ""
+
+#: tracking/services/logs.py:28
+msgid "That check-in is already logged."
+msgstr ""
+
+#: tracking/services/logs.py:65
+msgid "Log time on this habit with a focus session."
+msgstr ""
+
+#: tracking/services/logs.py:80
+msgid "Pick a day between the habit's start and tomorrow."
+msgstr ""
+
+#: tracking/services/logs.py:97
+msgid "Only habits to quit log relapses."
+msgstr ""
+
+#: tracking/services/logs.py:106
+msgid "Out of range for the check-ins per day."
+msgstr ""
+
+#: tracking/services/logs.py:109
+msgid "A check-in counts as 1."
+msgstr ""
+
+#: tracking/services/logs.py:114
+msgid "Only check habits use check-in slots."
 msgstr ""

@@ -47,6 +47,9 @@ INSTALLED_APPS = [
     "allauth.usersessions",
     "core",
     "accounts",
+    "categories",
+    "habits",
+    "tracking",
 ]
 
 MIDDLEWARE = [
@@ -297,6 +300,10 @@ CELERY_BEAT_SCHEDULE = {
     "purge-deleted-accounts": {
         "task": "accounts.tasks.purge_deleted_accounts",
         "schedule": crontab(hour=3, minute=0),
+    },
+    "enqueue-period-evaluations": {
+        "task": "tracking.tasks.enqueue_period_evaluations",
+        "schedule": crontab(minute=5),
     },
     "cleanup-expired": {
         "task": "core.tasks.cleanup_expired",

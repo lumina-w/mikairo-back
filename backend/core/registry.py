@@ -43,6 +43,34 @@ def deletion_hooks() -> list[Callable[[Any], None]]:
     return list(_deletion_hooks)
 
 
+# Calendar link validation, provided by `integrations` (module 5). Until it is
+# registered, linking a habit to a calendar answers calendar_connection_required.
+_calendar_link_validator: Callable[[Any, Any], None] | None = None
+
+
+def register_calendar_link_validator(func: Callable[[Any, Any], None]) -> None:
+    global _calendar_link_validator
+    _calendar_link_validator = func
+
+
+def calendar_link_validator() -> Callable[[Any, Any], None] | None:
+    return _calendar_link_validator
+
+
+# Daily values of session-tracked habits, provided by `focus` (module 6):
+# func(habit, start, end) -> {date: Decimal in the habit unit}.
+_session_value_provider: Callable[[Any, Any, Any], dict] | None = None
+
+
+def register_session_value_provider(func: Callable[[Any, Any, Any], dict]) -> None:
+    global _session_value_provider
+    _session_value_provider = func
+
+
+def session_value_provider() -> Callable[[Any, Any, Any], dict] | None:
+    return _session_value_provider
+
+
 def register_cleaner(func: Callable[[], int]) -> None:
     if func not in _cleaners:
         _cleaners.append(func)

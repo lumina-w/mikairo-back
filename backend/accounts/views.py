@@ -45,6 +45,8 @@ class CsrfView(APIView):
 
 
 class MeView(APIView):
+    delete_has_body = True  # DELETE /me takes the confirmation body
+
     @extend_schema(operation_id="getMe", tags=["account"], responses={200: UserSerializer})
     def get(self, request: Request) -> Response:
         return Response(UserSerializer(request.user).data)

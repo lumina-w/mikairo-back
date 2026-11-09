@@ -1,7 +1,8 @@
 import uuid
+from typing import Any
 
 from django.conf import settings
-from django.db import models
+from django.db import connection, models
 
 
 class BaseModel(models.Model):
@@ -13,6 +14,45 @@ class BaseModel(models.Model):
 
     class Meta:
         abstract = True
+
+
+CHANGE_SEQ_NAME = "kairo_change_seq"
+
+
+class NextChangeSeq(models.Func):
+    """`nextval` of the sync sequence, for bulk `update()` calls."""
+
+    function = "nextval"
+    template = f"%(function)s('{CHANGE_SEQ_NAME}')"
+    output_field = models.BigIntegerField()
+
+    def __init__(self) -> None:
+        super().__init__()
+
+
+def next_change_seq() -> int:
+    with connection.cursor() as cursor:
+        cursor.execute(f"SELECT nextval('{CHANGE_SEQ_NAME}')")
+        return int(cursor.fetchone()[0])
+
+
+class ChangeSeqModel(models.Model):
+    """Rows pulled by GET /sync/pull: every write takes the next `change_seq`.
+
+    `save()` sets it; bulk updates must set `change_seq=NextChangeSeq()`.
+    """
+
+    change_seq = models.BigIntegerField(default=0, db_index=True, editable=False)
+
+    class Meta:
+        abstract = True
+
+    def save(self, *args: Any, **kwargs: Any) -> None:
+        self.change_seq = next_change_seq()
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None:
+            kwargs["update_fields"] = {*update_fields, "change_seq"}
+        super().save(*args, **kwargs)
 
 
 class AuditAction(models.TextChoices):
