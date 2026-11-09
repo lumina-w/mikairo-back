@@ -12,6 +12,10 @@ api_v1 = [
     path("", include("tracking.urls")),
     path("", include("integrations.urls")),
     path("", include("focus.urls")),
+    path("", include("gamification.urls")),
+    path("", include("notifications.urls")),
+    path("", include("reports.urls")),
+    path("", include("imports.urls")),
 ]
 
 urlpatterns = [

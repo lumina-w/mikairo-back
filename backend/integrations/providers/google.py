@@ -10,7 +10,9 @@ from django.conf import settings
 from django.utils import timezone
 
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
-TOKEN_URL = "https://oauth2.googleapis.com/token"  # noqa: S105 - endpoint, not a secret
+TOKEN_URL = (
+    "https://oauth2.googleapis.com/token"  # noqa: S105  # nosec B105 - endpoint, not a secret
+)
 REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 API = "https://www.googleapis.com/calendar/v3"
 SCOPE = "https://www.googleapis.com/auth/calendar.readonly"
@@ -75,7 +77,7 @@ class GoogleCalendarProvider:
         }
         return f"{AUTH_URL}?{urlencode(params)}"
 
-    def _tokens(self, data: dict[str, Any], refresh_token: str = "") -> TokenSet:
+    def _tokens(self, data: dict[str, Any], refresh_token: str = "") -> TokenSet:  # nosec B107
         return TokenSet(
             access_token=data["access_token"],
             refresh_token=data.get("refresh_token") or refresh_token,

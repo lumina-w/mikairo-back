@@ -24,7 +24,13 @@ from core.time import local_today
 from habits.models import ArchivedReason, Habit, HabitConfigVersion, HabitStatus
 
 from ..models import HabitLog, Milestone, NegativeStatus, PeriodResult
-from ..signals import habit_consolidated, milestone_achieved, milestone_revoked, period_evaluated
+from ..signals import (
+    habit_consolidated,
+    milestone_achieved,
+    milestone_revoked,
+    period_evaluated,
+    user_evaluated,
+)
 
 ZERO = Decimal("0")
 CONSOLIDATION_PERIODS = 30
@@ -302,4 +308,5 @@ def evaluate_user(user: Any, now: datetime | None = None) -> int:
         count += 1
     user.last_period_evaluation_at = now
     user.save(update_fields=["last_period_evaluation_at", "updated_at"])
+    user_evaluated.send(type(user), user=user, now=now)
     return count

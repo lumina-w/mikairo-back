@@ -35,7 +35,7 @@ EXPORT_STORAGE_PATH = REPO_DIR / "var" / "test-exports"  # conftest uses a tmp_p
 AUDIT_HASH_KEY = "test-audit-key"
 CALENDAR_TOKEN_KEYS = ["dGVzdC1rZXktdGVzdC1rZXktdGVzdC1rZXktdGVzdDA="]
 GOOGLE_CALENDAR_CLIENT_ID = "test-calendar-client"
-GOOGLE_CALENDAR_CLIENT_SECRET = "test-calendar-secret"  # noqa: S105 - test value
+GOOGLE_CALENDAR_CLIENT_SECRET = "test-calendar-secret"  # noqa: S105  # nosec B105 - test value
 GOOGLE_CALENDAR_REDIRECT_URI = "http://testserver/api/v1/integrations/google-calendar/callback"
 LOGGING = {**LOGGING, "root": {"handlers": ["console"], "level": "WARNING"}}
 MIDDLEWARE = [m for m in MIDDLEWARE if m != "whitenoise.middleware.WhiteNoiseMiddleware"]

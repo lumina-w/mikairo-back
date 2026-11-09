@@ -124,7 +124,7 @@ def sync_source(source: CalendarSource, token: str, now: datetime) -> None:
     full = not source.sync_token
     if result.full_resync_required:
         CalendarEventSeries.objects.filter(source=source).delete()
-        source.sync_token = ""
+        source.sync_token = ""  # nosec B105 - clears the sync cursor
         result = provider.sync_events(token, source.external_id, "", start, end)
         full = True
     with transaction.atomic():
@@ -167,7 +167,7 @@ def set_source_included(source: CalendarSource, included: bool) -> CalendarSourc
     if not included:
         series_ids = list(source.series.values_list("id", flat=True))
         source.series.all().delete()
-        source.sync_token = ""
+        source.sync_token = ""  # nosec B105 - clears the sync cursor
         break_links(source.user, series_ids)
     source.save(update_fields=["included", "sync_token", "updated_at"])
     if included:

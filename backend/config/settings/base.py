@@ -52,6 +52,10 @@ INSTALLED_APPS = [
     "tracking",
     "integrations",
     "focus",
+    "gamification",
+    "notifications",
+    "reports",
+    "imports",
 ]
 
 MIDDLEWARE = [
@@ -365,4 +369,7 @@ COINS_PER_MINIMUM = env.int("COINS_PER_MINIMUM", default=5)
 COINS_PER_TARGET = env.int("COINS_PER_TARGET", default=5)
 STREAK_FREEZE_PRICE = env.int("STREAK_FREEZE_PRICE", default=100)
 STREAK_FREEZE_WINDOW_HOURS = env.int("STREAK_FREEZE_WINDOW_HOURS", default=48)
+IMPORT_TTL_HOURS = env.int("IMPORT_TTL_HOURS", default=24)
+IMPORT_MAX_BYTES = 1024 * 1024
+IMPORT_MAX_ROWS = 500
 AT_RISK_ELAPSED_RATIO = env.float("AT_RISK_ELAPSED_RATIO", default=0.7)
