@@ -102,8 +102,23 @@ class HabitSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(CalendarSeriesRefSerializer(allow_null=True))
     def get_calendar_series_detail(self, obj: Habit) -> dict | None:
-        # Filled by the integrations module (module 5).
-        return None
+        if obj.calendar_series_id is None:
+            return None
+        from integrations.models import CalendarEventSeries
+
+        series = (
+            CalendarEventSeries.objects.filter(id=obj.calendar_series_id, user_id=obj.user_id)
+            .select_related("source")
+            .first()
+        )
+        if series is None:
+            return None
+        return {
+            "id": series.id,
+            "title": series.title,
+            "source_name": series.source.name,
+            "is_active": series.is_active,
+        }
 
     @extend_schema_field(HabitConfigSerializer(allow_null=True))
     def get_scheduled_config(self, obj: Habit) -> dict | None:

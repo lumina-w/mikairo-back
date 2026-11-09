@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "categories",
     "habits",
     "tracking",
+    "integrations",
 ]
 
 MIDDLEWARE = [
@@ -268,6 +269,7 @@ SPECTACULAR_SETTINGS = {
     "SCHEMA_PATH_PREFIX": r"/api/v1",
     "SCHEMA_PATH_PREFIX_TRIM": True,
     "COMPONENT_SPLIT_REQUEST": True,
+    "COMPONENT_SPLIT_PATCH": False,  # PATCH bodies are declared with optional fields
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
     "ENUM_NAME_OVERRIDES": {
@@ -305,6 +307,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "tracking.tasks.enqueue_period_evaluations",
         "schedule": crontab(minute=5),
     },
+    "enqueue-calendar-syncs": {
+        "task": "integrations.tasks.enqueue_calendar_syncs",
+        "schedule": crontab(minute="*/15"),
+    },
     "cleanup-expired": {
         "task": "core.tasks.cleanup_expired",
         "schedule": crontab(hour=4, minute=30),
@@ -318,6 +324,11 @@ EXPORT_LINK_TTL_HOURS = env.int("EXPORT_LINK_TTL_HOURS", default=72)
 IDEMPOTENCY_TTL_HOURS = 24
 AUDIT_HASH_KEY = env("AUDIT_HASH_KEY", default=SECRET_KEY)
 CALENDAR_TOKEN_KEYS = env.list("CALENDAR_TOKEN_KEYS", default=[])
+GOOGLE_CALENDAR_CLIENT_ID = env("GOOGLE_CALENDAR_CLIENT_ID", default="")
+GOOGLE_CALENDAR_CLIENT_SECRET = env("GOOGLE_CALENDAR_CLIENT_SECRET", default="")
+GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", default="")
+CALENDAR_WINDOW_PAST_DAYS = env.int("CALENDAR_WINDOW_PAST_DAYS", default=30)
+CALENDAR_WINDOW_FUTURE_DAYS = env.int("CALENDAR_WINDOW_FUTURE_DAYS", default=60)
 PRIVACY_POLICY_VERSION = env("PRIVACY_POLICY_VERSION", default="1")
 
 # ---------------------------------------------------------------- logging

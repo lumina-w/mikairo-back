@@ -21,6 +21,7 @@ class ErrorCode:
     NOT_ACCEPTABLE = "not_acceptable"
     STALE_UPDATE = "stale_update"
     DUPLICATE_NAME = "duplicate_name"
+    CALENDAR_ALREADY_CONNECTED = "calendar_already_connected"
     CHECKIN_ALREADY_LOGGED = "checkin_already_logged"
     CALENDAR_CONNECTION_REQUIRED = "calendar_connection_required"
     CALENDAR_SERIES_INVALID = "calendar_series_invalid"
@@ -47,6 +48,7 @@ TITLES: dict[str, Any] = {
     ErrorCode.NOT_ACCEPTABLE: _("Not acceptable"),
     ErrorCode.STALE_UPDATE: _("The resource changed since you read it"),
     ErrorCode.DUPLICATE_NAME: _("That name is already in use"),
+    ErrorCode.CALENDAR_ALREADY_CONNECTED: _("Calendar already connected"),
     ErrorCode.CHECKIN_ALREADY_LOGGED: _("Already logged"),
     ErrorCode.CALENDAR_CONNECTION_REQUIRED: _("Calendar connection required"),
     ErrorCode.CALENDAR_SERIES_INVALID: _("Invalid calendar series"),

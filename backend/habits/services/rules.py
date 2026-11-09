@@ -131,6 +131,4 @@ def validate_link(user: Any, link_type: str, series: Any, errors: Errors) -> Non
     validator = registry.calendar_link_validator()
     if validator is None:
         raise ApiError(422, ErrorCode.CALENDAR_CONNECTION_REQUIRED, _("Connect a calendar first."))
-    if series is None:
-        raise ApiError(422, ErrorCode.CALENDAR_SERIES_INVALID, _("Choose a calendar series."))
     validator(user, series)
