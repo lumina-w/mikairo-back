@@ -1,6 +1,6 @@
 # kairo-back
 
-REST API and background jobs of **Kairo** (provisional name), the habit
+REST API and background jobs of **Kairo**, the habit
 tracking PWA by Lúmina W.
 
 Last updated: 09-11-2026
@@ -52,7 +52,7 @@ the single source of truth.
 | [`docs/checkpoints/`](docs/checkpoints/) | Backend part of each dated checkpoint |
 | [`docs/adr/`](docs/adr/) | Index of the ADRs that affect this repository |
 
-Undecided values (product name, domain, support email): `kairo-docs/docs/VARIABLES.md`.
+Product-wide values (name, domains, contact): `kairo-docs/docs/VARIABLES.md`.
 
 ## Working here
 

@@ -18,7 +18,7 @@ production.
 | `DJANGO_SETTINGS_MODULE` | C, R | Settings module per environment (`config.settings.production`, ...) |
 | `SECRET_KEY` | S, R | Django secret key |
 | `DEBUG` | C | Always false outside local development |
-| `ALLOWED_HOSTS` | C, R | Hostnames served (from `PRODUCT_DOMAIN`) |
+| `ALLOWED_HOSTS` | C, R | Hostnames served (`APP_DOMAIN` in production, `STAGING_APP_DOMAIN` in staging) |
 | `CSRF_TRUSTED_ORIGINS` | C, R | The PWA origin only |
 | `CORS_ALLOWED_ORIGINS` | C, R | The PWA origin only (SR-14) |
 | `APP_NAME` | C, R | Product name shown in emails and messages; single place to rename the product |
@@ -63,19 +63,19 @@ production.
 | Variable | Kind | Description |
 |---|---|---|
 | `BREVO_API_KEY` | S, R | Brevo transactional API key |
-| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` |
+| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`kairo.co`) |
 | `EMAIL_FROM_NAME` | C | Sender name (defaults to `APP_NAME`) |
-| `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails |
+| `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails (`contact@luminaw.co` for now) |
 
-## Gamification parameters (values TBD)
+## Gamification parameters
 
 | Variable | Kind | Description |
 |---|---|---|
-| `COINS_PER_MET_PERIOD` | C | Coins for a met period (R18) |
-| `COINS_PER_FULL_ACHIEVEMENT` | C | Extra coins when the target is reached (R18) |
-| `COINS_PER_CLEAN_DAY` | C | Coins per clean day of a negative habit (R18) |
-| `COINS_MILESTONE_BONUS` | C | Coins per milestone (R18) |
-| `STREAK_FREEZE_COST` | C | Price of a streak freeze (R19) |
+| `COINS_PER_MET_PERIOD` | C | Coins for a met period (R18), 5 |
+| `COINS_PER_FULL_ACHIEVEMENT` | C | Extra coins when the target is reached (R18), 5 |
+| `COINS_PER_CLEAN_DAY` | C | Coins per clean day of a negative habit (R18), 5 |
+| `COINS_MILESTONE_BONUS` | C | Coins per milestone (R18), 5 |
+| `STREAK_FREEZE_COST` | C | Price of a streak freeze (R19), 100 |
 | `MAX_FREEZES_PER_HABIT_WEEK` | C | Freeze cap per habit and week, default 1 (R19) |
 | `AT_RISK_ELAPSED_RATIO` | C | Elapsed share of a period after which a habit is at risk, default 0.7 (R10) |
 

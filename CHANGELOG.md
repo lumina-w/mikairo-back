@@ -9,6 +9,9 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 09-11-2026: branches `dev` and `stg`; shared flow callers of `lumina-w/agents`
+  (byte-identical), `ci.yml` with gitleaks, Dependabot for GitHub Actions;
+  shared git flow text recopied from `@lumina-w/dev-standards` 0.6.2.
 - 09-11-2026: repository base files (`README.md`, `CLAUDE.md`, `AGENTS.md`,
   `CONTRIBUTING.md`, `SECURITY.md`, `LICENSE`, `.editorconfig`,
   `.gitignore`, `.commitlintrc.json`, `.github/`, `.claude/`) and backend

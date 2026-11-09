@@ -9,9 +9,8 @@ Preferred channel: **GitHub Private Vulnerability Reporting**. In the
 the option to be enabled in `Settings -> Code security -> Private vulnerability
 reporting`.
 
-Alternative: write to `SUPPORT_EMAIL` once it exists
-(`kairo-docs/docs/VARIABLES.md`); until then, use the contact channel of
-Lúmina W at https://luminaw.co. Include a description and impact, steps to
+Alternative: write to `SUPPORT_EMAIL` (`contact@luminaw.co` for now, see
+`kairo-docs/docs/VARIABLES.md`). Include a description and impact, steps to
 reproduce (a proof of concept if possible) and the affected commit or version.
 
 We acknowledge reports within a reasonable time and keep the reporter informed

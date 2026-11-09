@@ -6,7 +6,7 @@ is fixed in the same change.
 
 ## Scope
 
-The Django REST API and Celery jobs of Kairo (provisional name). Status:
+The Django REST API and Celery jobs of Kairo. Status:
 documentation phase, no application code yet.
 
 ## Before any change

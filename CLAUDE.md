@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 Guidance for Claude Code when working in `kairo-back`, the Django API of
-Kairo (provisional name) by Lúmina W. `AGENTS.md` carries the same rules in a
+Kairo by Lúmina W. `AGENTS.md` carries the same rules in a
 generic form for other agents; the two never contradict each other. This file
 wins over `~/.claude/CLAUDE.md` where they overlap.
 
@@ -13,7 +13,7 @@ configuration.
 
 ## Read before acting
 
-1. `kairo-docs/docs/VARIABLES.md`: undecided values, the `APP_NAME` rule.
+1. `kairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
 2. `kairo-docs/docs/product/mvp-scope.md` and
    `kairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
 3. `kairo-docs/docs/architecture/backend-modules.md`,
@@ -96,6 +96,8 @@ Documentation phase: `kairo-docs/docs/quality/definition-of-done.md`
 
 <!-- shared-git-flow:end -->
 
-`@lumina-w/dev-standards` and the `lumina-w/agents` callers are adopted as in
-the TerraCore repositories but not installed or wired yet; see
-`CONTRIBUTING.md`.
+`.commitlintrc.json` extends `@lumina-w/dev-standards/commitlint` and the
+shared flow callers of `lumina-w/agents` live in `.github/workflows/`,
+byte-identical to the other Lúmina W repos. Local hooks: run
+`bash <path to dev-standards>/setup.sh` once per clone. GitHub settings that
+are still pending: `CONTRIBUTING.md`.

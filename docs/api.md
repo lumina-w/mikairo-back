@@ -12,8 +12,8 @@ source of truth. This repository implements it and never keeps a second copy.
 | Readable reference by resource | [`kairo-docs/docs/api/endpoints.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/api/endpoints.md) |
 | Sync protocol | [`kairo-docs/docs/architecture/offline-sync.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/architecture/offline-sync.md) |
 
-Links point at `main` because `kairo-docs` has no `dev` branch yet; switch them
-to `dev` once it exists.
+Links point at `main`, which only receives content promoted through
+`dev -> stg -> main`, so they always show the reviewed design.
 
 ## Rules for this repository
 
