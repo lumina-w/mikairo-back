@@ -5,9 +5,12 @@ tracking PWA by Lúmina W.
 
 Last updated: 09-11-2026
 
-**Status: build phase.** The project skeleton (settings, Docker, CI) and the
-`core` and `accounts` apps (authentication, profile, export, account
-deletion) exist. The other MVP modules follow `kairo-docs/docs/ROADMAP.md`.
+**Status: build phase.** Every MVP module of the API exists and every
+operation of the approved contract is served: authentication and account,
+categories, habits and tracking, the Today, Week and Calendar views, offline
+sync, Google Calendar (read-only), focus sessions, coins and streak freezes,
+notifications, the weekly report, CSV import and the dashboard. Deployment
+scripts follow `kairo-docs/docs/ROADMAP.md`.
 
 ## Quick start
 

@@ -50,13 +50,16 @@ and how each one is met today. Threats are in
 |---|---|---|
 | Session cookies `Secure`, `HttpOnly`, `SameSite=Lax`, CSRF | `config/settings/base.py` (`SESSION_COOKIE_*`, `CSRF_COOKIE_*`), `production.py` forces `Secure`; `GET /api/v1/auth/csrf` | `core/tests/test_security.py::test_session_cookie_flags`, `accounts/tests/test_auth_flows.py::TestCsrf` |
 | CORS only for the frontend origin | `CORS_ALLOWED_ORIGINS` from the environment, credentials on, `/api/` only | `test_security.py::test_cors_allows_only_the_pwa_origin` |
-| Owner permissions, anti-IDOR | `OwnerScopedMixin`, `get_object_or_404(..., user=request.user)` | `accounts/tests/test_export.py::test_another_users_export_answers_404`; every later module adds its own |
+| Owner permissions, anti-IDOR | `OwnerScopedMixin`, `get_object_or_404(..., user=request.user)`, selectors filtered by the user | A two-user test per module: export, categories, habits, logs, focus, notifications, reports, imports, dashboard, sync |
 | OAuth tokens with MultiFernet, rotation | `core/crypto.py` | `test_security.py::test_multifernet_rotation` |
 | Google login with PKCE and state | allauth provider settings `OAUTH_PKCE_ENABLED` | `test_auth_flows.py::TestGoogle` |
 | Progressive login lockout | `accounts/adapters.py` (lock after every 5 failures, doubling up to 1 h) on top of allauth `login_failed` | `test_auth_flows.py::test_progressive_lockout_blocks_even_the_right_password` |
 | Registration and recovery never reveal an email | `ACCOUNT_PREVENT_ENUMERATION`, `ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False` | `test_existing_email_answers_like_a_new_one`, `test_unknown_email_gets_the_same_answer` |
 | Strict input validation, text limits, `Decimal` | Explicit serializers with bounds; IANA timezone validator | `accounts/tests/test_me.py::test_invalid_values_answer_field_errors` |
-| CSV formula injection neutralized | `accounts/services/export.py::neutralize` (exports); the import module adds the 1 MB, 500-row limits | `test_export.py::test_csv_cells_are_neutralized` |
+| CSV formula injection neutralized | `accounts/services/export.py::neutralize` (exports) | `test_export.py::test_csv_cells_are_neutralized` |
+| CSV import limits | `imports/services/jobs.py`: 1 MB, 500 rows, UTF-8 (BOM allowed), CSV content type, NUL bytes refused, exact header; the file is hashed and never stored; rows validated with the habit services; confirm in one transaction with `AuditLog` `import_confirm` | `imports/tests/test_imports.py` |
+| Sync ownership and limits | `tracking/services/sync.py`: an id owned by another user answers `rejected` `not_found` without revealing it; `user` never read from the payload; at most 500 operations; `updated_at` clamped at 24 h ahead | `tracking/tests/test_sync.py` |
+| Calendar tokens never leave the server | `integrations`: encrypted with `core.crypto`, excluded from every serializer, revoked on disconnect and on account deletion | `integrations/tests` |
 | HSTS, nosniff, Referrer-Policy, admin CSP | `production.py` HSTS with preload; `SecurityHeadersMiddleware` | `test_security.py::test_security_headers` |
 | `DEBUG` off and explicit `ALLOWED_HOSTS` in production | `production.py` fails closed | `test_security.py::test_production_settings_fail_closed`, `manage.py check --deploy` |
 | Structured logs without personal data or tokens | `core/logging.py` | `test_security.py::test_logs_scrub_secrets_and_emails` |

@@ -35,3 +35,25 @@ def on_sync_error(sender: Any, connection: Any, code: str, **kwargs: Any) -> Non
 
 def on_weekly_report(user_id: Any, week_start: Any) -> None:
     notify(user_id, NotificationType.WEEKLY_REPORT, {"week_start": str(week_start)})
+
+
+def export_notifications(user: Any) -> list[dict[str, Any]]:
+    return [
+        {"type": n.type, "payload": n.payload, "read_at": n.read_at, "created_at": n.created_at}
+        for n in Notification.objects.filter(user=user).order_by("created_at")
+    ]
+
+
+def export_milestones(user: Any) -> list[dict[str, Any]]:
+    from tracking.models import Milestone
+
+    return [
+        {
+            "habit": str(m.habit_id),
+            "threshold_days": m.threshold_days,
+            "streak_started_on": m.streak_started_on,
+            "achieved_at": m.achieved_at,
+            "revoked_at": m.revoked_at,
+        }
+        for m in Milestone.objects.filter(user=user).order_by("achieved_at")
+    ]

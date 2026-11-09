@@ -28,3 +28,18 @@ def export_habits(user: Any) -> list[dict[str, Any]]:
             }
         )
     return rows
+
+
+def export_reminders(user: Any) -> list[dict[str, Any]]:
+    from ..models import Reminder
+
+    return [
+        {
+            "id": str(r.id),
+            "habit": str(r.habit_id),
+            "local_time": r.local_time.strftime("%H:%M"),
+            "days": ";".join(str(d) for d in r.days or []),
+            "enabled": r.enabled,
+        }
+        for r in Reminder.objects.filter(user=user, habit__deleted_at__isnull=True)
+    ]

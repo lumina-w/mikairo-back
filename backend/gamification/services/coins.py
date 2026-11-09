@@ -161,3 +161,16 @@ def export_transactions(user: Any) -> list[dict[str, Any]]:
         }
         for t in CoinTransaction.objects.filter(user=user).order_by("created_at")
     ]
+
+
+def export_freezes(user: Any) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(f.id),
+            "status": f.status,
+            "purchased_at": f.purchased_at,
+            "used_on_habit": str(f.used_on_habit_id or ""),
+            "used_for_period_start": f.used_for_period_start,
+        }
+        for f in StreakFreeze.objects.filter(user=user).order_by("purchased_at")
+    ]

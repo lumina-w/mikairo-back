@@ -32,3 +32,11 @@ def evaluate_user_periods(user_id: str) -> int:
     if user is None:
         return 0
     return evaluate_user(user)
+
+
+@shared_task
+def purge_tombstones() -> int:
+    """Daily at 04:00 UTC: tombstones and soft deletes past `TOMBSTONE_RETENTION_DAYS`."""
+    from .services.sync import purge_tombstones as purge
+
+    return purge()

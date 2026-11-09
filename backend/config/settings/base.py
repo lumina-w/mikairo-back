@@ -316,6 +316,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "integrations.tasks.enqueue_calendar_syncs",
         "schedule": crontab(minute="*/15"),
     },
+    "purge-tombstones": {
+        "task": "tracking.tasks.purge_tombstones",
+        "schedule": crontab(hour=4, minute=0),
+    },
     "cleanup-expired": {
         "task": "core.tasks.cleanup_expired",
         "schedule": crontab(hour=4, minute=30),

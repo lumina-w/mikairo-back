@@ -232,3 +232,12 @@ def test_purge_tombstones(user, water):
         is_deleted=True,
     )
     assert purge_tombstones() == 2
+
+
+def test_purge_task_is_scheduled_daily():
+    from django.conf import settings
+
+    from tracking.tasks import purge_tombstones as task
+
+    entry = settings.CELERY_BEAT_SCHEDULE["purge-tombstones"]
+    assert entry["task"] == "tracking.tasks.purge_tombstones" and task() == 0

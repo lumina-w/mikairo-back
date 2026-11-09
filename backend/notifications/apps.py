@@ -6,6 +6,7 @@ class NotificationsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from core import registry
         from integrations.signals import calendar_link_broken, calendar_sync_error
         from tracking.signals import habit_consolidated, milestone_achieved
 
@@ -15,3 +16,5 @@ class NotificationsConfig(AppConfig):
         habit_consolidated.connect(receivers.on_consolidated, dispatch_uid="notify-consolidated")
         calendar_link_broken.connect(receivers.on_link_broken, dispatch_uid="notify-link-broken")
         calendar_sync_error.connect(receivers.on_sync_error, dispatch_uid="notify-sync-error")
+        registry.register_exporter("notifications", receivers.export_notifications)
+        registry.register_exporter("milestones", receivers.export_milestones)

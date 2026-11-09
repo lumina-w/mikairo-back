@@ -14,7 +14,7 @@ class TrackingConfig(AppConfig):
 
         from .models import PeriodResult
         from .services.export import export_logs, export_period_results
-        from .services.sync import purge_tombstones, record_tombstone
+        from .services.sync import record_tombstone
 
         def tombstone(entity: str):
             def receiver(sender, instance, **kwargs):
@@ -30,6 +30,5 @@ class TrackingConfig(AppConfig):
             post_delete.connect(
                 tombstone(entity), sender=model, weak=False, dispatch_uid=f"tomb-{entity}"
             )
-        registry.register_cleaner(purge_tombstones)
         registry.register_exporter("habit_logs", export_logs)
         registry.register_exporter("period_results", export_period_results)

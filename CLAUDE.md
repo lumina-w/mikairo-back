@@ -8,9 +8,12 @@ wins over `~/.claude/CLAUDE.md` where they overlap.
 ## Status
 
 Build phase, opened by the owner on 09-11-2026 with the approved API contract
-(`contract/openapi.yaml`, ADR 0012 in `kairo-docs`). Done: project skeleton,
-`core` and `accounts` with full authentication. The next modules follow the
-order of `kairo-docs/docs/ROADMAP.md`, one branch and one PR per module.
+(`contract/openapi.yaml`, ADR 0012 in `kairo-docs`). Every MVP module of the
+API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
+`integrations`, `focus`, `gamification`, `notifications`, `reports`,
+`imports`) and every contract operation is served; CI runs the contract test
+with `CONTRACT_REQUIRE_COMPLETE=1`. Still open: deployment scripts, backups
+and the GitHub settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 

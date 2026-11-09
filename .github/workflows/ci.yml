@@ -53,6 +53,8 @@ jobs:
       DJANGO_SETTINGS_MODULE: config.settings.test
       DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
       REDIS_URL: redis://localhost:6379/0
+      # Every contract operation is served: a missing one fails the build.
+      CONTRACT_REQUIRE_COMPLETE: '1'
     steps:
       - uses: actions/checkout@v7
 

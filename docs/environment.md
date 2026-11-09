@@ -93,7 +93,8 @@ production.
 
 | Variable | Kind | Description |
 |---|---|---|
-| `SYNC_MAX_ENTRIES` | C | Maximum entries per push, default 500 |
+| `SYNC_MAX_OPERATIONS` | constant | Operations per push, 500; fixed by the contract (`maxItems`), not read from the environment |
+| `IMPORT_TTL_HOURS` | C | Lifetime of a CSV import job before confirm (R20), default 24 |
 | `TOMBSTONE_RETENTION_DAYS` | C | Retention of soft deletes, default 90 |
 | `EXPORT_STORAGE_PATH` | C | Directory for export archives (outside the web root) |
 | `EXPORT_LINK_TTL_HOURS` | C | Lifetime of an export download link, default 72 |

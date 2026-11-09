@@ -18,14 +18,14 @@ its own.
 - [x] `accounts`: email + password and Google via django-allauth headless, verification and recovery, consent, timezone, week start, locale, theme, `/me`, export and deletion (items 1 and 15, account part)
 - [x] `categories` (item 2)
 - [x] `habits` and `tracking`: habits, reminders, logs, period results, streaks, archive, milestones (items 3, 5, 6, 7; milestone endpoints with notifications)
-- [ ] Aggregated views (`/today`, `/week`, `/calendar/*`) and sync (item 4)
-- [ ] `integrations`: Google Calendar provider, OAuth, encrypted tokens, incremental sync, broken links (item 10)
-- [ ] `focus`: presets, sessions, preconditions, block suggestion (item 11)
-- [ ] `gamification`, `notifications`, `reports`, `imports` (items 8, 9, 13, 14)
-- [ ] `dashboard` selectors (item 12)
-- [ ] Security hardening, final documentation, checkpoint
-- [ ] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
-- [ ] Translations `es` and `en` complete
+- [x] Aggregated views (`/today`, `/week`, `/calendar/*`) and sync (item 4)
+- [x] `integrations`: Google Calendar provider, OAuth, encrypted tokens, incremental sync, broken links (item 10)
+- [x] `focus`: presets, sessions, preconditions, block suggestion (item 11)
+- [x] `gamification`, `notifications`, `reports`, `imports` (items 8, 9, 13, 14)
+- [x] `dashboard` selectors (item 12)
+- [x] Security hardening, final documentation, checkpoint
+- [x] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
+- [x] Translations `es` and `en` complete
 - [ ] Deployment scripts, backups and restore for the VPS
 
 ## Phase 2 and later

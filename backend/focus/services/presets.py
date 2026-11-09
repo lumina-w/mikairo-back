@@ -27,3 +27,17 @@ def update_preset(preset: FocusPreset, data: dict[str, Any]) -> FocusPreset:
 
 def delete_preset(preset: FocusPreset) -> None:
     editable(preset).delete()
+
+
+def export_presets(user: Any) -> list[dict[str, Any]]:
+    return [
+        {
+            "id": str(p.id),
+            "name": p.name,
+            "work_minutes": p.work_minutes,
+            "break_minutes": p.break_minutes,
+            "long_break_minutes": p.long_break_minutes,
+            "cycles": p.cycles,
+        }
+        for p in FocusPreset.objects.filter(user=user).order_by("created_at")
+    ]

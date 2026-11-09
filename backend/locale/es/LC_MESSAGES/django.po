@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 19:43+0000\n"
+"POT-Creation-Date: 2026-11-09 20:01+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -260,9 +260,9 @@ msgstr "Demasiadas solicitudes"
 msgid "Server error"
 msgstr "Error del servidor"
 
-#: core/errors.py:114 core/exceptions.py:110 core/idempotency.py:55
+#: core/errors.py:114 core/exceptions.py:110 core/idempotency.py:56
 #: habits/services/habits.py:32 habits/services/habits.py:229
-#: habits/services/rules.py:27
+#: habits/services/rules.py:27 tracking/services/sync.py:153
 msgid "One or more fields are invalid."
 msgstr "Uno o más campos no son válidos."
 
@@ -270,11 +270,11 @@ msgstr "Uno o más campos no son válidos."
 msgid "Malformed request body."
 msgstr "El cuerpo de la solicitud está mal formado."
 
-#: core/idempotency.py:49
+#: core/idempotency.py:50
 msgid "Send an Idempotency-Key header."
 msgstr "Envía un encabezado Idempotency-Key."
 
-#: core/idempotency.py:58
+#: core/idempotency.py:59
 msgid "8 to 64 characters."
 msgstr "De 8 a 64 caracteres."
 
@@ -331,39 +331,43 @@ msgstr "Envía un preajuste o una configuración."
 msgid "Manual sessions need an end and focused time."
 msgstr "Las sesiones manuales necesitan un fin y un tiempo de foco."
 
-#: focus/services/sessions.py:127
+#: focus/services/sessions.py:127 focus/services/sessions.py:203
 msgid "Finish your running session first."
 msgstr "Primero termina tu sesión en curso."
 
-#: focus/services/sessions.py:142
+#: focus/services/sessions.py:142 focus/services/sessions.py:177
 msgid "Send when the session ended."
 msgstr "Envía cuándo terminó la sesión."
 
-#: focus/services/sessions.py:149
+#: focus/services/sessions.py:149 focus/services/sessions.py:175
 msgid "Close the session as completed or interrupted."
 msgstr "Cierra la sesión como completada o interrumpida."
 
-#: gamification/services/coins.py:94
+#: focus/services/sessions.py:181
+msgid "A session cannot move to another habit."
+msgstr "Una sesión no puede pasar a otro hábito."
+
+#: gamification/services/coins.py:103
 msgid "You do not have enough coins."
 msgstr "No tienes suficientes monedas."
 
-#: gamification/services/coins.py:106
+#: gamification/services/coins.py:123
 msgid "That period is not closed yet."
 msgstr "Ese periodo aún no ha cerrado."
 
-#: gamification/services/coins.py:108
+#: gamification/services/coins.py:125
 msgid "That period is already protected."
 msgstr "Ese periodo ya está protegido."
 
-#: gamification/services/coins.py:110
+#: gamification/services/coins.py:127
 msgid "Only a failed period can be protected."
 msgstr "Solo se puede proteger un periodo incumplido."
 
-#: gamification/services/coins.py:113
+#: gamification/services/coins.py:131
 msgid "The time to protect that period has passed."
 msgstr "Ya pasó el plazo para proteger ese periodo."
 
-#: gamification/services/coins.py:116
+#: gamification/services/coins.py:139
 msgid "Buy a streak freeze first."
 msgstr "Primero compra un protector de racha."
 
@@ -434,40 +438,40 @@ msgstr "Usa días ISO del 1 (lunes) al 7 (domingo)."
 msgid "The file must be UTF-8."
 msgstr "El archivo debe estar en UTF-8."
 
-#: imports/services/jobs.py:58
+#: imports/services/jobs.py:60
 msgid "The header row is missing."
 msgstr "Falta la fila de encabezado."
 
-#: imports/services/jobs.py:63
+#: imports/services/jobs.py:65
 msgid "The header must be the one in the template."
 msgstr "El encabezado debe ser el de la plantilla."
 
-#: imports/services/jobs.py:72
+#: imports/services/jobs.py:74
 #, python-format
 msgid "At most %(max)s rows per file."
 msgstr "Como máximo %(max)s filas por archivo."
 
-#: imports/services/jobs.py:121
+#: imports/services/jobs.py:122
 msgid "At most 40 characters."
 msgstr "Como máximo 40 caracteres."
 
-#: imports/services/jobs.py:163 imports/services/jobs.py:169
+#: imports/services/jobs.py:172 imports/services/jobs.py:178
 msgid "The file can be at most 1 MB."
 msgstr "El archivo puede pesar como máximo 1 MB."
 
-#: imports/services/jobs.py:166 imports/services/jobs.py:171
+#: imports/services/jobs.py:175 imports/services/jobs.py:180
 msgid "Upload a CSV file."
 msgstr "Sube un archivo CSV."
 
-#: imports/services/jobs.py:218
+#: imports/services/jobs.py:227
 msgid "This import was already confirmed."
 msgstr "Esta importación ya fue confirmada."
 
-#: imports/services/jobs.py:220
+#: imports/services/jobs.py:229
 msgid "This import expired. Upload the file again."
 msgstr "Esta importación expiró. Sube el archivo de nuevo."
 
-#: imports/services/jobs.py:225
+#: imports/services/jobs.py:234
 msgid "Fix the rows with errors or import only the valid ones."
 msgstr "Corrige las filas con errores o importa solo las válidas."
 
@@ -479,7 +483,7 @@ msgstr "Elige una serie del calendario."
 msgid "A calendar is already connected."
 msgstr "Ya hay un calendario conectado."
 
-#: notifications/serializers.py:38
+#: notifications/serializers.py:49
 #, python-format
 msgid "%(days)s days in a row. Keep going!"
 msgstr "%(days)s días seguidos. ¡Sigue así!"
@@ -511,3 +515,23 @@ msgstr "Una marca cuenta como 1."
 #: tracking/services/logs.py:114
 msgid "Only check habits use check-in slots."
 msgstr "Solo los hábitos de marca usan turnos de marca."
+
+#: tracking/services/sync.py:66
+msgid "The cursor is not valid."
+msgstr "El cursor no es válido."
+
+#: tracking/services/sync.py:70
+msgid "The cursor expired. Pull again without a cursor."
+msgstr "El cursor expiró. Vuelve a sincronizar sin cursor."
+
+#: tracking/services/sync.py:154
+msgid "Cannot change."
+msgstr "No se puede cambiar."
+
+#: tracking/view_views.py:49
+msgid "At most one day ahead."
+msgstr "Como máximo un día adelante."
+
+#: tracking/view_views.py:68
+msgid "Must be the first day of a week."
+msgstr "Debe ser el primer día de una semana."

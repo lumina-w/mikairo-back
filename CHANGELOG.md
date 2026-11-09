@@ -9,6 +9,17 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 09-11-2026: the rest of the MVP API on one branch (`feat/backend-mvp`):
+  `integrations` (Google Calendar read-only: OAuth with PKCE, encrypted
+  tokens, sources, series and instances cache, incremental sync, broken
+  links), `focus` (presets, sessions, R15 preconditions, R16 midnight split),
+  `gamification` (coins per period with idempotent adjustments, streak
+  freezes), `notifications` and milestones, `reports` (weekly report and the
+  dashboard), `imports` (CSV template, validation, preview, confirm), the
+  Today, Week and Calendar views, offline sync push and pull with
+  `SyncTombstone`, the daily tombstone purge, the complete export sections,
+  and the contract test in strict mode in CI.
+
 - 09-11-2026: `categories`, `habits` and `tracking`: categories with palette
   colors and reassignment, habits with validation, configuration versions
   (R6), reminders, archive and soft delete, idempotent logs with check-in
