@@ -154,13 +154,56 @@ def update_session(session: FocusSession, data: dict[str, Any]) -> FocusSession:
     return session
 
 
-def delete_session(session: FocusSession) -> None:
+def delete_session(session: FocusSession, updated_at: datetime | None = None) -> None:
     session.is_deleted = True
-    session.updated_at = timezone.now()
+    session.updated_at = updated_at or timezone.now()
     session.save(update_fields=["is_deleted", "updated_at"])
     habit = Habit.objects.filter(id=session.habit_id, deleted_at__isnull=True).first()
     if habit is not None:
         evaluate_habit(habit)
+
+
+def sync_session(
+    user: Any, data: dict[str, Any], existing: FocusSession | None, updated_at: datetime
+) -> FocusSession:
+    """R13: store the full session state pushed by a device (create or replace)."""
+    habit = habit_of(user, data["habit"])
+    status = data["status"]
+    ended = data.get("ended_at")
+    focused = data.get("focused_seconds") or 0
+    if status == FocusStatus.IN_PROGRESS and ended is not None:
+        raise field_error("status", "required", _("Close the session as completed or interrupted."))
+    if status != FocusStatus.IN_PROGRESS and ended is None:
+        raise field_error("ended_at", "required", _("Send when the session ended."))
+    if existing is None:
+        check_preconditions(user, habit)
+    elif existing.habit_id != habit.id:
+        raise field_error("habit", "immutable", _("A session cannot move to another habit."))
+    _check_times(data["started_at"], ended, focused)
+    preset, config = _config(user, data)
+    instance = _instance_of(user, habit, data.get("event_instance"))
+    session = existing or FocusSession(id=data["id"], user=user, habit=habit)
+    session.event_instance = instance
+    session.preset = preset
+    session.config = config
+    session.started_at = data["started_at"]
+    session.ended_at = ended
+    session.focused_seconds = focused
+    session.cycles_completed = data.get("cycles_completed") or 0
+    session.status = status
+    session.source = data["source"]
+    session.note = data.get("note")
+    session.is_deleted = False
+    session.updated_at = updated_at
+    try:
+        with transaction.atomic():
+            session.save()
+    except IntegrityError as exc:
+        raise ApiError(
+            409, "focus_session_running", _("Finish your running session first.")
+        ) from exc
+    evaluate_habit(habit)
+    return session
 
 
 def split_by_local_date(user: Any, start: datetime, end: datetime, seconds: int) -> dict[date, int]:

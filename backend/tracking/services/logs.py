@@ -159,14 +159,16 @@ def create_log(user: Any, data: dict[str, Any]) -> tuple[HabitLog, bool]:
     return log, True
 
 
-def update_log(log: HabitLog, data: dict[str, Any]) -> HabitLog:
+def update_log(log: HabitLog, data: dict[str, Any], updated_at: datetime | None = None) -> HabitLog:
+    """REST edits stamp server time; sync passes the device instant (R13)."""
     habit = habit_of(log.user, log.habit_id)
     values = validate_log(habit, data, instance=log)
     for key, value in values.items():
         setattr(log, key, value)
     if "note" in data:
         log.note = data["note"]
-    log.updated_at = timezone.now()
+    log.is_deleted = False
+    log.updated_at = updated_at or timezone.now()
     try:
         with transaction.atomic():
             log.save()
@@ -176,9 +178,9 @@ def update_log(log: HabitLog, data: dict[str, Any]) -> HabitLog:
     return log
 
 
-def delete_log(log: HabitLog) -> None:
+def delete_log(log: HabitLog, updated_at: datetime | None = None) -> None:
     log.is_deleted = True
-    log.updated_at = timezone.now()
+    log.updated_at = updated_at or timezone.now()
     log.save(update_fields=["is_deleted", "updated_at"])
     habit = Habit.objects.filter(id=log.habit_id).first()
     if habit is not None and habit.deleted_at is None:

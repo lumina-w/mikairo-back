@@ -121,3 +121,21 @@ class FocusSessionStartedSerializer(serializers.Serializer):
 class CurrentBlockSerializer(serializers.Serializer):
     habit = serializers.UUIDField()
     instance = CalendarEventInstanceSerializer(allow_null=True)
+
+
+class FocusSessionSyncSerializer(serializers.Serializer):
+    """Full session state pushed through `/sync/push`."""
+
+    id = serializers.UUIDField()
+    habit = serializers.UUIDField()
+    event_instance = serializers.UUIDField(allow_null=True, required=False)
+    preset = serializers.UUIDField(allow_null=True, required=False)
+    config = FocusConfigSerializer()
+    started_at = serializers.DateTimeField()
+    ended_at = serializers.DateTimeField(allow_null=True, required=False)
+    focused_seconds = serializers.IntegerField(min_value=0)
+    cycles_completed = serializers.IntegerField(min_value=0)
+    status = serializers.ChoiceField(choices=FocusStatus.choices)
+    source = serializers.ChoiceField(choices=FocusSource.choices)  # type: ignore[assignment]
+    note = serializers.CharField(allow_null=True, required=False, max_length=280, allow_blank=True)
+    updated_at = serializers.DateTimeField()

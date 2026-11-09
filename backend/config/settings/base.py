@@ -373,3 +373,8 @@ IMPORT_TTL_HOURS = env.int("IMPORT_TTL_HOURS", default=24)
 IMPORT_MAX_BYTES = 1024 * 1024
 IMPORT_MAX_ROWS = 500
 AT_RISK_ELAPSED_RATIO = env.float("AT_RISK_ELAPSED_RATIO", default=0.7)
+
+# ---------------------------------------------------------------- offline sync (R13)
+SYNC_MAX_OPERATIONS = 500
+SYNC_PULL_MAX_LIMIT = 1000
+TOMBSTONE_RETENTION_DAYS = env.int("TOMBSTONE_RETENTION_DAYS", default=90)

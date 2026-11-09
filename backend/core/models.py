@@ -107,3 +107,21 @@ class IdempotencyRecord(models.Model):
 
     def __str__(self) -> str:
         return f"{self.scope} {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class SyncTombstone(models.Model):
+    """Hard deletes of pulled rows (`Reminder`, `FocusPreset`, `PeriodResult`), so
+    `GET /sync/pull` can send `op = delete`. Purged after `TOMBSTONE_RETENTION_DAYS`."""
+
+    id = models.BigAutoField(primary_key=True)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    entity = models.CharField(max_length=20)
+    object_id = models.UUIDField()
+    change_seq = models.BigIntegerField(db_index=True)
+    deleted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "change_seq"])]
+
+    def __str__(self) -> str:
+        return f"{self.entity} {self.object_id}"

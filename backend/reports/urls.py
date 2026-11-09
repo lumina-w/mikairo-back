@@ -1,10 +1,6 @@
-from django.urls import path, register_converter
-
-from core.converters import IsoDateConverter
+from django.urls import path
 
 from . import views
-
-register_converter(IsoDateConverter, "isodate")
 
 urlpatterns = [
     path("reports/weekly", views.WeeklyReportListView.as_view(), name="weekly-reports"),

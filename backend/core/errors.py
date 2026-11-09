@@ -114,3 +114,6 @@ def field_error(field: str, code: str, message: Any) -> ApiError:
         _("One or more fields are invalid."),
         errors={field: [{"code": code, "message": str(message)}]},
     )
+
+
+ERROR_CODES: list[str] = sorted(TITLES)

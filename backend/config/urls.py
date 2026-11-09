@@ -2,7 +2,12 @@
 
 from django.conf import settings
 from django.contrib import admin
-from django.urls import include, path
+from django.urls import include, path, register_converter
+
+from core.converters import IsoDateConverter
+
+# Registered once, before the app URLconfs that use `<isodate:...>` are imported.
+register_converter(IsoDateConverter, "isodate")
 
 api_v1 = [
     path("", include("core.urls")),

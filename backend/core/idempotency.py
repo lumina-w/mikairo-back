@@ -13,6 +13,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.utils.encoders import JSONEncoder
 
 from .errors import ApiError, ErrorCode
 from .models import IdempotencyRecord
@@ -77,7 +78,7 @@ def idempotent(scope: str) -> Callable[[Callable[..., Response]], Callable[..., 
                             key=key,
                             request_hash=body_hash,
                             response_status=response.status_code,
-                            response_body=response.data,
+                            response_body=json.loads(json.dumps(response.data, cls=JSONEncoder)),
                         )
                 except IntegrityError:
                     # A concurrent request with the same key won the race; both

@@ -310,3 +310,9 @@ def evaluate_user(user: Any, now: datetime | None = None) -> int:
     user.save(update_fields=["last_period_evaluation_at", "updated_at"])
     user_evaluated.send(type(user), user=user, now=now)
     return count
+
+
+# Public names for the read side (tracking.selectors.views).
+versions_of = _versions
+version_on = _version_at
+day_values = _day_values
