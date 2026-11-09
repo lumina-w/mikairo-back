@@ -140,9 +140,29 @@ class TestCreate:
         )
 
 
+def _created_yesterday(habit_id):
+    habit = Habit.objects.get(id=habit_id)
+    habit.start_date -= timedelta(days=1)
+    habit.save()
+
+
 class TestUpdate:
+    def test_changes_on_the_creation_day_apply_at_once(self, auth_client, user):
+        habit = create(auth_client).json()
+        body = auth_client.patch(
+            f"{URL}/{habit['id']}", {"minimum": 2, "frequency": "weekly"}
+        ).json()
+        assert (body["minimum"], body["frequency"], body["scheduled_config"]) == (
+            2.0,
+            "weekly",
+            None,
+        )
+        versions = HabitConfigVersion.objects.filter(habit_id=habit["id"])
+        assert versions.count() == 1 and versions.get().frequency == "weekly"
+
     def test_rule_changes_are_scheduled_for_the_next_period(self, auth_client, user):
         habit = create(auth_client).json()
+        _created_yesterday(habit["id"])
         response = auth_client.patch(f"{URL}/{habit['id']}", {"minimum": 2, "target": 2.5})
         body = response.json()
         assert response.status_code == 200
@@ -154,18 +174,21 @@ class TestUpdate:
 
     def test_frequency_change_starts_on_the_next_boundary(self, auth_client, user):
         habit = create(auth_client).json()
+        _created_yesterday(habit["id"])
         body = auth_client.patch(f"{URL}/{habit['id']}", {"frequency": "monthly"}).json()
         effective = body["scheduled_config"]["effective_from"]
         assert effective.endswith("-01")
 
     def test_reverting_cancels_the_scheduled_version(self, auth_client):
         habit = create(auth_client).json()
+        _created_yesterday(habit["id"])
         auth_client.patch(f"{URL}/{habit['id']}", {"minimum": 2})
         body = auth_client.patch(f"{URL}/{habit['id']}", {"minimum": 1.5}).json()
         assert body["scheduled_config"] is None
 
     def test_scheduled_version_applies_when_its_period_starts(self, auth_client, user):
         habit_id = create(auth_client).json()["id"]
+        _created_yesterday(habit_id)
         auth_client.patch(f"{URL}/{habit_id}", {"minimum": 2})
         assert apply_due_configs(user, local_today(user) + timedelta(days=1)) == 1
         assert Habit.objects.get(id=habit_id).minimum == Decimal("2.00")

@@ -135,7 +135,22 @@ def update_habit(habit: Habit, data: dict[str, Any]) -> Habit:
             habit.calendar_link_broken = False
     habit.save()
 
-    if rule_changes:
+    if rule_changes and habit.start_date == today:
+        # Same day as creation: the habit is still being set up, so the change
+        # applies at once and replaces the first version (R6 exception).
+        HabitConfigVersion.objects.filter(habit=habit).delete()
+        effective_from = period_bounds(new_config["frequency"], today, user.week_start_day)[0]
+        HabitConfigVersion.objects.create(
+            user=user, habit=habit, effective_from=effective_from, **new_config
+        )
+        for name, value in new_config.items():
+            setattr(habit, name, value)
+        habit.config_effective_from = effective_from
+        habit.save()
+        from tracking.services.evaluation import evaluate_habit
+
+        evaluate_habit(habit)
+    elif rule_changes:
         HabitConfigVersion.objects.filter(habit=habit, effective_from__gt=today).delete()
         if new_config != normalize_config(habit.kind, habit.rule_values()):
             HabitConfigVersion.objects.create(
