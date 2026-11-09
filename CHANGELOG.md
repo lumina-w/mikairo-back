@@ -9,6 +9,15 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 09-11-2026: Django project skeleton (Python 3.12, Django 5.2, DRF,
+  drf-spectacular, Celery with celery-beat), settings per environment,
+  Docker image and Compose stack, CI (shared Django workflow, quality job,
+  security audit), `core` building blocks, `accounts` with django-allauth
+  headless authentication, `/me`, data export and account deletion,
+  translations `es` and `en`, the vendored API contract and its test.
+
+### Added
+
 - 09-11-2026: branches `dev` and `stg`; shared flow callers of `lumina-w/agents`
   (byte-identical), `ci.yml` with gitleaks, Dependabot for GitHub Actions;
   shared git flow text recopied from `@lumina-w/dev-standards` 0.6.2.

@@ -1,0 +1,16 @@
+# Runtime dependencies, pinned. One manifest for the image; dev.txt adds tooling.
+Django==5.2.19
+djangorestframework==3.18.3
+django-allauth[socialaccount]==65.21.1
+drf-spectacular==0.30.0
+django-environ==0.14.0
+django-anymail[brevo]==15.2
+argon2-cffi==25.1.0
+django-cors-headers==4.9.0
+django-filter==26.2
+cryptography==50.0.2
+celery[redis]==5.7.0
+django-celery-beat==2.9.0
+psycopg[binary]==3.3.8
+gunicorn==26.2.0
+whitenoise==6.12.0

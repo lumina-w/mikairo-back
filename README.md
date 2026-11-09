@@ -5,9 +5,19 @@ tracking PWA by Lúmina W.
 
 Last updated: 09-11-2026
 
-**Status: Documentation phase, no application code yet.** No Django project,
-app, model, migration or endpoint exists in this repository. The
-documentation below describes what will be built, MVP only.
+**Status: build phase.** The project skeleton (settings, Docker, CI) and the
+`core` and `accounts` apps (authentication, profile, export, account
+deletion) exist. The other MVP modules follow `kairo-docs/docs/ROADMAP.md`.
+
+## Quick start
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+The API answers on `http://127.0.0.1:8000/api/v1/health`. Commands for tests,
+lint, types and security: [`CLAUDE.md`](CLAUDE.md), "Commands".
 
 ## Role within Kairo
 
@@ -25,11 +35,12 @@ documentation below describes what will be built, MVP only.
 
 | Layer | Choice | Decision |
 |---|---|---|
-| Framework | Django, Django REST Framework | ADR 0001 |
+| Language | Python 3.12 | ADR 0012 |
+| Framework | Django 5.2, Django REST Framework, drf-spectacular (schema checked against the contract) | ADR 0001, ADR 0012 |
 | Database | PostgreSQL | ADR 0001 |
 | Background jobs | Celery, Celery Beat (database scheduler), Redis broker and result backend | ADR 0004 |
-| Auth | django-allauth (email + password, Google), session cookies `httpOnly` + CSRF | ADR 0010 |
-| Email | Brevo | ADR 0006 |
+| Auth | django-allauth headless (email + password, Google), Argon2id, session cookies `httpOnly` + CSRF | ADR 0010 |
+| Email | Brevo through django-anymail | ADR 0006 |
 | Calendar | Google Calendar API, read-only, behind a connector interface | ADR 0005 |
 | i18n | Django translations, `es` and `en` | ADR 0008 |
 | Runtime | Docker Compose on a Hostinger VPS, reverse proxy with automatic TLS | ADR 0007 |
@@ -45,7 +56,7 @@ the single source of truth.
 | Document | Content |
 |---|---|
 | [`docs/architecture.md`](docs/architecture.md) | Django apps, layers, conventions |
-| [`docs/api.md`](docs/api.md) | Pointer to the OpenAPI design document in `kairo-docs` |
+| [`docs/api.md`](docs/api.md) | The contract in `kairo-docs`, its copy in `contract/` and the contract test |
 | [`docs/environment.md`](docs/environment.md) | Expected environment variables (names and descriptions only) |
 | [`docs/security.md`](docs/security.md) | Security rules that apply to the backend |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Backend part of the roadmap |

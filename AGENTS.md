@@ -6,8 +6,9 @@ is fixed in the same change.
 
 ## Scope
 
-The Django REST API and Celery jobs of Kairo. Status:
-documentation phase, no application code yet.
+The Django REST API and Celery jobs of Kairo. Status: build phase (opened
+09-11-2026), contract first: `contract/openapi.yaml` is the approved contract
+and `core/tests/test_contract.py` checks the served schema against it.
 
 ## Before any change
 
@@ -35,13 +36,15 @@ Read `kairo-docs/docs/VARIABLES.md`, `kairo-docs/docs/product/mvp-scope.md`,
 3. Every query scoped to the authenticated user; 404 across users; no `user`
    from the payload; serializers whitelist fields; tokens encrypted and never
    logged.
-4. Business rules in services; thin views and serializers; UUID primary keys;
-   descriptive migration names; RFC 9457 errors.
+4. Business rules in each app's `services/`, read queries in `selectors/`;
+   thin views and serializers; UUID primary keys; descriptive migration
+   names; RFC 9457 errors through `core.errors.ApiError`.
 5. Product name from `APP_NAME`, never hardcoded.
 6. No secrets or real values; environment variables documented in
    `docs/environment.md` and `.env.example` (names and descriptions only).
-7. Every new endpoint ships with an authentication test and a two-user
-   isolation test.
+7. Every new endpoint ships with an authentication test, a two-user
+   isolation test (another user's object answers 404) and passes the
+   contract test. Done criteria and commands: `CLAUDE.md`.
 8. Conventional Commits with a mandatory scope, branch
    `<type>/<short-kebab-case-description>` from `dev`, one PR per task into
    `dev`. Full flow: `.claude/shared-git-flow.md`.

@@ -1,0 +1,18 @@
+"""URL configuration. Every API path lives under /api/v1/."""
+
+from django.conf import settings
+from django.contrib import admin
+from django.urls import include, path
+
+api_v1 = [
+    path("", include("core.urls")),
+    path("", include("accounts.urls")),
+]
+
+urlpatterns = [
+    path("api/v1/", include(api_v1)),
+    path(settings.ADMIN_URL_PATH, admin.site.urls),
+]
+
+handler404 = "core.views.not_found"
+handler500 = "core.views.server_error"
