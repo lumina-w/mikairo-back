@@ -4,96 +4,160 @@ Last updated: 09-11-2026
 
 Backend view of the Kairo architecture. The canonical documents are in
 `kairo-docs`: `docs/architecture/backend-modules.md` (apps and
-responsibilities), `docs/architecture/overview.md` (C4),
+responsibilities), `docs/architecture/overview.md`,
 `docs/architecture/background-jobs.md`, `docs/architecture/offline-sync.md`,
 `docs/architecture/calendar-integration.md`,
-`docs/architecture/sessions-module.md` and `docs/data-model/erd.md`. This file
-adds the repository layout and the coding conventions; when the two disagree,
-`kairo-docs` wins and this file is fixed.
+`docs/architecture/sessions-module.md`, `docs/data-model/erd.md` and ADR 0012.
+This file adds the repository layout and the coding conventions; when the two
+disagree, `kairo-docs` wins and this file is fixed.
 
-Nothing here exists yet.
-
-## Planned repository layout
+## Repository layout
 
 ```
 kairo-back/
+  contract/            # byte-identical copy of the approved OpenAPI contract (docs/api.md)
+  docker-compose.yml   # local stack: api, worker, beat, postgres, redis
+  pyproject.toml       # ruff, black, mypy, pytest, coverage, bandit configuration
   backend/
-    config/            # settings (base, local, test, staging, production), urls, celery, asgi/wsgi
-    core/              # base model, user-scoped queryset mixin, exception handler, pagination, throttles, crypto, audit
-    accounts/          # User, allauth adapters, export and deletion
-    categories/
-    habits/            # Habit, Reminder, HabitPeriodEvaluation
-    logs/              # HabitLog
-    sessions/          # FocusPreset, FocusSession
-    integrations/
-      calendar/        # CalendarConnection, CalendarEventCache, providers/google_calendar.py
-    gamification/      # CoinTransaction, StreakFreeze, Milestone
-    reports/           # WeeklyReport, week header, dashboard selectors
-    notifications/     # Notice
-    sync/              # /sync/ push and pull
-    imports/           # CSV template and import
-    locale/            # es, en
+    Dockerfile         # multi-stage, non-root (uid 10001), healthcheck on /api/v1/health
+    manage.py
+    requirements/      # base.txt (image), dev.txt (tooling and tests)
+    config/            # settings (base, local, test, ci alias, production), urls, celery, wsgi, asgi
+    core/              # shared building blocks (below), AuditLog, IdempotencyRecord, /health, /meta/enums
+    accounts/          # User, DataExport, allauth adapters and signup form, /me, export, deletion
+    categories/        # Category
+    habits/            # Habit, HabitConfigVersion, Reminder; validation and R6 scheduling
+    tracking/          # HabitLog, PeriodResult, Milestone; evaluation, logs, stats, Today/Week/Calendar, sync
+    integrations/      # Google Calendar connection, sources, series, instances; OAuth with PKCE, sync
+    focus/             # FocusPreset, FocusSession; preconditions (R15), midnight split (R16)
+    gamification/      # CoinTransaction, StreakFreeze; coins per period (R18), freezes (R19)
+    notifications/     # Notification; milestone, consolidation, calendar and report notices
+    reports/           # WeeklyReport (R11) and the dashboard selectors
+    imports/           # ImportJob; CSV template, validation, preview and confirm (R20)
+    locale/            # es, en (.po and compiled .mo)
+    conftest.py        # shared pytest fixtures
   docs/
-  ops/                 # backup and restore scripts (build phase)
-  .github/workflows/   # thin callers of lumina-w/agents (build phase)
+  .github/workflows/   # thin callers of lumina-w/agents plus the quality job
 ```
+
+Every MVP app is built.
 
 ## Apps
 
-| App | Owns | Business rules |
-|---|---|---|
-| `core` | `AuditEvent`, shared base classes | Conventions |
-| `accounts` | `User`, `DataExport`, `AccountDeletionRequest` | R1, R12, privacy |
-| `categories` | `Category` | MVP item 2 |
-| `habits` | `Habit`, `Reminder`, `HabitPeriodEvaluation` | R2, R3, R5 to R8, R14 |
-| `logs` | `HabitLog` | R3, R4, R13, R17 |
-| `sessions` | `FocusPreset`, `FocusSession` | R15, R16 |
-| `integrations/calendar` | `CalendarConnection`, `CalendarEventCache` | R14 |
-| `gamification` | `CoinTransaction`, `StreakFreeze`, `Milestone` | R9, R18, R19 |
-| `reports` | `WeeklyReport` | R10, R11, R12 |
-| `notifications` | `Notice` | MVP items 3, 6, 7 |
-| `sync` | none | R13 |
-| `imports` | `ImportJob` | R20 |
+| App | Owns | Business rules | Status |
+|---|---|---|---|
+| `core` | `AuditLog`, `IdempotencyRecord`, `SyncTombstone`, shared base classes | Conventions | Built |
+| `accounts` | `User`, `DataExport` | R1, R12, privacy | Built |
+| `categories` | `Category` | | Built |
+| `habits` | `Habit`, `HabitConfigVersion`, `Reminder` | R2, R6, R7, R8, R14 | Built |
+| `tracking` | `HabitLog`, `PeriodResult`, `Milestone`; aggregated views and sync | R1 to R5, R8, R9, R10, R13 | Built |
+| `focus` | `FocusPreset`, `FocusSession` | R15, R16 | Built |
+| `integrations` | `CalendarConnection`, `CalendarSource`, `CalendarEventSeries`, `CalendarEventInstance` | R14, R17 | Built |
+| `gamification` | `CoinTransaction`, `StreakFreeze` | R18, R19 | Built |
+| `notifications` | `Notification` | | Built |
+| `reports` | `WeeklyReport`, dashboard selectors | R10, R11, R17 | Built |
+| `imports` | `ImportJob` | R20 | Built |
 
 ## Layers
 
 ```mermaid
 flowchart LR
-    Request --> View[views.py<br/>ViewSet, permissions, user scope]
+    Request --> View[views.py<br/>permissions, user scope]
     View --> Serializer[serializers.py<br/>validation, field whitelist]
-    View --> Service[services.py<br/>business rules, transactions]
+    View --> Service[services/<br/>business rules, transactions]
     Task[tasks.py<br/>Celery] --> Service
     Service --> Model[models.py]
-    View --> Selector[selectors.py<br/>read queries for dashboards]
+    View --> Selector[selectors/<br/>read queries]
     Selector --> Model
 ```
 
-- Views: DRF ViewSets with routers; no function-based views unless justified.
-  Every ViewSet's `get_queryset` starts from the user-scoped manager.
+- Views: DRF views and ViewSets; `extend_schema` with the contract's
+  `operationId`; querysets through `core.permissions.OwnerScopedMixin`.
 - Serializers: input validation and output shape; explicit `fields`, no
   `__all__`; server-computed fields read-only.
 - Services: the only place with business rules and multi-model writes;
-  wrapped in transactions; named after the rule they implement when it helps
-  (`evaluate_period`, `apply_streak_freeze`).
-- Tasks: thin wrappers that call services; idempotent.
+  transactions; raise `core.errors.ApiError` with a stable code.
+- Selectors: read queries beyond a filtered queryset.
+- Tasks: thin, idempotent wrappers that call services.
+
+## Shared building blocks (`core`)
+
+| Module | Use |
+|---|---|
+| `errors` | `ApiError(status, code, detail, errors=, extra=)`, `ErrorCode`, translated titles |
+| `exceptions` | The one DRF exception handler: RFC 9457 `application/problem+json` |
+| `authentication` | Session authentication with CSRF that answers 401 without a session |
+| `permissions` | `IsOwner`, `OwnerScopedMixin` (another user's object is 404) |
+| `pagination` | `PagePagination` (`page`, `page_size` max 100), `StandardCursorPagination` (`cursor`, `limit` max 200) |
+| `throttling` | `anon`, `user` and per-view `throttle_scope` limits |
+| `idempotency` | `@idempotent(scope)` for `Idempotency-Key` operations |
+| `concurrency` | `ensure_not_stale` for `If-Unmodified-Since` and `updated_at` (409) |
+| `audit` | `record(action, user=, request=)` with HMAC-hashed IP and user agent |
+| `crypto` | MultiFernet `encrypt`, `decrypt`, `rotate` (`CALENDAR_TOKEN_KEYS`) |
+| `registry` | Export sections, deletion hooks, purge hooks, daily cleaners, calendar link validator, session value provider |
+| `logging` | JSON formatter and the scrubbing filter |
+| `middleware` | Account locale, `Cache-Control: no-store`, admin CSP |
+| `schema` | drf-spectacular extensions and shared header parameters |
+| `contract` | Shape comparison used by the contract test |
+| `enums` | Product-wide enumerations served by `/meta/enums` |
+| `periods` | Period math (R2, R12): bounds, cut periods, week number, due days |
+| `converters` | `isodate` URL converter (registered once in `config/urls.py`) |
+| `time` | The user's local today, local midnight, ranges (R1) |
+| `models.ChangeSeqModel` | `change_seq` from the `kairo_change_seq` sequence on every write (sync pull); bulk updates use `NextChangeSeq()` |
+
+## Evaluation engine (`tracking/services/evaluation.py`)
+
+- `evaluate_habit(habit)` recomputes every closed period from the logs and
+  the configuration versions, then streaks (R5), the automatic archive (R8)
+  and milestones (R9). It is idempotent: results only change when their
+  values change, so `change_seq` and the signals move only on real changes.
+- It runs after every log write (so retroactive edits are reflected at once)
+  and in the hourly job (`tracking.tasks.enqueue_period_evaluations` at :05,
+  one `evaluate_user_periods` per user whose local midnight passed).
+- Closed periods keep their stored bounds (R12); new periods follow the
+  current week start day and are cut where a configuration version begins
+  (R6). The open period is never stored (`open_period_progress`).
+- Other modules subscribe to `tracking.signals` (`period_evaluated`,
+  `habit_consolidated`, `milestone_achieved`, `milestone_revoked`,
+  `user_evaluated`) and plug in through `core.registry` (calendar link
+  validation, session values): `gamification` settles the coins of each
+  evaluated period (idempotent keys, adjustments never below zero),
+  `notifications` writes the notices, `reports` writes the weekly report
+  after the user's week closes and regenerates it when a late edit changes
+  one of its periods.
+
+## Read models of the views (`tracking/selectors/views.py`)
+
+- One batched load per request (logs and stored results of the range;
+  session values for calendar-linked time habits), then `day_status` per
+  cell: `met`, `partial`, `missed`, `clean`, `relapse`, `protected`,
+  `not_due`, `pending` for daily habits; `logged` and `empty` for weekly and
+  monthly ones.
+- `period_progress` gives the stored result of a closed period or the open
+  progress, with `at_risk` (R10: elapsed share above
+  `AT_RISK_ELAPSED_RATIO` without the minimum; a relapse in the last 7 days
+  for a habit to quit).
+- `daily_compliance` feeds `/calendar/month` and `/dashboard/heatmap`; the
+  rate only counts closed days, protected days count as met.
+- Dashboard counts (`reports/selectors/dashboard.py`) follow
+  `/habits/{id}/stats`: closed periods starting in the range plus the open
+  one once it meets the minimum.
 
 ## Conventions
 
-- Python naming in `snake_case`; English everywhere.
-- UUID primary keys; `created_at`, `updated_at` on every model; `client_id`
-  on client-created models with a unique constraint `(user, client_id)`.
-- Dates: store instants in UTC; store `local_date` where the rules need the
-  user's day (R1); never call "today" without the user's timezone.
-- Decimals for quantities (`DecimalField(10, 2)`), never floats.
+- Python 3.12, `snake_case`, English everywhere, type hints (mypy with
+  django-stubs).
+- UUID primary keys; `created_at`, `updated_at` on every model. `HabitLog` and
+  `FocusSession` take the client UUID as primary key.
+- Dates: instants in UTC; `local_date` where the rules need the user's day
+  (R1); never "today" without the user's timezone.
+- `Decimal` for quantities (`DecimalField(10, 2)`), never floats.
 - Migrations with descriptive names; backward compatible for one release.
-- Errors: one exception handler producing RFC 9457 problem details;
-  `logger.exception` in every `except` that does not re-raise.
-- Translations: every user-facing string through `gettext`; machine values
-  untranslated.
+- `logger.exception` in every `except` that does not re-raise.
+- Every user-facing string through `gettext`; machine values untranslated.
 - Settings from the environment only (`docs/environment.md`); the product name
   from `APP_NAME`.
-- Dependencies in one manifest (`requirements/base.txt` plus environment
-  overlays), pinned.
+- Dependencies pinned in `backend/requirements/base.txt` and `dev.txt`.
 
 ## What is not built here in the MVP
 

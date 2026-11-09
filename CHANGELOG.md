@@ -9,6 +9,32 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 09-11-2026: the rest of the MVP API on one branch (`feat/backend-mvp`):
+  `integrations` (Google Calendar read-only: OAuth with PKCE, encrypted
+  tokens, sources, series and instances cache, incremental sync, broken
+  links), `focus` (presets, sessions, R15 preconditions, R16 midnight split),
+  `gamification` (coins per period with idempotent adjustments, streak
+  freezes), `notifications` and milestones, `reports` (weekly report and the
+  dashboard), `imports` (CSV template, validation, preview, confirm), the
+  Today, Week and Calendar views, offline sync push and pull with
+  `SyncTombstone`, the daily tombstone purge, the complete export sections,
+  and the contract test in strict mode in CI.
+
+- 09-11-2026: `categories`, `habits` and `tracking`: categories with palette
+  colors and reassignment, habits with validation, configuration versions
+  (R6), reminders, archive and soft delete, idempotent logs with check-in
+  slots and negative days, the evaluation engine (periods, streaks, R8
+  archive, R9 milestones), stats and history, the hourly evaluation job, and
+  the `change_seq` sequence for sync.
+- 09-11-2026: Django project skeleton (Python 3.12, Django 5.2, DRF,
+  drf-spectacular, Celery with celery-beat), settings per environment,
+  Docker image and Compose stack, CI (shared Django workflow, quality job,
+  security audit), `core` building blocks, `accounts` with django-allauth
+  headless authentication, `/me`, data export and account deletion,
+  translations `es` and `en`, the vendored API contract and its test.
+
+### Added
+
 - 09-11-2026: branches `dev` and `stg`; shared flow callers of `lumina-w/agents`
   (byte-identical), `ci.yml` with gitleaks, Dependabot for GitHub Actions;
   shared git flow text recopied from `@lumina-w/dev-standards` 0.6.2.

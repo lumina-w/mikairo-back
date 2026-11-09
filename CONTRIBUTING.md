@@ -59,11 +59,10 @@ single line the TerraCore repositories carry.
 
 ## Definition of done
 
-Documentation phase: every item of the review checklist holds and internal
-links resolve. Build phase: `kairo-docs/docs/quality/definition-of-done.md`,
-plus the backend commands (tests, ruff, black, Django check, migration check,
-translations check, pip-audit) passing locally and in CI. The commands are
-placeholders in `CLAUDE.md` until the project exists.
+`kairo-docs/docs/quality/definition-of-done.md`, plus the backend commands of
+`CLAUDE.md` ("Commands": tests with the coverage gate, ruff, black, mypy,
+Django check, migration check, bandit, pip-audit) passing locally and in CI,
+and the contract test green.
 
 ## Repository setup
 
@@ -99,8 +98,13 @@ Pending, in GitHub settings (needs admin rights):
 5. Give this repository access to the organization's self-hosted runner group
    (`["self-hosted", "build", "lumina-w"]`).
 
-When the application code arrives:
+Done with the application code (09-11-2026): `ci.yml` calls
+`shared-ci-django.yml` (`ci`) and `shared-security-audit-python.yml`
+(`audit`) and runs the `quality` job; `dependabot.yml` covers pip and the
+Docker base image.
 
-6. Add the CI caller of `shared-ci-django.yml` (job `ci`) and the Python security
-   audit (`audit`) to `ci.yml` with the Django project, plus `pip` in
-   `dependabot.yml`.
+6. Required checks for branch protection on `dev`, `stg` and `main`:
+   `validate-base / PR base must follow dev -> stg -> main`, `ci / gate`,
+   `ci / Lint & test (pytest)`, `ci / Docker build (backend)`,
+   `Types, Redis tests and coverage`, `audit / pip-audit`, `audit / bandit`,
+   `gitleaks / Secret scan (gitleaks)`, `pr-title / PR title (Conventional Commits)`.

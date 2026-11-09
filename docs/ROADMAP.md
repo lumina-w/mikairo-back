@@ -13,20 +13,19 @@ its own.
 ## MVP (backend deliverables)
 
 - [ ] Repository setup: `dev` and `stg`, branch protection, `@lumina-w/dev-standards`, CI callers (`shared-ci-django.yml`, gitleaks, pip-audit, commitlint, PR title, base validation)
-- [ ] Django project skeleton, settings per environment, Docker files, `.env.example`
-- [ ] `core`: base model, user-scoped manager, RFC 9457 handler, cursor pagination, throttles, crypto helpers, audit
-- [ ] `accounts`: email + password and Google via django-allauth, verification and recovery through Brevo, timezone, week start, language (item 1)
-- [ ] `categories` (item 2)
-- [ ] `habits`: habits, reminders, calendar link, archive, period evaluations (items 3, 5, 6)
-- [ ] `logs` and `sync`: idempotent upsert, last-write-wins, pull cursor (item 4)
-- [ ] `integrations/calendar`: Google provider, OAuth, encrypted tokens, incremental sync, orphan handling (item 10)
-- [ ] `sessions`: presets, state transitions, focus time, log creation (item 11)
-- [ ] `gamification`: milestones, coins, streak freeze (items 7, 14)
-- [ ] `reports`: week header, weekly report, dashboard aggregates (items 8, 9, 12)
-- [ ] `imports`: CSV template and import (item 13)
-- [ ] Privacy: export and deletion jobs (item 15)
-- [ ] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
-- [ ] Translations `es` and `en` complete
+- [x] Django project skeleton, settings per environment, Docker files, `.env.example`, CI (ruff, black, mypy, pytest with PostgreSQL and Redis, pip-audit, bandit, contract test)
+- [x] `core`: base model, owner scoping, RFC 9457 handler, pagination, throttles, idempotency, concurrency, MultiFernet, audit, structured logs
+- [x] `accounts`: email + password and Google via django-allauth headless, verification and recovery, consent, timezone, week start, locale, theme, `/me`, export and deletion (items 1 and 15, account part)
+- [x] `categories` (item 2)
+- [x] `habits` and `tracking`: habits, reminders, logs, period results, streaks, archive, milestones (items 3, 5, 6, 7; milestone endpoints with notifications)
+- [x] Aggregated views (`/today`, `/week`, `/calendar/*`) and sync (item 4)
+- [x] `integrations`: Google Calendar provider, OAuth, encrypted tokens, incremental sync, broken links (item 10)
+- [x] `focus`: presets, sessions, preconditions, block suggestion (item 11)
+- [x] `gamification`, `notifications`, `reports`, `imports` (items 8, 9, 13, 14)
+- [x] `dashboard` selectors (item 12)
+- [x] Security hardening, final documentation, checkpoint
+- [x] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
+- [x] Translations `es` and `en` complete
 - [ ] Deployment scripts, backups and restore for the VPS
 
 ## Phase 2 and later

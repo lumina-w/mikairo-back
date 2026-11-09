@@ -7,9 +7,13 @@ wins over `~/.claude/CLAUDE.md` where they overlap.
 
 ## Status
 
-Documentation phase: there is no application code yet. Until the owner opens
-the build phase, the only valid changes here are documentation and repository
-configuration.
+Build phase, opened by the owner on 09-11-2026 with the approved API contract
+(`contract/openapi.yaml`, ADR 0012 in `kairo-docs`). Every MVP module of the
+API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
+`integrations`, `focus`, `gamification`, `notifications`, `reports`,
+`imports`) and every contract operation is served; CI runs the contract test
+with `CONTRACT_REQUIRE_COMPLETE=1`. Still open: deployment scripts, backups
+and the GitHub settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
@@ -46,35 +50,51 @@ configuration.
   and never serialized or logged. No secret in code; environment variables
   only.
 - **Design before code.** A new or changed endpoint updates
-  `kairo-docs/docs/api/openapi.yaml` and `endpoints.md` first.
-- **Layers.** Business rules in `services.py`; views and serializers stay thin;
+  `kairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
+  `contract/` (byte-identical, `SHA256SUMS`). `core/tests/test_contract.py`
+  fails when the served schema differs from it.
+- **Layers.** Business rules in each app's `services/` package, read queries
+  beyond a filtered queryset in `selectors/`; views and serializers stay thin;
   Celery tasks call services. UUID primary keys, descriptive migration names.
+- **Shared building blocks** live in `core`: `errors.ApiError` and its codes,
+  `permissions.OwnerScopedMixin`, the pagination classes, `idempotency.idempotent`,
+  `concurrency.ensure_not_stale`, `audit.record`, `crypto` (MultiFernet) and
+  `registry` (export sections, deletion and purge hooks, cleaners). A new app
+  uses them instead of its own versions.
 - **Errors** are RFC 9457 problem details through one exception handler.
 - **The product name** comes from the `APP_NAME` setting; never hardcode
   "Kairo".
 - **Conventional Commits** with a mandatory scope; no em dashes; dates
   `DD-MM-YYYY` in documentation.
 
-## Commands (future, placeholders)
+## Commands
 
-None of these exist yet. They will be filled in when the Django project is
-created, following the shared CI workflow `shared-ci-django.yml`.
+From the repository root with the virtualenv active
+(`pip install -r backend/requirements/dev.txt`), PostgreSQL in
+`DATABASE_URL` (tests need PostgreSQL) and `DJANGO_SETTINGS_MODULE` as noted.
 
 | What | Command |
 |---|---|
-| Tests | `TBD` (pytest with pytest-django) |
-| Lint | `TBD` (ruff) |
-| Format check | `TBD` (black --check) |
-| Django system check | `TBD` (`python manage.py check`) |
-| Pending migrations | `TBD` (`python manage.py makemigrations --check --dry-run`) |
-| Translations check | `TBD` (`makemessages` without untranslated strings) |
-| Dependency audit | `TBD` (pip-audit) |
-| Dev server | `TBD` |
+| Tests | `python -m pytest -q` (settings `config.settings.test`; `REDIS_URL` enables the Redis tests) |
+| Coverage gate | `python -m pytest --cov -q && coverage report --include='backend/*/services/*,backend/*/selectors/*' --fail-under=85` |
+| Lint | `ruff check .` |
+| Format check | `black --check .` |
+| Types | `DJANGO_SETTINGS_MODULE=config.settings.test mypy backend` |
+| Django system check | `cd backend && python manage.py check` |
+| Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
+| Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
+| Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
+| Local stack | `cp .env.example .env && docker compose up --build` (api on `127.0.0.1:8000`) |
+
+CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
+migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
+PostgreSQL and Redis services, coverage gate), `audit` (pip-audit and bandit,
+blocking) and `gitleaks`.
 
 ## Working here
 
 **Allowed without asking:** reading files, `git status`, `git log`,
-`git diff`, `git branch -a`, and, once they exist, the commands above.
+`git diff`, `git branch -a`, and the commands above.
 
 **Never do:** push to `dev`, `stg` or `main`; merge; commit `.env` or real
 values; run deploy or restore scripts against a non-local environment; create
@@ -83,8 +103,11 @@ start Phase 2 work; copy TerraCore code or content.
 
 ## Done criteria
 
-Documentation phase: `kairo-docs/docs/quality/definition-of-done.md`
-("For every change"). Build phase: the same document, "For application code".
+`kairo-docs/docs/quality/definition-of-done.md`, "For application code": the
+commands above green locally (tests, coverage gate, ruff, black, mypy, check,
+migrations, bandit), the contract test green, and this file, `docs/` and
+`.env.example` updated when the change touches dependencies, models,
+endpoints, settings or CI.
 
 ## Git
 

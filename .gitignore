@@ -30,7 +30,6 @@ env/
 media/
 staticfiles/
 logs/*.log
-*.mo
 
 # Data exports and backups never belong in git
 exports/
@@ -54,3 +53,9 @@ Thumbs.db
 .claude/hooks/guard_protected_commit.sh
 .claude/hooks/guard_branch_scoped_git.sh
 .claude/hooks/guard_merge_confirmation.sh
+
+# Runtime data (exports) of local runs
+var/
+
+# Local Redis snapshots
+*.rdb

@@ -15,14 +15,20 @@ production.
 
 | Variable | Kind | Description |
 |---|---|---|
-| `DJANGO_SETTINGS_MODULE` | C, R | Settings module per environment (`config.settings.production`, ...) |
+| `DJANGO_SETTINGS_MODULE` | C, R | `config.settings.production` (staging and production), `local`, `test`; `ci` is the alias the shared CI uses |
 | `SECRET_KEY` | S, R | Django secret key |
 | `DEBUG` | C | Always false outside local development |
 | `ALLOWED_HOSTS` | C, R | Hostnames served (`APP_DOMAIN` in production, `STAGING_APP_DOMAIN` in staging) |
 | `CSRF_TRUSTED_ORIGINS` | C, R | The PWA origin only |
 | `CORS_ALLOWED_ORIGINS` | C, R | The PWA origin only (SR-14) |
 | `APP_NAME` | C, R | Product name shown in emails and messages; single place to rename the product |
-| `APP_URL` | C, R | Public URL of the PWA, used in email links |
+| `APP_URL` | C, R | Public URL of the PWA, used in email links and allauth frontend URLs |
+| `ADMIN_URL_PATH` | C, R | Path of the Django Admin (production refuses to start without it) |
+| `PRIVACY_POLICY_VERSION` | C | Version the signup must accept, default `1` |
+| `REAUTH_MAX_AGE_SECONDS` | C | How recent a reauthentication must be for `DELETE /me`, default 300 |
+| `SECURE_SSL_REDIRECT` | C | Default true in production; the proxy terminates TLS |
+| `SECURE_HSTS_SECONDS` | C | Default one year |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | C | Forced true in production |
 | `DEFAULT_LANGUAGE` | C | `es` or `en`, fallback when no preference exists |
 | `SESSION_COOKIE_AGE` | C | Session lifetime in seconds (SR-4) |
 | `LOG_LEVEL` | C | Logging level |
@@ -31,9 +37,10 @@ production.
 
 | Variable | Kind | Description |
 |---|---|---|
-| `DATABASE_URL` | S, R | PostgreSQL connection URL (alternatively the `POSTGRES_*` set below) |
-| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_HOST`, `POSTGRES_PORT` | S, R | PostgreSQL connection parts, used by the Compose `db` service |
-| `REDIS_URL` | S, R | Redis URL for throttling and cache |
+| `DATABASE_URL` | S, R | PostgreSQL connection URL; without it the settings read `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` (what the shared CI sets) |
+| `DB_CONN_MAX_AGE` | C | Persistent connection seconds, default 60 |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | Used by the Compose `postgres` service and to build `DATABASE_URL` there |
+| `REDIS_URL` | S, R | Redis URL for cache, sessions and throttling (locmem without it) |
 | `CELERY_BROKER_URL` | S, R | Celery broker (Redis) |
 | `CELERY_RESULT_BACKEND` | S, R | Celery result backend (Redis) |
 
@@ -43,7 +50,6 @@ production.
 |---|---|---|
 | `GOOGLE_OAUTH_CLIENT_ID` | C, R | OAuth client for sign-in (scopes `openid email profile`) |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | S, R | Its secret |
-| `AUTH_RATE_LIMITS` | C | Overrides for the `auth` and `auth_account` throttle scopes |
 
 ## Calendar integration
 
@@ -52,17 +58,17 @@ production.
 | `GOOGLE_CALENDAR_CLIENT_ID` | C, R | OAuth client for the calendar connection (`calendar.readonly`) |
 | `GOOGLE_CALENDAR_CLIENT_SECRET` | S, R | Its secret |
 | `GOOGLE_CALENDAR_REDIRECT_URI` | C, R | Exact callback URI registered with Google |
-| `CALENDAR_TOKEN_ENCRYPTION_KEY` | S, R | Key for encrypting OAuth tokens at rest (SR-11); never stored in the database or backups |
-| `CALENDAR_TOKEN_KEY_VERSION` | C, R | Current key version, for rotation |
+| `CALENDAR_TOKEN_KEYS` | S, R | Fernet keys for OAuth tokens at rest, comma separated, newest first (MultiFernet, SR-11); never stored in the database or backups |
 | `CALENDAR_SYNC_INTERVAL_MINUTES` | C | Incremental sync interval, default 15 |
-| `CALENDAR_SYNC_PAST_DAYS` | C | Initial sync window into the past, default 30 |
-| `CALENDAR_SYNC_FUTURE_DAYS` | C | Initial sync window into the future, default 90 |
+| `CALENDAR_WINDOW_PAST_DAYS` | C | Cached window into the past, default 30 |
+| `CALENDAR_WINDOW_FUTURE_DAYS` | C | Cached window into the future, default 60 |
 
 ## Email (Brevo)
 
 | Variable | Kind | Description |
 |---|---|---|
-| `BREVO_API_KEY` | S, R | Brevo transactional API key |
+| `BREVO_API_KEY` | S, R | Brevo transactional API key (django-anymail) |
+| `EMAIL_BACKEND` | C | Console by default outside production; production uses the anymail Brevo backend |
 | `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`kairo.co`) |
 | `EMAIL_FROM_NAME` | C | Sender name (defaults to `APP_NAME`) |
 | `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails (`contact@luminaw.co` for now) |
@@ -71,24 +77,29 @@ production.
 
 | Variable | Kind | Description |
 |---|---|---|
-| `COINS_PER_MET_PERIOD` | C | Coins for a met period (R18), 5 |
-| `COINS_PER_FULL_ACHIEVEMENT` | C | Extra coins when the target is reached (R18), 5 |
-| `COINS_PER_CLEAN_DAY` | C | Coins per clean day of a negative habit (R18), 5 |
-| `COINS_MILESTONE_BONUS` | C | Coins per milestone (R18), 5 |
-| `STREAK_FREEZE_COST` | C | Price of a streak freeze (R19), 100 |
-| `MAX_FREEZES_PER_HABIT_WEEK` | C | Freeze cap per habit and week, default 1 (R19) |
+| `COINS_PER_MINIMUM` | C | Coins for a period that closes meeting the minimum (R18), 5 |
+| `COINS_PER_TARGET` | C | Extra coins when it also meets the target (R18), 5 |
+| `STREAK_FREEZE_PRICE` | C | Price of a streak freeze (R19), 100 |
+| `STREAK_FREEZE_WINDOW_HOURS` | C | Hours after a period closes to protect it (R19), 48 |
 | `AT_RISK_ELAPSED_RATIO` | C | Elapsed share of a period after which a habit is at risk, default 0.7 (R10) |
+
+## Security and audit
+
+| Variable | Kind | Description |
+|---|---|---|
+| `AUDIT_HASH_KEY` | S, R | HMAC key for the IP and user agent hashes of `AuditLog` |
 
 ## Sync, exports and limits
 
 | Variable | Kind | Description |
 |---|---|---|
-| `SYNC_MAX_ENTRIES` | C | Maximum entries per push, default 500 |
+| `SYNC_MAX_OPERATIONS` | constant | Operations per push, 500; fixed by the contract (`maxItems`), not read from the environment |
+| `IMPORT_TTL_HOURS` | C | Lifetime of a CSV import job before confirm (R20), default 24 |
 | `TOMBSTONE_RETENTION_DAYS` | C | Retention of soft deletes, default 90 |
 | `EXPORT_STORAGE_PATH` | C | Directory for export archives (outside the web root) |
 | `EXPORT_LINK_TTL_HOURS` | C | Lifetime of an export download link, default 72 |
 | `ACCOUNT_DELETION_GRACE_DAYS` | C | Grace period before deletion runs, default 7 |
-| `API_RATE_LIMITS` | C | Overrides for the `sync`, `calendar_sync`, `export`, `import` and `default` throttle scopes |
+| `API_RATE_LIMITS` | C | Overrides of the DRF throttle scopes as `scope=rate` pairs (`anon`, `user`, `sync`, `calendar_sync`, `calendar_connect`, `export`, `import`, `purchase`, `account_delete`) |
 
 ## Never in this list
 
