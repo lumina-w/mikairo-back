@@ -109,14 +109,14 @@ class SyncPushView(APIView):
     )
     @idempotent("pushSync")
     def post(self, request: Request) -> Response:
-        from core.models import next_change_seq
+        from core.models import committed_change_seq
 
         body = SyncPushRequestSerializer(data=request.data)
         body.is_valid(raise_exception=True)
         results = push(request.user, body.validated_data["operations"])
         return Response(
             SyncPushResponseSerializer(
-                {"results": results, "cursor": encode_cursor(next_change_seq())}
+                {"results": results, "cursor": encode_cursor(committed_change_seq())}
             ).data
         )
 

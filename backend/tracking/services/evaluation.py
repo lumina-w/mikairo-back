@@ -19,6 +19,7 @@ from django.utils import timezone
 
 from core import registry
 from core.enums import MILESTONE_THRESHOLDS, HabitKind
+from core.models import lock_change_seq
 from core.periods import is_due, period_from
 from core.time import local_today
 from habits.models import ArchivedReason, Habit, HabitConfigVersion, HabitStatus
@@ -152,6 +153,7 @@ def _snapshot(result: PeriodResult) -> dict[str, bool]:
 @transaction.atomic
 def evaluate_habit(habit: Habit, now: datetime | None = None) -> Habit:
     """Recompute closed periods, streaks, R8 and R9 for one habit."""
+    lock_change_seq()  # before the row lock (ADR 0013, lock order)
     habit = Habit.objects.select_for_update(of=("self",)).select_related("user").get(id=habit.id)
     now = now or timezone.now()
     today = local_today(habit.user, now)

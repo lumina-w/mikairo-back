@@ -131,6 +131,17 @@ with; otherwise calendar connections ask the users to reconnect (no data is
 lost). Rehearse the restore on staging every quarter and record the date in
 the checkpoint (SR-25).
 
+## Staging on the shared VPS
+
+Decided on 10-11-2026: staging publishes its own ports. In `deploy/.env.stg`
+set `PROXY_HTTP_PORT=8080` and `PROXY_HTTPS_PORT=8443`. Cloudflare (the DNS
+provider, decided the same day) proxies `STAGING_APP_DOMAIN` and an Origin
+Rule sends its HTTP traffic to 8080 and its HTTPS traffic to 8443, so the ACME
+HTTP-01 challenge still reaches the staging proxy. For that hostname use
+SSL/TLS Full (strict) and keep `/.well-known/acme-challenge/` on HTTP. Open
+8080 and 8443 in the VPS firewall only to Cloudflare's published proxy
+ranges (SR-23); 80 and 443 stay with production.
+
 ## Daily status
 
 `deploy/scripts/status-report.sh <env>` runs from cron at 12:13 UTC for
@@ -208,7 +219,4 @@ packages token, and the setup of "First setup of an environment".
 
 ## Not covered yet
 
-- How staging is exposed on the shared VPS (own ports behind the DNS provider
-  or a shared edge proxy); `PROXY_HTTP_PORT` and `PROXY_HTTPS_PORT` allow
-  either.
 - The external uptime monitor (a third-party account, see "Daily status").

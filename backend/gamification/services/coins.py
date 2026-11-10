@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError
+from core.models import lock_change_seq
 from core.time import local_midnight
 from habits.models import Habit
 from tracking.models import PeriodResult
@@ -114,6 +115,7 @@ def apply_freeze(
 ) -> tuple[PeriodResult, StreakFreeze, int]:
     """R19: protect a closed, failed period within the window after it closed."""
     with transaction.atomic():
+        lock_change_seq()  # before the row locks (ADR 0013, lock order)
         result = (
             PeriodResult.objects.select_for_update()
             .filter(habit=habit, period_start=period_start)

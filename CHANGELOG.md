@@ -7,6 +7,13 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Fixed
+
+- 10-11-2026: an incremental `/sync/pull` could skip a change committed late
+  by a slow transaction. Writers of pulled rows now hold a PostgreSQL
+  advisory lock from their first `change_seq` to their commit, and pulls and
+  push cursors stop at the committed watermark (ADR 0013 in `kairo-docs`).
+
 ### Added
 
 - 10-11-2026: daily status email of each environment

@@ -2,7 +2,7 @@ import uuid
 from typing import Any
 
 from django.conf import settings
-from django.db import connection, models
+from django.db import connection, models, transaction
 
 
 class BaseModel(models.Model):
@@ -16,7 +16,7 @@ class BaseModel(models.Model):
         abstract = True
 
 
-CHANGE_SEQ_NAME = "kairo_change_seq"
+CHANGE_SEQ_NAME = "kairo_change_seq"  # also literal in committed_change_seq()
 
 
 class NextChangeSeq(models.Func):
@@ -30,16 +30,61 @@ class NextChangeSeq(models.Func):
         super().__init__()
 
 
-def next_change_seq() -> int:
+# Key of the transaction-level advisory lock that serializes every writer of
+# pulled rows (ADR 0013): any int64, fixed for the database.
+CHANGE_SEQ_LOCK_KEY = 727_001
+
+
+def lock_change_seq() -> None:
+    """Take the change_seq writer lock until the current transaction ends (ADR 0013).
+
+    Call it first in a transaction that locks rows (`select_for_update`) and
+    then writes pulled rows, so two writers never wait on each other in
+    opposite orders. Taking it again in the same transaction is free.
+    """
+    if not connection.in_atomic_block:
+        raise RuntimeError("lock_change_seq() needs a transaction (transaction.atomic)")
     with connection.cursor() as cursor:
-        cursor.execute(f"SELECT nextval('{CHANGE_SEQ_NAME}')")
-        return int(cursor.fetchone()[0])
+        cursor.execute("SELECT pg_advisory_xact_lock(%s)", [CHANGE_SEQ_LOCK_KEY])
+
+
+def next_change_seq() -> int:
+    """The next change_seq, under the writer lock: values commit in the order
+    they are handed out, so a pull never skips one (ADR 0013)."""
+    with transaction.atomic():
+        lock_change_seq()
+        with connection.cursor() as cursor:
+            cursor.execute(f"SELECT nextval('{CHANGE_SEQ_NAME}')")
+            return int(cursor.fetchone()[0])
+
+
+def committed_change_seq() -> int:
+    """Watermark for readers: every change_seq up to it is committed.
+
+    Holding the writer lock for an instant means no writer is between its
+    first value and its commit, so the sequence's last value is committed.
+    """
+    with transaction.atomic():
+        lock_change_seq()
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT last_value, is_called FROM kairo_change_seq")
+            last_value, is_called = cursor.fetchone()
+    return int(last_value) if is_called else 0
+
+
+def update_with_change_seq(queryset: Any, **fields: Any) -> int:
+    """Bulk `update()` of pulled rows: each row gets a new change_seq, under the
+    writer lock (ADR 0013)."""
+    with transaction.atomic():
+        lock_change_seq()
+        return int(queryset.update(change_seq=NextChangeSeq(), **fields))
 
 
 class ChangeSeqModel(models.Model):
     """Rows pulled by GET /sync/pull: every write takes the next `change_seq`.
 
-    `save()` sets it; bulk updates must set `change_seq=NextChangeSeq()`.
+    `save()` sets it inside a transaction that holds the writer lock until it
+    commits; bulk updates go through `update_with_change_seq()`.
     """
 
     change_seq = models.BigIntegerField(default=0, db_index=True, editable=False)
@@ -48,11 +93,12 @@ class ChangeSeqModel(models.Model):
         abstract = True
 
     def save(self, *args: Any, **kwargs: Any) -> None:
-        self.change_seq = next_change_seq()
-        update_fields = kwargs.get("update_fields")
-        if update_fields is not None:
-            kwargs["update_fields"] = {*update_fields, "change_seq"}
-        super().save(*args, **kwargs)
+        with transaction.atomic():
+            self.change_seq = next_change_seq()
+            update_fields = kwargs.get("update_fields")
+            if update_fields is not None:
+                kwargs["update_fields"] = {*update_fields, "change_seq"}
+            super().save(*args, **kwargs)
 
 
 class AuditAction(models.TextChoices):

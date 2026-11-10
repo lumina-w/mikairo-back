@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from rest_framework import serializers
 
 from core.errors import ApiError, ErrorCode
-from core.models import SyncTombstone, next_change_seq
+from core.models import SyncTombstone, committed_change_seq, lock_change_seq, next_change_seq
 
 from ..models import HabitLog
 from .logs import clamp_updated_at, create_log, delete_log, update_log
@@ -196,6 +196,7 @@ def push(user: Any, operations: list[dict[str, Any]]) -> list[dict[str, Any]]:
         item_id = data.get("id") if isinstance(data, dict) else None
         try:
             with transaction.atomic():
+                lock_change_seq()  # before the row lock in _owned (ADR 0013)
                 row, status, skew = PUSHERS[entity](user, op, data)
             results.append(_result(index, entity, row, status, skew))
         except (ApiError, serializers.ValidationError) as exc:
@@ -260,9 +261,12 @@ def _sources(user: Any) -> list[tuple[str, Any, Any, Any]]:
 def pull(user: Any, cursor: str | None, limit: int) -> dict[str, Any]:
     snapshot = cursor is None
     after = -1 if snapshot else decode_cursor(cursor)  # type: ignore[arg-type]
+    # ADR 0013: every change_seq up to the watermark is committed, nothing
+    # above it is returned, so a slow writer that commits later is not skipped.
+    watermark = committed_change_seq()
     changes: list[dict[str, Any]] = []
     for entity, queryset, deleted_q, serializer in _sources(user):
-        rows = queryset.filter(change_seq__gt=after)
+        rows = queryset.filter(change_seq__gt=after, change_seq__lte=watermark)
         if deleted_q is None:
             rows = rows.annotate(tomb=Value(False, output_field=BooleanField()))
         elif snapshot:
@@ -282,9 +286,9 @@ def pull(user: Any, cursor: str | None, limit: int) -> dict[str, Any]:
                 }
             )
     if not snapshot:
-        for tomb in SyncTombstone.objects.filter(user=user, change_seq__gt=after).order_by(
-            "change_seq"
-        )[: limit + 1]:
+        for tomb in SyncTombstone.objects.filter(
+            user=user, change_seq__gt=after, change_seq__lte=watermark
+        ).order_by("change_seq")[: limit + 1]:
             changes.append(
                 {
                     "entity": tomb.entity,
@@ -297,7 +301,9 @@ def pull(user: Any, cursor: str | None, limit: int) -> dict[str, Any]:
             )
     changes.sort(key=lambda c: c["change_seq"])
     page, has_more = changes[:limit], len(changes) > limit
-    last = page[-1]["change_seq"] if page else max(after, 0)
+    # A full page continues after its last row; otherwise everything up to the
+    # watermark has been seen, gaps included.
+    last = page[-1]["change_seq"] if has_more else max(watermark, after, 0)
     for change in page:
         row, serializer = change.pop("row"), change.pop("serializer")
         change["data"] = serializer(row).data if row is not None else None

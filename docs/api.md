@@ -55,6 +55,11 @@ The generated schema is never published: there is no schema or docs route.
 
 ## Sync specifics
 
+- Writers of pulled rows hold a PostgreSQL advisory lock from their first
+  `change_seq` to their commit, and `GET /sync/pull` and the push response
+  cursor never pass the committed watermark
+  (`kairo-docs/docs/adr/0013-serialized-change-seq-for-sync-pull.md`), so a
+  slow writer is never skipped.
 - `GET /sync/pull` reads every pulled table by `change_seq` and merges them.
   Soft deletes (`Category`, `Habit`, `HabitLog`, `FocusSession`) are sent as
   `op = delete`; hard deletes (`Reminder`, user `FocusPreset`,

@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError, ErrorCode, field_error
-from core.models import NextChangeSeq
+from core.models import update_with_change_seq
 
 from ..models import Category
 
@@ -73,8 +73,10 @@ def delete_category(category: Category, reassign_to: Any = None) -> None:
         )
         if target is None:
             raise field_error("reassign_to", "invalid", _("Choose another of your categories."))
-    Habit.objects.filter(user=category.user, category=category).update(
-        category=target, change_seq=NextChangeSeq(), updated_at=timezone.now()
+    update_with_change_seq(
+        Habit.objects.filter(user=category.user, category=category),
+        category=target,
+        updated_at=timezone.now(),
     )
     category.deleted_at = timezone.now()
     category.save(update_fields=["deleted_at", "updated_at"])

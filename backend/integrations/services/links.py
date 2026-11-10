@@ -6,7 +6,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError, ErrorCode
-from core.models import NextChangeSeq
+from core.models import update_with_change_seq
 
 from ..models import CalendarConnection, CalendarEventSeries, CalendarStatus
 from ..signals import calendar_link_broken
@@ -41,8 +41,10 @@ def break_links(user: Any, series_ids: list[Any]) -> int:
     )
     if not habits:
         return 0
-    Habit.objects.filter(id__in=[h.id for h in habits]).update(
-        calendar_link_broken=True, change_seq=NextChangeSeq(), updated_at=timezone.now()
+    update_with_change_seq(
+        Habit.objects.filter(id__in=[h.id for h in habits]),
+        calendar_link_broken=True,
+        updated_at=timezone.now(),
     )
     for habit in habits:
         calendar_link_broken.send(Habit, habit=habit)
@@ -52,10 +54,12 @@ def break_links(user: Any, series_ids: list[Any]) -> int:
 def restore_links(user: Any, series_ids: list[Any]) -> int:
     from habits.models import Habit
 
-    return (
-        Habit.objects.live()
-        .filter(user=user, calendar_series_id__in=series_ids, calendar_link_broken=True)
-        .update(calendar_link_broken=False, change_seq=NextChangeSeq(), updated_at=timezone.now())
+    return update_with_change_seq(
+        Habit.objects.live().filter(
+            user=user, calendar_series_id__in=series_ids, calendar_link_broken=True
+        ),
+        calendar_link_broken=False,
+        updated_at=timezone.now(),
     )
 
 
