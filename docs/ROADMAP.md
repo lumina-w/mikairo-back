@@ -1,6 +1,6 @@
 # Roadmap (kairo-back)
 
-Last updated: 09-11-2026
+Last updated: 10-11-2026
 
 > **No Phase 2 work starts until every MVP item is complete.**
 
