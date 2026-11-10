@@ -134,11 +134,13 @@ the checkpoint (SR-25).
 ## Staging on the shared VPS
 
 Decided on 10-11-2026: staging publishes its own ports. In `deploy/.env.stg`
-set `PROXY_HTTP_PORT=8080` and `PROXY_HTTPS_PORT=8443`; the DNS provider
-proxies `STAGING_APP_DOMAIN` and an origin rule sends its HTTP and HTTPS
-traffic to 8080 and 8443, so the ACME HTTP-01 challenge still reaches the
-staging proxy. Open 8080 and 8443 in the VPS firewall only to the provider's
-proxy ranges (SR-23); 80 and 443 stay with production.
+set `PROXY_HTTP_PORT=8080` and `PROXY_HTTPS_PORT=8443`. Cloudflare (the DNS
+provider, decided the same day) proxies `STAGING_APP_DOMAIN` and an Origin
+Rule sends its HTTP traffic to 8080 and its HTTPS traffic to 8443, so the ACME
+HTTP-01 challenge still reaches the staging proxy. For that hostname use
+SSL/TLS Full (strict) and keep `/.well-known/acme-challenge/` on HTTP. Open
+8080 and 8443 in the VPS firewall only to Cloudflare's published proxy
+ranges (SR-23); 80 and 443 stay with production.
 
 ## Daily status
 
@@ -217,6 +219,4 @@ packages token, and the setup of "First setup of an environment".
 
 ## Not covered yet
 
-- The DNS provider that proxies `STAGING_APP_DOMAIN` (see "Staging on the
-  shared VPS").
 - The external uptime monitor (a third-party account, see "Daily status").
