@@ -26,7 +26,8 @@ its own.
 - [x] Security hardening, final documentation, checkpoint
 - [x] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
 - [x] Translations `es` and `en` complete
-- [ ] Deployment scripts, backups and restore for the VPS
+- [x] Deployment scripts, backups and restore for the VPS (`deploy/`, `docs/deployment.md`)
+- [ ] CD workflows: image publish to GHCR and the deploy job (`deploy/scripts/deploy.sh`)
 
 ## Phase 2 and later
 

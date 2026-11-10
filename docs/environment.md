@@ -1,6 +1,6 @@
 # Environment variables
 
-Last updated: 09-11-2026
+Last updated: 10-11-2026
 
 Variables the backend will read. Names and descriptions only: values live in
 the VPS `.env` files and the CI secret stores, never in a repository. When the
@@ -100,6 +100,27 @@ production.
 | `EXPORT_LINK_TTL_HOURS` | C | Lifetime of an export download link, default 72 |
 | `ACCOUNT_DELETION_GRACE_DAYS` | C | Grace period before deletion runs, default 7 |
 | `API_RATE_LIMITS` | C | Overrides of the DRF throttle scopes as `scope=rate` pairs (`anon`, `user`, `sync`, `calendar_sync`, `calendar_connect`, `export`, `import`, `purchase`, `account_delete`) |
+
+## Deployment, proxy and backups
+
+Read by `deploy/compose.yml` and `deploy/scripts/` from `deploy/.env.<env>`
+on the VPS (template: `deploy/env.example`; runbook: `docs/deployment.md`).
+The application never reads them.
+
+| Variable | Kind | Description |
+|---|---|---|
+| `API_IMAGE_REPOSITORY` | C, R | Registry path of the backend image without tag; `deploy.sh` appends `@<digest>` |
+| `APP_DOMAIN` | C, R | Hostname the proxy serves and the certificate covers |
+| `ACME_EMAIL` | C, R | Contact for Let's Encrypt |
+| `PROXY_HTTP_PORT`, `PROXY_HTTPS_PORT` | C | Published ports, default 80 and 443; staging uses others on the shared VPS |
+| `FRONT_DIST_PATH` | C | Host directory with the PWA build, default `deploy/front-dist` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
+| `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |
+| `BACKUP_DIR` | C, R | Local directory of the encrypted dumps and the cron logs |
+| `BACKUP_REMOTE` | C, R in production | rclone destination of the off-VPS copy (SR-25) |
+| `BACKUP_RETENTION_DAYS` | C | Local and remote retention, default 30 |
+| `BACKUP_ALERT_EMAIL` | C | Receives failed backup and deploy alerts (sent with `BREVO_API_KEY`) |
+| `GUNICORN_WORKERS`, `CELERY_CONCURRENCY` | C | Process sizing, default 3 and 2 |
 
 ## Never in this list
 

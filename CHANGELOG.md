@@ -9,6 +9,16 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 10-11-2026: deployment for the Hostinger VPS in `deploy/`: Compose stack
+  per environment (proxy, api, worker, beat, db, redis; migrate and certbot
+  as one-off tools) running images pinned by digest, Nginx with TLS, security
+  headers, rate limits, body sizes and the admin allowlist; `deploy.sh` with
+  pre-deploy backup, migrations, health check and automatic rollback;
+  `backup-db.sh` (pg_dump encrypted with age, off-VPS copy with rclone,
+  30-day retention, failure alert through Brevo); `restore-db.sh`;
+  `certificate.sh`; `install-cron.sh`; tests with a fake `docker` against a
+  local PostgreSQL and the `deploy-scripts` CI job; `docs/deployment.md`.
+
 - 09-11-2026: the rest of the MVP API on one branch (`feat/backend-mvp`):
   `integrations` (Google Calendar read-only: OAuth with PKCE, encrypted
   tokens, sources, series and instances cache, incremental sync, broken
