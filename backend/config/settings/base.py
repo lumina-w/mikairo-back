@@ -213,10 +213,12 @@ SOCIALACCOUNT_PROVIDERS = {
 }
 HEADLESS_ONLY = True
 HEADLESS_CLIENTS = ("browser",)
+# Email links point at the PWA routes of kairo-docs frontend-architecture.md;
+# the key travels as a query parameter (allauth url-encodes it there).
 HEADLESS_FRONTEND_URLS = {
-    "account_confirm_email": f"{APP_URL}/account/verify-email/{{key}}",
-    "account_reset_password": f"{APP_URL}/account/password/reset",
-    "account_reset_password_from_key": f"{APP_URL}/account/password/reset/key/{{key}}",
+    "account_confirm_email": f"{APP_URL}/verify-email?key={{key}}",
+    "account_reset_password": f"{APP_URL}/forgot-password",
+    "account_reset_password_from_key": f"{APP_URL}/reset-password?key={{key}}",
     "account_signup": f"{APP_URL}/account/signup",
     "socialaccount_login_error": f"{APP_URL}/account/provider/callback",
 }

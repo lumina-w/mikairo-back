@@ -56,7 +56,7 @@ class TestSignup:
         assert len(mail.outbox) == 1
         message = mail.outbox[0]
         assert message.subject.startswith("[TestApp] ")
-        assert "http://app.testserver/account/verify-email/" in message.body
+        assert "http://app.testserver/verify-email?key=" in message.body
         assert "TestApp" in message.body and "testserver!" not in message.body
 
     def test_emails_follow_the_account_locale_not_the_request(self, client):
@@ -101,7 +101,7 @@ class TestVerificationAndLogin:
 
     def test_verifying_the_email_signs_in_and_marks_verified(self, client):
         signup(client)
-        key = email_key("/account/verify-email/")
+        key = email_key("/verify-email\\?key=")
         response = client.post(
             f"{AUTH}/auth/email/verify", {"key": key}, content_type="application/json"
         )
@@ -164,7 +164,7 @@ class TestPasswordRecovery:
         client.post(
             f"{AUTH}/auth/password/request", {"email": user.email}, content_type="application/json"
         )
-        key = email_key("/account/password/reset/key/")
+        key = email_key("/reset-password\\?key=")
         response = client.post(
             f"{AUTH}/auth/password/reset",
             {"key": key, "password": "a-brand-new-passphrase"},
