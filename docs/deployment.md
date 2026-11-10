@@ -144,8 +144,11 @@ PGHOST=127.0.0.1 PGPORT=5432 PGUSER=<role with CREATEDB> PGPASSWORD=<password> d
 
 `deploy/tests/fake-docker` replaces `docker`: database commands run against
 the local PostgreSQL, so dump, encryption, checksum and restore are real;
-deploy steps are recorded and failures injected. CI runs it in the
-`deploy-scripts` job with shellcheck and `docker compose config`.
+deploy steps are recorded and failures injected. The client tools must be of
+the server's major version (on the VPS they run inside the `db` container);
+when the local ones are newer, `FAKE_PG_IMAGE=postgres:16` takes them from
+the server image. CI runs it in the `deploy-scripts` job with shellcheck and
+`docker compose config`.
 
 ## Not covered yet
 

@@ -116,6 +116,10 @@ jobs:
           rm -f .env.stg
 
       - name: Deploy, backup and restore tests
+        # The runner's client tools are newer than the PostgreSQL 16 server;
+        # take them from the server image, as the VPS does inside the db container.
+        env:
+          FAKE_PG_IMAGE: postgres:16
         run: deploy/tests/run.sh
 
   audit:
