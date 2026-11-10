@@ -19,13 +19,15 @@ deploy/
     common.conf          # security headers (SR-9) and proxy headers, included by every location
     templates/           # 00-http (ACME, redirect), 10-https (TLS, rate limits, body sizes, admin allowlist, PWA)
     entrypoint/          # 40-kairo-tls-guard.sh: HTTP only until the certificate exists
+    real-ip/             # cloudflare.conf, generated on the VPS by cloudflare-ips.sh (ignored by git)
   scripts/
     lib.sh               # env loading (never executed by the shell), compose wrapper, health check, alerts
     deploy.sh            # deploy a digest, automatic and explicit rollback
     backup-db.sh         # encrypted dump, off-VPS copy, retention, failure alert
     restore-db.sh        # restore into an empty or replaced database, row counts, ordered start
     certificate.sh       # issue and renew the Let's Encrypt certificate
-    install-cron.sh      # daily backup, certificate renewal and status email in the operator's crontab
+    install-cron.sh      # daily backup, certificate renewal and status email, weekly Cloudflare ranges
+    cloudflare-ips.sh    # Cloudflare proxy ranges the proxy trusts for the visitor's address
     status-report.sh     # daily status: disk, memory, services, last backup, deployed digest
   tests/                 # run.sh and fake-docker: the scripts against a local PostgreSQL
 ```
@@ -61,11 +63,13 @@ otherwise). Variables: `docs/environment.md`, "Deployment, proxy and backups".
 5. Install `age`, `rclone`, `curl`, `python3` and `flock` on the VPS (Docker
    with the Compose plugin is already there).
 6. `docker login` to the registry with a read-only package token.
-7. First deploy: `deploy/scripts/deploy.sh <env> sha256:<digest>`. The proxy
+7. `deploy/scripts/cloudflare-ips.sh <env>`, so the proxy starts with the
+   visitor's address (see "Behind Cloudflare").
+8. First deploy: `deploy/scripts/deploy.sh <env> sha256:<digest>`. The proxy
    starts with HTTP only.
-8. `deploy/scripts/certificate.sh <env> issue`, then the proxy restarts with
+9. `deploy/scripts/certificate.sh <env> issue`, then the proxy restarts with
    HTTPS.
-9. `deploy/scripts/install-cron.sh <env>`.
+10. `deploy/scripts/install-cron.sh <env>`.
 
 ## Deploy
 
@@ -133,7 +137,8 @@ the checkpoint (SR-25).
 
 ## Staging on the shared VPS
 
-Decided on 10-11-2026: staging publishes its own ports. In `deploy/.env.stg`
+Decided on 10-11-2026: staging publishes its own ports (and, like production,
+is proxied by Cloudflare, see "Behind Cloudflare"). In `deploy/.env.stg`
 set `PROXY_HTTP_PORT=8080` and `PROXY_HTTPS_PORT=8443`. Cloudflare (the DNS
 provider, decided the same day) proxies `STAGING_APP_DOMAIN` and an Origin
 Rule sends its HTTP traffic to 8080 and its HTTPS traffic to 8443, so the ACME
@@ -141,6 +146,27 @@ HTTP-01 challenge still reaches the staging proxy. For that hostname use
 SSL/TLS Full (strict) and keep `/.well-known/acme-challenge/` on HTTP. Open
 8080 and 8443 in the VPS firewall only to Cloudflare's published proxy
 ranges (SR-23); 80 and 443 stay with production.
+
+## Behind Cloudflare
+
+Decided on 10-11-2026: Cloudflare proxies both `APP_DOMAIN` and
+`STAGING_APP_DOMAIN`, the way the other Lúmina W products work, with SSL/TLS
+Full (strict) and `/.well-known/acme-challenge/` kept on HTTP. Every
+connection then reaches nginx from a Cloudflare address, so:
+
+- `deploy/scripts/cloudflare-ips.sh <env>` downloads Cloudflare's published
+  proxy ranges, validates every line as a network and writes
+  `deploy/nginx/real-ip/cloudflare.conf` (`real_ip_header CF-Connecting-IP`
+  and one `set_real_ip_from` per range), then checks and reloads nginx. The
+  ranges are never written into the repository. A failed download, an
+  invalid list or a config nginx rejects keeps the previous file and alerts.
+  Cron refreshes it on Mondays at 04:47 UTC (staging 04:52).
+- nginx takes the visitor's address from `CF-Connecting-IP` only on a
+  connection from one of those ranges; any other connection keeps its own
+  address, so the header cannot be forged. Without the file nothing changes,
+  but the nginx rate limits then count per Cloudflare node.
+- Django counts anonymous clients by the last `X-Forwarded-For` hop, the one
+  nginx appends (`NUM_PROXIES = 1`), and the audit log hashes the same hop.
 
 ## Daily status
 

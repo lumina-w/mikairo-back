@@ -145,5 +145,30 @@ printf 'MemAvailable: 2000000 kB\n' >"$work/meminfo"
 find "$work/backups/stg" -name '*.dump.age' -exec touch -d '30 hours ago' {} +
 check "status flags an old backup" bash -c "'$scripts/status-report.sh' stg --print | grep -q 'last backup is 30 hours old'"
 
+# --- Cloudflare ranges (documentation networks, never real ones)
+export KAIRO_REAL_IP_DIR="$work/real-ip"
+cf="$KAIRO_REAL_IP_DIR/cloudflare.conf"
+printf '192.0.2.0/24\n198.51.100.0/24\n' >"$work/cf-v4"
+printf '2001:db8::/32\n' >"$work/cf-v6"
+export KAIRO_CF_IPS_V4_URL="file://$work/cf-v4" KAIRO_CF_IPS_V6_URL="file://$work/cf-v6"
+check "ranges refresh succeeds" "$scripts/cloudflare-ips.sh" stg
+check "ranges file trusts only the listed networks" bash -c "[[ \$(grep -c '^set_real_ip_from' '$cf') == 3 ]] && grep -qx 'set_real_ip_from 2001:db8::/32;' '$cf'"
+check "ranges file reads CF-Connecting-IP" grep -qx 'real_ip_header CF-Connecting-IP;' "$cf"
+check "proxy reloaded after a change" bash -c "tail -n 3 '$FAKE_DOCKER_LOG' | grep -q 'exec -T proxy nginx -s reload'"
+cp "$cf" "$work/cf-good"
+printf '192.0.2.0/24\nnot-a-network\n' >"$work/cf-v4"
+check "invalid list is refused" bash -c "! '$scripts/cloudflare-ips.sh' stg 2>/dev/null"
+check "invalid list keeps the previous file" cmp -s "$cf" "$work/cf-good"
+printf '2001:db8::/32\n' >"$work/cf-v4"
+check "a network of the wrong family is refused" bash -c "! '$scripts/cloudflare-ips.sh' stg 2>/dev/null"
+: >"$work/cf-v4"
+check "an empty list is refused" bash -c "! '$scripts/cloudflare-ips.sh' stg 2>/dev/null"
+export KAIRO_CF_IPS_V4_URL="file://$work/missing"
+check "a failed download is refused" bash -c "! '$scripts/cloudflare-ips.sh' stg 2>/dev/null"
+check "a failed download keeps the previous file" cmp -s "$cf" "$work/cf-good"
+printf '203.0.113.0/24\n' >"$work/cf-v4"
+export KAIRO_CF_IPS_V4_URL="file://$work/cf-v4"
+check "nginx rejecting the new file restores the previous one" bash -c "! FAKE_FAIL_NGINX_TEST=1 '$scripts/cloudflare-ips.sh' stg 2>/dev/null && cmp -s '$cf' '$work/cf-good'"
+
 echo "$passed passed, $failed failed"
 [[ "$failed" -eq 0 ]]

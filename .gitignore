@@ -64,3 +64,6 @@ var/
 deploy/.env.*
 deploy/state/
 deploy/front-dist/
+
+# Generated on the VPS by deploy/scripts/cloudflare-ips.sh
+deploy/nginx/real-ip/*.conf

@@ -1,6 +1,6 @@
 # Backend security rules
 
-Last updated: 09-11-2026
+Last updated: 10-11-2026
 
 The rules from `kairo-docs/docs/security/security-requirements.md` (SR-n)
 that the backend implements, written as rules for whoever writes the code,
@@ -23,6 +23,10 @@ and how each one is met today. Threats are in
    reveal whether an email exists.
 5. **Rate limiting (SR-7).** allauth rate limits plus a progressive lockout on
    login; DRF scopes on every endpoint; `429 rate_limited` with `Retry-After`.
+   Anonymous clients are counted by the last `X-Forwarded-For` hop, the one
+   nginx appends (`NUM_PROXIES = 1`), so a forged header does not escape the
+   limits; behind Cloudflare nginx restores the visitor's address only from
+   Cloudflare's ranges (`docs/deployment.md`, "Behind Cloudflare").
 6. **OAuth (SR-10).** PKCE, signed single-use `state`, exact redirect URI,
    minimal scopes (`openid email profile` for sign-in; `calendar.readonly`
    for the calendar module).

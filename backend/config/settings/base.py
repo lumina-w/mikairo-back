@@ -245,6 +245,11 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
     "DEFAULT_SCHEMA_CLASS": "core.schema.AutoSchema",
     "EXCEPTION_HANDLER": "core.exceptions.problem_exception_handler",
+    # One proxy (nginx) in front of gunicorn: an anonymous client is counted by
+    # the last X-Forwarded-For hop, the one nginx appends. Without it DRF uses
+    # the whole header, which the client controls, so a new forged value per
+    # request would escape the anonymous limits.
+    "NUM_PROXIES": 1,
     "DEFAULT_THROTTLE_CLASSES": [
         "core.throttling.AnonThrottle",
         "core.throttling.UserThrottle",

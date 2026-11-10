@@ -52,6 +52,7 @@ services:
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/entrypoint/40-kairo-tls-guard.sh:/docker-entrypoint.d/40-kairo-tls-guard.sh:ro
       - ./nginx/common.conf:/etc/nginx/kairo/common.conf:ro
+      - ./nginx/real-ip:/etc/nginx/kairo/real-ip:ro
       - ${FRONT_DIST_PATH:-./front-dist}:/srv/front:ro
       - certs:/etc/letsencrypt:ro
       - acme:/var/www/acme:ro
