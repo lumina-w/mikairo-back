@@ -31,10 +31,13 @@ def habits(user):
     return water, quit_
 
 
-def test_the_hourly_job_writes_the_report_once(user, habits):
+def test_the_hourly_job_writes_the_report_once(user, habits, django_capture_on_commit_callbacks):
     assert week_start(WEEK, 0) == WEEK
-    evaluate_user(user, NOW)
-    evaluate_user(user, NOW)
+    with django_capture_on_commit_callbacks(execute=True):
+        evaluate_user(user, NOW)
+    with django_capture_on_commit_callbacks(execute=True) as second:
+        evaluate_user(user, NOW)
+    assert second == []
     report = WeeklyReport.objects.get(user=user)
     assert (report.week_start, report.week_end, report.week_number) == (
         WEEK,
@@ -51,16 +54,20 @@ def test_the_hourly_job_writes_the_report_once(user, habits):
     assert Notification.objects.filter(user=user, type="weekly_report").count() == 1
 
 
-def test_no_report_mid_week(user, habits):
-    evaluate_user(user, NOW + timedelta(days=2))
+def test_no_report_mid_week(user, habits, django_capture_on_commit_callbacks):
+    with django_capture_on_commit_callbacks(execute=True):
+        evaluate_user(user, NOW + timedelta(days=2))
     assert not WeeklyReport.objects.filter(user=user, week_start=WEEK + timedelta(days=7)).exists()
 
 
-def test_late_edit_regenerates(user, habits):
+def test_late_edit_regenerates(user, habits, django_capture_on_commit_callbacks):
     water, _quit = habits
-    evaluate_user(user, NOW)
+    with django_capture_on_commit_callbacks(execute=True):
+        evaluate_user(user, NOW)
     log(water, WEEK + timedelta(days=5), 1)
-    evaluate_habit(water, NOW)
+    with django_capture_on_commit_callbacks(execute=True) as queued:
+        evaluate_habit(water, NOW)
+    assert queued, "the edit must queue the regeneration after commit"
     report = WeeklyReport.objects.get(user=user)
     line = next(line for line in report.payload["habits"] if line["kind"] == "positive")
     assert line["total_value"] == 13.0
@@ -77,3 +84,18 @@ def test_api_list_detail_read_and_scope(auth_client, user, other_user, habits):
     assert auth_client.post(f"/api/v1/reports/weekly/{WEEK}/read").json()["read_at"]
     assert auth_client.get("/api/v1/reports/weekly/2026-10-26").status_code == 404
     assert auth_client.get("/api/v1/reports/weekly/2026-02-30").status_code == 404
+
+
+def test_the_task_skips_an_inactive_user(user, habits):
+    from reports.tasks import generate_weekly_report
+
+    user.is_active = False
+    user.save()
+    assert generate_weekly_report(str(user.id), WEEK.isoformat()) is False
+    assert not WeeklyReport.objects.filter(user=user).exists()
+
+
+def test_reports_wait_for_the_commit(user, habits):
+    # Without the commit the task is not queued: nothing is generated yet.
+    evaluate_user(user, NOW)
+    assert not WeeklyReport.objects.filter(user=user).exists()

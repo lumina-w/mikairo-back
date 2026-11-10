@@ -2,8 +2,10 @@
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 from typing import Any
 
+from django.db import transaction
 from django.db.models import Sum
 from django.utils import timezone
 
@@ -162,6 +164,14 @@ def generate(user: Any, start: date, now: datetime | None = None) -> WeeklyRepor
     return report
 
 
+def enqueue_report(user_id: Any, start: date) -> None:
+    """Queue `generate_weekly_report` once the current transaction commits, so the
+    task reads the period results that triggered it."""
+    from ..tasks import generate_weekly_report
+
+    transaction.on_commit(partial(generate_weekly_report.delay, str(user_id), start.isoformat()))
+
+
 def on_user_evaluated(sender: Any, user: Any, now: datetime, **kwargs: Any) -> None:
     """Right after the week closes (the first evaluation of its next day)."""
     yesterday = local_today(user, now) - timedelta(days=1)
@@ -170,7 +180,7 @@ def on_user_evaluated(sender: Any, user: Any, now: datetime, **kwargs: Any) -> N
         yesterday == start + timedelta(days=6)
         and not WeeklyReport.objects.filter(user=user, week_start=start).exists()
     ):
-        generate(user, start, now)
+        enqueue_report(user.id, start)
 
 
 def on_period_evaluated(
@@ -179,17 +189,13 @@ def on_period_evaluated(
     """A late edit of a reported week regenerates that report."""
     if previous is None:
         return
-    report = (
-        WeeklyReport.objects.filter(
-            user_id=result.user_id,
-            week_start__lte=result.period_end,
-            week_end__gte=result.period_end,
-        )
-        .select_related("user")
-        .first()
-    )
+    report = WeeklyReport.objects.filter(
+        user_id=result.user_id,
+        week_start__lte=result.period_end,
+        week_end__gte=result.period_end,
+    ).first()
     if report is not None:
-        generate(report.user, report.week_start)
+        enqueue_report(report.user_id, report.week_start)
 
 
 def export_reports(user: Any) -> list[dict[str, Any]]:

@@ -25,7 +25,8 @@ deploy/
     backup-db.sh         # encrypted dump, off-VPS copy, retention, failure alert
     restore-db.sh        # restore into an empty or replaced database, row counts, ordered start
     certificate.sh       # issue and renew the Let's Encrypt certificate
-    install-cron.sh      # daily backup and certificate renewal in the operator's crontab
+    install-cron.sh      # daily backup, certificate renewal and status email in the operator's crontab
+    status-report.sh     # daily status: disk, memory, services, last backup, deployed digest
   tests/                 # run.sh and fake-docker: the scripts against a local PostgreSQL
 ```
 
@@ -130,6 +131,24 @@ with; otherwise calendar connections ask the users to reconnect (no data is
 lost). Rehearse the restore on staging every quarter and record the date in
 the checkpoint (SR-25).
 
+## Daily status
+
+`deploy/scripts/status-report.sh <env>` runs from cron at 12:13 UTC for
+production and 12:43 UTC for staging (07:13 and 07:43 in Colombia) and emails
+`BACKUP_ALERT_EMAIL` a summary whose subject says OK or ATTENTION:
+
+- disk use of `BACKUP_DIR` and of the Docker data root (ATTENTION above
+  `STATUS_DISK_LIMIT`, default 85 %);
+- memory available (ATTENTION below `STATUS_MEMORY_MIN_MB`, default 256);
+- every service running, and healthy where it has a check; a missing
+  service is ATTENTION;
+- the newest backup (ATTENTION after 26 hours) and the deployed digest.
+
+`--print` writes the report to the terminal and sends nothing. The external
+uptime monitor of the plan is a third-party account (free tier) watching
+`https://<APP_DOMAIN>/api/v1/health`; it is configured outside this
+repository.
+
 ## Certificates
 
 `deploy/scripts/certificate.sh <env> issue` once, `renew` daily from cron at
@@ -192,5 +211,4 @@ packages token, and the setup of "First setup of an environment".
 - How staging is exposed on the shared VPS (own ports behind the DNS provider
   or a shared edge proxy); `PROXY_HTTP_PORT` and `PROXY_HTTPS_PORT` allow
   either.
-- The daily disk, memory and backup status email and the external uptime
-  monitor of the deployment plan.
+- The external uptime monitor (a third-party account, see "Daily status").

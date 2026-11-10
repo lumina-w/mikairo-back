@@ -23,6 +23,11 @@ shift || true
 
 case "$sub" in
     pull | stop | restart) exit 0 ;;
+    ps)
+        # `ps --all --format '{{.Service}} {{.State}} {{.Health}}'`
+        printf '%b' "${FAKE_PS:-proxy running\napi running healthy\nworker running healthy\nbeat running healthy\ndb running healthy\nredis running healthy\n}"
+        exit 0
+        ;;
     up)
         # The image of the app services must be pinned by digest.
         if [[ " $* " =~ " api " ]]; then

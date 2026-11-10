@@ -133,5 +133,17 @@ check "a failed decryption leaves the data in place" bash -c "[[ \$(psql -d '$db
 printf 'x' >>"$backup"
 check "restore rejects a corrupted file" bash -c "! '$scripts/restore-db.sh' stg '$backup' --identity '$work/identity.txt' --replace 2>/dev/null"
 
+# --- daily status
+printf 'MemTotal: 4000000 kB\nMemAvailable: 2000000 kB\n' >"$work/meminfo"
+export STATUS_MEMINFO="$work/meminfo" STATUS_DOCKER_ROOT="$work"
+check "status is OK with a fresh backup and healthy services" "$scripts/status-report.sh" stg --print
+check "status names the deployed digest" bash -c "'$scripts/status-report.sh' stg --print | grep -q 'deployed digest: $d1'"
+check "status flags an unhealthy service" bash -c "! FAKE_PS='api running unhealthy\n' '$scripts/status-report.sh' stg --print >'$work/status.txt'; grep -q 'service api is running (unhealthy)' '$work/status.txt' && grep -q 'service worker is not created' '$work/status.txt'"
+printf 'MemAvailable: 100000 kB\n' >"$work/meminfo"
+check "status flags low memory" bash -c "! '$scripts/status-report.sh' stg --print | grep -q '^Status.*OK$'"
+printf 'MemAvailable: 2000000 kB\n' >"$work/meminfo"
+find "$work/backups/stg" -name '*.dump.age' -exec touch -d '30 hours ago' {} +
+check "status flags an old backup" bash -c "'$scripts/status-report.sh' stg --print | grep -q 'last backup is 30 hours old'"
+
 echo "$passed passed, $failed failed"
 [[ "$failed" -eq 0 ]]
