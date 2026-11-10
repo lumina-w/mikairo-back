@@ -9,6 +9,9 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Fixed
 
+- 10-11-2026: anonymous rate limits could be escaped with a new forged
+  `X-Forwarded-For` value per request (DRF used the whole header). They now
+  count the last hop, the one nginx appends (`NUM_PROXIES = 1`).
 - 10-11-2026: an incremental `/sync/pull` could skip a change committed late
   by a slow transaction. Writers of pulled rows now hold a PostgreSQL
   advisory lock from their first `change_seq` to their commit, and pulls and
@@ -16,6 +19,10 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 10-11-2026: `deploy/scripts/cloudflare-ips.sh` and the weekly cron entry:
+  nginx takes the visitor's address from `CF-Connecting-IP`, only on
+  connections from Cloudflare's published ranges, now that Cloudflare proxies
+  both app hostnames (owner decision).
 - 10-11-2026: daily status email of each environment
   (`deploy/scripts/status-report.sh`, in the cron of `install-cron.sh`):
   disk, memory, services, last backup and deployed digest, OK or ATTENTION.

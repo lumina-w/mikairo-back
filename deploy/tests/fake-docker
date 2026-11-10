@@ -58,6 +58,9 @@ case "$sub" in
                 exec "$@"
                 ;;
             proxy)
+                if [[ "${1:-}" == "nginx" && "${2:-}" == "-t" && "${FAKE_FAIL_NGINX_TEST:-0}" == "1" ]]; then
+                    exit 1
+                fi
                 if [[ "${1:-}" == "wget" ]]; then
                     if [[ "${FAKE_FAIL_HEALTH:-0}" == "1" && "${API_IMAGE:-}" == *"${FAKE_FAIL_DIGEST:-}" ]]; then
                         exit 1

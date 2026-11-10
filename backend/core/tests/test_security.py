@@ -83,6 +83,14 @@ def test_client_ip_uses_the_last_forwarded_hop(rf):
     assert client_ip(request) == "198.51.100.2"
 
 
+@pytest.mark.parametrize("forged", ["203.0.113.1", "203.0.113.2, 203.0.113.3"])
+def test_anonymous_throttle_ignores_forged_forwarded_hops(rf, forged):
+    from core.throttling import AnonThrottle
+
+    request = rf.get("/", HTTP_X_FORWARDED_FOR=f"{forged}, 198.51.100.2", REMOTE_ADDR="10.0.0.1")
+    assert AnonThrottle().get_ident(request) == "198.51.100.2"
+
+
 def test_logs_scrub_secrets_and_emails():
     record_ = logging.makeLogRecord(
         {"msg": "login for ana@example.com", "token": "abc", "path": "/api/v1/me", "args": ()}
