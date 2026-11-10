@@ -2,7 +2,9 @@
 # Stand-in for `docker` in deploy/tests/run.sh. It records every call in
 # $FAKE_DOCKER_LOG and runs `docker compose exec -T db <command>` against the
 # local PostgreSQL of the test run (PGHOST, PGPORT, PGPASSWORD), so backups
-# and restores are real. Failures are injected with FAKE_FAIL_<STEP>=1.
+# and restores are real. Set FAKE_PG_IMAGE (for example postgres:16) to run
+# those client tools from that image when the local ones are of another major
+# version. Failures are injected with FAKE_FAIL_<STEP>=1.
 set -euo pipefail
 
 printf '%s\n' "$*" >>"${FAKE_DOCKER_LOG:?}"
@@ -41,7 +43,13 @@ case "$sub" in
         shift
         case "$service" in
             db)
-                # Local client tools against the test server.
+                # The PostgreSQL client tools of the server's version, as on the VPS
+                # where they run inside the db container. With FAKE_PG_IMAGE the
+                # tools come from that image (CI); otherwise from the local PATH.
+                if [[ -n "${FAKE_PG_IMAGE:-}" ]]; then
+                    exec "${FAKE_REAL_DOCKER:?}" run --rm -i --network host \
+                        -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD "$FAKE_PG_IMAGE" "$@"
+                fi
                 exec "$@"
                 ;;
             proxy)

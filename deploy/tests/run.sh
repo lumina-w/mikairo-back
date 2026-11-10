@@ -3,6 +3,10 @@
 #
 #   PGHOST=127.0.0.1 PGPORT=5432 PGUSER=<role with CREATEDB> PGPASSWORD=... deploy/tests/run.sh
 #
+# The pg_dump and pg_restore used must match the server's major version, as
+# they do on the VPS. When the local ones are newer, set FAKE_PG_IMAGE to the
+# server image (postgres:16) and they run from it through the real docker.
+#
 # `docker` is replaced by tests/fake-docker, which runs the database commands
 # against the local PostgreSQL, so pg_dump, age, pg_restore and the checks are
 # real. A throwaway database `kairo_deploy_test` is created and dropped.
@@ -39,6 +43,12 @@ check() {
 
 # Fake docker on PATH, state and backups in the work directory.
 mkdir -p "$work/bin" "$work/state" "$work/backups"
+FAKE_REAL_DOCKER="$(command -v docker || true)"
+export FAKE_REAL_DOCKER
+if [[ -n "${FAKE_PG_IMAGE:-}" && -z "$FAKE_REAL_DOCKER" ]]; then
+    echo "FAKE_PG_IMAGE needs a docker CLI and daemon" >&2
+    exit 1
+fi
 cp "$here/fake-docker" "$work/bin/docker"
 chmod +x "$work/bin/docker"
 export PATH="$work/bin:$PATH"
