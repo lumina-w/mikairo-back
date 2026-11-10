@@ -1,6 +1,7 @@
 """Read models of the Today, Week and Calendar views (R3, R4, R5, R8, R10, R12)."""
 
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -12,7 +13,8 @@ from django.utils import timezone
 from core.enums import Frequency, HabitKind
 from core.periods import is_due, week_number, week_start
 from core.time import daterange, local_midnight, local_today
-from habits.models import Habit, HabitConfigVersion, HabitStatus
+from habits.models import Habit, HabitConfigVersion, HabitPause, HabitStatus
+from habits.services.pauses import paused_checker
 
 from ..models import HabitLog, NegativeStatus, PeriodResult
 from ..services.evaluation import (
@@ -47,13 +49,15 @@ def summary_of(habit: Habit) -> dict[str, Any]:
     }
 
 
-def live_habits(user: Any, started_by: date) -> list[Habit]:
-    return list(
-        Habit.objects.live()
-        .filter(user=user, start_date__lte=started_by)
-        .select_related("category", "user")
-        .order_by("sort_order", "created_at")
-    )
+def live_habits(user: Any, started_by: date, active_only: bool = False) -> list[Habit]:
+    qs = Habit.objects.live().filter(user=user, start_date__lte=started_by)
+    if active_only:
+        qs = qs.filter(status=HabitStatus.ACTIVE)
+    return list(qs.select_related("category", "user").order_by("sort_order", "created_at"))
+
+
+def _never_paused(day: date) -> bool:
+    return False
 
 
 @dataclass
@@ -66,6 +70,7 @@ class HabitDays:
     relapses: set[date]
     logs: dict[date, list[HabitLog]] = field(default_factory=dict)
     results: list[PeriodResult] = field(default_factory=list)
+    paused: Callable[[date], bool] = _never_paused
 
     def version(self, day: date) -> HabitConfigVersion:
         return version_on(self.versions, day)
@@ -91,6 +96,11 @@ def load(habits: list[Habit], start: date, end: date) -> dict[Any, HabitDays]:
         habit__in=habits, period_end__gte=start, period_start__lte=end
     ).order_by("period_start"):
         results[result.habit_id].append(result)
+    pauses: dict[Any, list[tuple[date, date | None]]] = defaultdict(list)
+    for pause in HabitPause.objects.filter(habit__in=habits, starts_on__lte=end).exclude(
+        ends_on__lte=start
+    ):
+        pauses[pause.habit_id].append((pause.starts_on, pause.ends_on))
     out = {}
     for habit in habits:
         if habit.is_session_tracked:
@@ -110,6 +120,7 @@ def load(habits: list[Habit], start: date, end: date) -> dict[Any, HabitDays]:
             relapses=relapses,
             logs=logs[habit.id],
             results=results[habit.id],
+            paused=paused_checker(pauses[habit.id]) if habit.id in pauses else _never_paused,
         )
     return out
 
@@ -117,8 +128,8 @@ def load(habits: list[Habit], start: date, end: date) -> dict[Any, HabitDays]:
 def day_status(data: HabitDays, day: date, today: date) -> str:
     """R3 and R4 status of one day cell."""
     habit = data.habit
-    if day < habit.start_date:
-        return "not_due"
+    if day < habit.start_date or data.paused(day):
+        return "not_due"  # paused days of R8 are skipped like not due days
     version = data.version(day)
     value = data.values.get(day, ZERO)
     if version.frequency != Frequency.DAILY:
@@ -273,7 +284,7 @@ def today_view(user: Any, day: date | None = None, now: datetime | None = None) 
     now = now or timezone.now()
     today = local_today(user, now)
     day = day or today
-    habits = live_habits(user, day)
+    habits = live_habits(user, day, active_only=True)  # archived habits never appear (R8)
     loaded = load(habits, day - timedelta(days=6), day)
     blocks = calendar_blocks(user, habits, day, now)
     lines: list[dict[str, Any]] = []
@@ -293,10 +304,7 @@ def today_view(user: Any, day: date | None = None, now: datetime | None = None) 
             ),
             None,
         )
-        if block is not None and block["in_progress"]:
-            priority = 0
-        else:
-            priority = 1 if habit.status == HabitStatus.ACTIVE else 2
+        priority = 0 if block is not None and block["in_progress"] else 1
         lines.append(
             {
                 "habit": summary_of(habit),
@@ -311,9 +319,15 @@ def today_view(user: Any, day: date | None = None, now: datetime | None = None) 
     lines.sort(key=lambda line: line["priority"])
     due_lines = [line for line in lines if line["is_due_today"]]
     met = sum(1 for line in due_lines if _met_today(line))
+    first = week_start(day, user.week_start_day)
+    week_days = [
+        {key: item[key] for key in ("date", "due", "met", "completion_rate")}
+        for item in daily_compliance(user, first, first + timedelta(days=6), now=now)
+    ]
     return {
         "date": day,
-        "week": week_info(week_start(day, user.week_start_day)),
+        "week": week_info(first),
+        "week_days": week_days,
         "summary": {
             "due": len(due_lines),
             "met": met,

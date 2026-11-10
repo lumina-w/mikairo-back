@@ -12,6 +12,7 @@ from core.enums import HabitKind, Unit
 from core.errors import ApiError, ErrorCode
 from core.time import local_today
 from habits.models import Habit, HabitConfigVersion
+from habits.services.pauses import ensure_logging_on
 from habits.services.rules import Errors
 
 from ..models import HabitLog
@@ -139,6 +140,7 @@ def create_log(user: Any, data: dict[str, Any]) -> tuple[HabitLog, bool]:
             raise not_found()
         return existing, False
     habit = habit_of(user, data["habit"])
+    ensure_logging_on(habit)
     values = validate_log(habit, data)
     updated_at, _skew = clamp_updated_at(data.get("updated_at"))
     try:

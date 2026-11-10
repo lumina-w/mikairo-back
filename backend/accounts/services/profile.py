@@ -35,9 +35,19 @@ def update_profile(user: Any, data: dict[str, Any]) -> Any:
 
     Changing `timezone` or `week_start_day` takes effect from the current day
     and week: closed periods keep their boundaries (R1, R12); the evaluation
-    services read the new values from the next run.
+    services read the new values from the next run. `onboarding_completed`
+    sets or clears `onboarding_completed_at`; the two `notify_*` flags are
+    preferences of the alerts the PWA fires on the device.
     """
-    fields = ["display_name", "locale", "timezone", "week_start_day", "theme"]
+    fields = [
+        "display_name",
+        "locale",
+        "timezone",
+        "week_start_day",
+        "theme",
+        "notify_focus_phase_end",
+        "notify_weekly_report",
+    ]
     changed = []
     for name in fields:
         if name in data and getattr(user, name) != data[name]:
@@ -51,6 +61,14 @@ def update_profile(user: Any, data: dict[str, Any]) -> Any:
         elif not wanted and user.sensitive_data_consent_at is not None:
             user.sensitive_data_consent_at = None
             changed.append("sensitive_data_consent_at")
+    if "onboarding_completed" in data:
+        # True keeps the first completion time (idempotent); false clears it.
+        if data["onboarding_completed"] and user.onboarding_completed_at is None:
+            user.onboarding_completed_at = timezone.now()
+            changed.append("onboarding_completed_at")
+        elif not data["onboarding_completed"] and user.onboarding_completed_at is not None:
+            user.onboarding_completed_at = None
+            changed.append("onboarding_completed_at")
     if changed:
         user.save(update_fields=[*changed, "updated_at"])
     return user

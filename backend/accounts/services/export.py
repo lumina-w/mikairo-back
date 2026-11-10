@@ -42,6 +42,9 @@ def export_profile(user: Any) -> list[dict[str, Any]]:
             "privacy_policy_version": user.privacy_policy_version,
             "privacy_accepted_at": user.privacy_accepted_at,
             "sensitive_data_consent_at": user.sensitive_data_consent_at,
+            "onboarding_completed_at": user.onboarding_completed_at,
+            "notify_focus_phase_end": user.notify_focus_phase_end,
+            "notify_weekly_report": user.notify_weekly_report,
             "created_at": user.created_at,
         }
     ]

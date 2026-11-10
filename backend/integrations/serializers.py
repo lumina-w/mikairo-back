@@ -33,11 +33,26 @@ class SyncQueuedSerializer(serializers.Serializer):
 class CalendarSourceSerializer(serializers.ModelSerializer):
     color = serializers.CharField(allow_null=True)
     linked_habits = serializers.SerializerMethodField()
+    events_this_week = serializers.SerializerMethodField()
 
     class Meta:
         model = CalendarSource
-        fields = ["id", "name", "color", "is_primary", "included", "linked_habits", "updated_at"]
+        fields = [
+            "id",
+            "name",
+            "color",
+            "is_primary",
+            "included",
+            "linked_habits",
+            "events_this_week",
+            "updated_at",
+        ]
         read_only_fields = fields
+
+    def get_events_this_week(self, obj: CalendarSource) -> int:
+        from .selectors.calendar import events_this_week
+
+        return events_this_week(obj)
 
     def get_linked_habits(self, obj: CalendarSource) -> int:
         from habits.models import Habit

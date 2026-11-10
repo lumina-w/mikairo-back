@@ -58,7 +58,7 @@ def test_update_and_stale_update(auth_client):
     )
     assert ok.status_code == 200 and ok.json()["color"] == "blue"
     stale = auth_client.patch(
-        f"{URL}/{category['id']}", {"color": "red", "updated_at": category["updated_at"]}
+        f"{URL}/{category['id']}", {"color": "rose", "updated_at": category["updated_at"]}
     )
     assert stale.status_code == 409 and stale.json()["code"] == "stale_update"
 
@@ -81,7 +81,7 @@ def test_delete_reassigns_or_uncategorizes(auth_client, user):
 
 def test_delete_with_a_foreign_reassign_target_is_refused(auth_client, other_user):
     mine = create(auth_client).json()
-    theirs = Category.objects.create(user=other_user, name="X", color="red")
+    theirs = Category.objects.create(user=other_user, name="X", color="rose")
     response = auth_client.delete(f"{URL}/{mine['id']}?reassign_to={theirs.id}")
     assert response.status_code == 400 and "reassign_to" in response.json()["errors"]
 
@@ -94,13 +94,13 @@ def test_deleted_name_can_be_reused(auth_client):
 
 @pytest.mark.parametrize("method", ["get", "patch", "delete"])
 def test_another_users_category_answers_404(auth_client, other_user, method):
-    theirs = Category.objects.create(user=other_user, name="Private", color="red")
+    theirs = Category.objects.create(user=other_user, name="Private", color="rose")
     response = getattr(auth_client, method)(
         f"{URL}/{theirs.id}", {"color": "blue"} if method == "patch" else None
     )
     assert response.status_code == 404
     theirs.refresh_from_db()
-    assert theirs.color == "red" and theirs.deleted_at is None
+    assert theirs.color == "rose" and theirs.deleted_at is None
 
 
 def test_change_seq_moves_on_every_write(auth_client, user):
@@ -114,3 +114,34 @@ def test_change_seq_moves_on_every_write(auth_client, user):
     before = Habit.objects.get(id=habit.id).change_seq
     auth_client.delete(f"{URL}/{category['id']}")
     assert Habit.objects.get(id=habit.id).change_seq > before
+
+
+def test_removed_colors_are_refused(auth_client):
+    for color in ("red", "yellow", "pink"):
+        response = auth_client.post(URL, {"name": f"C {color}", "color": color}, format="json")
+        assert response.status_code == 400 and "color" in response.json()["errors"]
+
+
+def test_migration_remaps_removed_colors_and_bumps_change_seq(user):
+    import importlib
+    from types import SimpleNamespace
+
+    from django.apps import apps
+    from django.db import connection
+
+    rows = {
+        old: Category.objects.create(user=user, name=f"Old {old}", color=old)
+        for old in ("red", "yellow", "pink", "blue")
+    }
+    before = {old: row.change_seq for old, row in rows.items()}
+    module = importlib.import_module("categories.migrations.0002_remap_removed_category_colors")
+    module.remap_colors(apps, SimpleNamespace(connection=connection))
+    after = {old: Category.objects.get(id=row.id) for old, row in rows.items()}
+    assert {old: row.color for old, row in after.items()} == {
+        "red": "rose",
+        "yellow": "indigo",
+        "pink": "fuchsia",
+        "blue": "blue",
+    }
+    assert all(after[old].change_seq > before[old] for old in ("red", "yellow", "pink"))
+    assert after["blue"].change_seq == before["blue"]

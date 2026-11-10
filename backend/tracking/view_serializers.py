@@ -104,7 +104,10 @@ class TodayHabitSerializer(serializers.Serializer):
     habit = HabitSummarySerializer()
     is_due_today = serializers.BooleanField()
     priority = serializers.IntegerField(
-        help_text="Ascending sort key: linked block in progress, then active, then archived (R8)."
+        help_text=(
+            "Ascending sort key: linked block in progress first, then the other habits. "
+            "Archived habits never appear in Today (R8)."
+        )
     )
     period = PeriodProgressSerializer()
     today = TodayProgressSerializer()
@@ -124,9 +127,19 @@ class TodayWalletSerializer(serializers.Serializer):
     available_freezes = serializers.IntegerField(min_value=0)
 
 
+class WeekDaySerializer(serializers.Serializer):
+    """One day of `Today.week_days`: the counts of the `GET /calendar/month` day."""
+
+    date = serializers.DateField()
+    due = serializers.IntegerField(min_value=0)
+    met = serializers.IntegerField(min_value=0)
+    completion_rate = serializers.FloatField(allow_null=True, min_value=0, max_value=1)
+
+
 class TodaySerializer(serializers.Serializer):
     date = serializers.DateField()
     week = WeekInfoSerializer()
+    week_days = WeekDaySerializer(many=True)
     summary = TodaySummarySerializer()
     wallet = TodayWalletSerializer()
     habits = TodayHabitSerializer(many=True)

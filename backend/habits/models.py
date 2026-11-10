@@ -75,6 +75,13 @@ class Habit(BaseModel, ChangeSeqModel, RuleFieldsMixin):
     archived_reason = models.CharField(
         max_length=20, choices=ArchivedReason.choices, null=True, blank=True
     )
+    # R8: only has an effect while archived; false pauses the evaluation.
+    keep_logging = models.BooleanField(default=True)
+    # Presentation only, never versioned (R6).
+    checkin_labels = ArrayField(models.CharField(max_length=24), null=True, blank=True)
+    quick_adds = ArrayField(
+        models.DecimalField(max_digits=10, decimal_places=2), null=True, blank=True
+    )
     current_streak = models.PositiveIntegerField(default=0)
     best_streak = models.PositiveIntegerField(default=0)
     consecutive_met_periods = models.PositiveIntegerField(default=0)
@@ -92,6 +99,11 @@ class Habit(BaseModel, ChangeSeqModel, RuleFieldsMixin):
 
     def __str__(self) -> str:
         return self.title
+
+    @property
+    def logging_off(self) -> bool:
+        """R8: archived with `keep_logging = false`, so not evaluated and closed to new logs."""
+        return self.status == HabitStatus.ARCHIVED and not self.keep_logging
 
     @property
     def is_session_tracked(self) -> bool:
@@ -116,6 +128,40 @@ class HabitConfigVersion(BaseModel, RuleFieldsMixin):
 
     def __str__(self) -> str:
         return f"{self.habit_id} from {self.effective_from}"
+
+
+class HabitPause(BaseModel):
+    """Local days an archived habit with `keep_logging = false` is not evaluated (R8).
+
+    The range starts on `starts_on` (the local day logging was turned off or
+    the habit was archived with it off) and ends before `ends_on` (the local
+    day it was turned back on or the habit was unarchived); `ends_on` is null
+    while the pause lasts. Internal bookkeeping: not exposed by the API, not
+    pulled by sync (docs/architecture.md, "Paused habits").
+    """
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    habit = models.ForeignKey(Habit, on_delete=models.CASCADE, related_name="pauses")
+    starts_on = models.DateField()
+    ends_on = models.DateField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["starts_on"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["habit"],
+                condition=models.Q(ends_on__isnull=True),
+                name="uniq_open_habit_pause",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(ends_on__isnull=True)
+                | models.Q(ends_on__gt=models.F("starts_on")),
+                name="habit_pause_not_empty",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.habit_id} {self.starts_on} to {self.ends_on or 'now'}"
 
 
 class Reminder(BaseModel, ChangeSeqModel):

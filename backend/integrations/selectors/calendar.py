@@ -1,7 +1,11 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any
 
 from django.db.models import QuerySet
+from django.utils import timezone
+
+from core.periods import week_start
+from core.time import local_midnight, local_today
 
 from ..models import CalendarConnection, CalendarEventInstance, CalendarEventSeries, EventStatus
 
@@ -71,4 +75,26 @@ def block_in_progress(user: Any, series_id: Any, at: datetime) -> CalendarEventI
         .exclude(status=EventStatus.CANCELLED)
         .order_by("start_at")
         .first()
+    )
+
+
+def events_this_week(source: Any, now: datetime | None = None) -> int:
+    """Cached, non-cancelled instances of the source's active series that overlap
+    the user's current week (R12, user timezone); 0 when the source is not included."""
+    if not source.included:
+        return 0
+    user = source.user
+    first = week_start(local_today(user, now or timezone.now()), user.week_start_day)
+    begin = local_midnight(user, first)
+    end = local_midnight(user, first + timedelta(days=7))
+    return (
+        CalendarEventInstance.objects.filter(
+            user=user,
+            series__source=source,
+            series__is_active=True,
+            start_at__lt=end,
+            end_at__gt=begin,
+        )
+        .exclude(status=EventStatus.CANCELLED)
+        .count()
     )

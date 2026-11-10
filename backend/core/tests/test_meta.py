@@ -21,6 +21,22 @@ def test_enums_are_public_and_cacheable(api_client):
         "coins_per_target": 5,
         "streak_freeze_price": 100,
         "streak_freeze_window_hours": 48,
+        "streak_freeze_max_available": 3,
     }
-    assert len(body["category_colors"]) == 12
+    assert body["category_colors"] == [
+        "blue",
+        "indigo",
+        "violet",
+        "fuchsia",
+        "rose",
+        "orange",
+        "amber",
+        "lime",
+        "green",
+        "teal",
+        "cyan",
+        "slate",
+    ]
+    assert (body["limits"]["checkin_label_max"], body["limits"]["quick_adds_max"]) == (24, 4)
+    assert body["privacy_policy_version"] == "1"
     assert response["Cache-Control"] == "public, max-age=3600"

@@ -62,6 +62,7 @@ class TestCoins:
             "balance": 10,
             "available_freezes": 0,
             "streak_freeze_price": 100,
+            "streak_freeze_max_available": 3,
             "coins_per_minimum": 5,
             "coins_per_target": 5,
         }
@@ -149,3 +150,48 @@ def test_frozen_period_earns_nothing(user, water, today):
 
     settle_period(result)
     assert balance(user) == 0
+
+
+class TestFreezeLimit:
+    def test_r19_purchase_at_the_limit_charges_nothing(self, auth_client, user):
+        user.coin_balance = 1000
+        user.save()
+        for n in range(3):
+            assert (
+                auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY=f"buy-limit-{n}").status_code == 201
+            )
+        transactions = CoinTransaction.objects.filter(user=user).count()
+        response = auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY="buy-limit-3")
+        assert response.status_code == 422
+        assert response.json()["code"] == "freeze_limit_reached"
+        assert balance(user) == 700
+        assert CoinTransaction.objects.filter(user=user).count() == transactions
+        assert StreakFreeze.objects.filter(user=user, status=FreezeStatus.AVAILABLE).count() == 3
+
+    def test_r19_replay_of_an_earlier_purchase_still_answers_201(self, auth_client, user):
+        user.coin_balance = 1000
+        user.save()
+        first = auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY="buy-replay-0")
+        for n in range(1, 3):
+            auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY=f"buy-replay-{n}")
+        replay = auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY="buy-replay-0")
+        assert replay.status_code == 201 and replay.json() == first.json()
+        assert StreakFreeze.objects.filter(user=user).count() == 3
+
+    def test_r19_used_freezes_do_not_count(self, user):
+        user.coin_balance = 1000
+        user.save()
+        StreakFreeze.objects.bulk_create(
+            [StreakFreeze(user=user, status=FreezeStatus.USED) for _ in range(5)]
+        )
+        purchase_freeze(user, "k-used")
+        assert StreakFreeze.objects.filter(user=user, status=FreezeStatus.AVAILABLE).count() == 1
+
+    def test_r19_limit_follows_the_setting(self, auth_client, user):
+        user.coin_balance = 1000
+        user.save()
+        with override_settings(STREAK_FREEZE_MAX_AVAILABLE=1):
+            assert auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY="buy-set-0").status_code == 201
+            refused = auth_client.post(PURCHASE, HTTP_IDEMPOTENCY_KEY="buy-set-1")
+            assert refused.json()["code"] == "freeze_limit_reached"
+            assert auth_client.get("/api/v1/wallet").json()["streak_freeze_max_available"] == 1

@@ -7,7 +7,7 @@ never stored; `open_period_progress` computes it on demand.
 """
 
 from collections import defaultdict
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -23,6 +23,7 @@ from core.models import lock_change_seq
 from core.periods import is_due, period_from
 from core.time import local_today
 from habits.models import ArchivedReason, Habit, HabitConfigVersion, HabitStatus
+from habits.services.pauses import paused_checker, paused_ranges, sync_pause
 
 from ..models import HabitLog, Milestone, NegativeStatus, PeriodResult
 from ..signals import (
@@ -113,15 +114,24 @@ def _day_values(habit: Habit, start: date, end: date) -> tuple[dict[date, Decima
 
 
 def evaluate_period(
-    habit: Habit, period: Period, values: dict[date, Decimal], relapses: set[date]
+    habit: Habit,
+    period: Period,
+    values: dict[date, Decimal],
+    relapses: set[date],
+    paused: Callable[[date], bool] | None = None,
 ) -> Outcome | None:
-    """R3, R4. None when nothing in the period was due."""
+    """R3, R4. None when nothing in the period was due, or when the period
+    touches a paused range of an archived habit with logging off (R8): it is
+    skipped whole, like a period with no due day, so it neither counts nor
+    breaks the streak."""
     v = period.version
     days = [period.start + timedelta(days=i) for i in range((period.end - period.start).days + 1)]
     days = [d for d in days if d >= habit.start_date]
     if v.frequency == "daily":
         days = [d for d in days if is_due(v.frequency, v.schedule_days, d)]
     if not days:
+        return None
+    if paused is not None and any(paused(d) for d in days):
         return None
     if habit.kind == HabitKind.NEGATIVE:
         relapse_days = sum(1 for d in days if d in relapses)
@@ -164,11 +174,12 @@ def evaluate_habit(habit: Habit, now: datetime | None = None) -> Habit:
     if not periods:
         return habit
     values, relapses = _day_values(habit, periods[0].start, periods[-1].end)
+    paused = paused_checker(paused_ranges(habit))
 
     closed = [p for p in periods if p.end < today]
     results: list[PeriodResult] = []
     for period in closed:
-        outcome = evaluate_period(habit, period, values, relapses)
+        outcome = evaluate_period(habit, period, values, relapses, paused)
         result = stored_by_start.get(period.start)
         if outcome is None:
             if result is not None:
@@ -200,14 +211,16 @@ def evaluate_habit(habit: Habit, now: datetime | None = None) -> Habit:
     runs = _apply_streaks(results)
     open_met = False
     if periods[-1].end >= today:
-        outcome = evaluate_period(habit, periods[-1], values, relapses)
+        outcome = evaluate_period(habit, periods[-1], values, relapses, paused)
         open_met = bool(outcome and outcome.met_minimum and habit.kind == HabitKind.POSITIVE)
     closed_streak = results[-1].streak_after if results else 0
     habit.current_streak = closed_streak + (1 if open_met else 0)
     habit.best_streak = max([habit.current_streak, *(r.streak_after for r in results)], default=0)
     _apply_consolidation(habit, results)
     habit.save()
-    _apply_milestones(habit, runs, now)
+    if habit.logging_off:
+        sync_pause(habit, today)  # an automatic archive with logging already off
+    _apply_milestones(habit, runs, now, paused)
     return habit
 
 
@@ -255,11 +268,19 @@ def _apply_consolidation(habit: Habit, results: list[PeriodResult]) -> None:
         transaction.on_commit(partial(habit_consolidated.send, Habit, habit=habit))
 
 
-def _apply_milestones(habit: Habit, runs: list[tuple[date, date]], now: datetime) -> None:
-    """R9: one milestone per threshold and streak; broken streaks revoke them."""
+def _apply_milestones(
+    habit: Habit,
+    runs: list[tuple[date, date]],
+    now: datetime,
+    paused: Callable[[date], bool] | None = None,
+) -> None:
+    """R9: one milestone per threshold and streak; broken streaks revoke them.
+    Paused days (R8) inside a run do not count toward a threshold."""
     valid: set[tuple[int, date]] = set()
     for start, end in runs:
         covered = (end - start).days + 1
+        if paused is not None:
+            covered -= sum(1 for i in range(covered) if paused(start + timedelta(days=i)))
         valid.update((t, start) for t in MILESTONE_THRESHOLDS if covered >= t)
     existing = {
         (m.threshold_days, m.streak_started_on): m for m in Milestone.objects.filter(habit=habit)
@@ -295,7 +316,8 @@ def open_period_progress(
         return None
     current = periods[-1]
     values, relapses = _day_values(habit, current.start, current.end)
-    return current, evaluate_period(habit, current, values, relapses)
+    paused = paused_checker(paused_ranges(habit))
+    return current, evaluate_period(habit, current, values, relapses, paused)
 
 
 def evaluate_user(user: Any, now: datetime | None = None) -> int:

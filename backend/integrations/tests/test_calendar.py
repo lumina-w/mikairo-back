@@ -305,3 +305,45 @@ class TestSourcesSeriesEvents:
     def test_manual_sync_is_queued(self, auth_client, fake):
         connect(auth_client)
         assert auth_client.post("/api/v1/integrations/calendar/sync").status_code == 202
+
+
+def test_r12_sources_count_the_events_of_this_week(auth_client, user):
+    from core.periods import week_start
+    from core.time import local_midnight, local_today
+
+    connection = CalendarConnection.objects.create(user=user, access_token="x")
+    source = CalendarSource.objects.create(
+        user=user, connection=connection, external_id="c", name="Work", included=True
+    )
+    hidden = CalendarSource.objects.create(
+        user=user, connection=connection, external_id="h", name="Hidden", included=False
+    )
+    active = CalendarEventSeries.objects.create(
+        user=user, source=source, external_id="a", title="A"
+    )
+    gone = CalendarEventSeries.objects.create(
+        user=user, source=source, external_id="g", title="G", is_active=False
+    )
+    other = CalendarEventSeries.objects.create(user=user, source=hidden, external_id="o", title="O")
+    begin = local_midnight(user, week_start(local_today(user), user.week_start_day))
+
+    def instance(series, key, start, **extra):
+        CalendarEventInstance.objects.create(
+            user=user,
+            series=series,
+            external_id=key,
+            start_at=start,
+            end_at=start + timedelta(hours=1),
+            **extra,
+        )
+
+    instance(active, "1", begin + timedelta(hours=9))
+    instance(active, "2", begin + timedelta(days=6, hours=9))
+    instance(active, "3", begin - timedelta(minutes=30))  # overlaps the first minutes
+    instance(active, "4", begin + timedelta(days=7, hours=1))  # next week
+    instance(active, "5", begin + timedelta(days=1), status="cancelled")
+    instance(gone, "6", begin + timedelta(days=2))
+    instance(other, "7", begin + timedelta(days=2))
+    listing = auth_client.get("/api/v1/integrations/calendar/sources").json()["results"]
+    counts = {row["name"]: row["events_this_week"] for row in listing}
+    assert counts == {"Work": 3, "Hidden": 0}

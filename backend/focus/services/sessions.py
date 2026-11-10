@@ -11,6 +11,7 @@ from django.utils.translation import gettext_lazy as _
 from core.errors import ApiError, field_error
 from core.time import local_date_of, local_midnight
 from habits.models import TIME_UNITS, Habit
+from habits.services.pauses import ensure_logging_on
 from integrations.models import CalendarEventInstance
 from integrations.selectors.calendar import block_in_progress
 from integrations.services.links import active_connection
@@ -38,6 +39,7 @@ def check_preconditions(user: Any, habit: Habit) -> None:
         raise ApiError(
             422, "focus_calendar_link_broken", _("Relink this habit to a calendar series first.")
         )
+    ensure_logging_on(habit)  # R8
 
 
 def _check_times(started: datetime, ended: datetime | None, focused: int) -> None:

@@ -14,7 +14,8 @@ from core.periods import first_boundary_on_or_after, period_bounds
 from core.time import local_today
 
 from ..models import RULE_FIELDS, ArchivedReason, Habit, HabitConfigVersion, HabitStatus, Reminder
-from .rules import Errors, normalize_config, validate_config, validate_link
+from .pauses import sync_pause
+from .rules import Errors, normalize_config, validate_config, validate_link, validate_presentation
 
 MAX_REMINDERS = 10
 
@@ -44,6 +45,7 @@ def create_habit(user: Any, data: dict[str, Any]) -> Habit:
     link_type = data.get("link_type", LinkType.FREE)
     errors = Errors()
     validate_config(kind, config, errors)
+    validate_presentation(kind, data, errors)
     reminders = data.get("reminders") or []
     if len(reminders) > MAX_REMINDERS:
         errors.add("reminders", "max_length", _("At most 10 reminders."))
@@ -62,6 +64,9 @@ def create_habit(user: Any, data: dict[str, Any]) -> Habit:
         link_type=link_type,
         calendar_series_id=data.get("calendar_series"),
         sort_order=data.get("sort_order", 0),
+        keep_logging=data.get("keep_logging", True),
+        checkin_labels=data.get("checkin_labels"),
+        quick_adds=data.get("quick_adds"),
         start_date=today,
         config_effective_from=effective_from,
         consolidation_from=None,
@@ -122,9 +127,17 @@ def update_habit(habit: Habit, data: dict[str, Any]) -> Habit:
         validate_link(user, link_type, series, errors)
     if "category" in data:
         habit.category = _category_of(user, data["category"])
+    validate_presentation(habit.kind, data, errors)
     errors.raise_if_any()
 
-    for field in ("title", "description", "sort_order"):
+    for field in (
+        "title",
+        "description",
+        "sort_order",
+        "checkin_labels",
+        "quick_adds",
+        "keep_logging",
+    ):
         if field in data:
             setattr(habit, field, data[field].strip() if field == "title" else data[field])
     if "link_type" in data or "calendar_series" in data:
@@ -134,6 +147,9 @@ def update_habit(habit: Habit, data: dict[str, Any]) -> Habit:
         if changed_series or link_type == LinkType.FREE:
             habit.calendar_link_broken = False
     habit.save()
+    if "keep_logging" in data:
+        # R8: turning logging back on resumes the evaluation from today.
+        sync_pause(habit, today)
 
     if rule_changes and habit.start_date == today:
         # Same day as creation: the habit is still being set up, so the change
@@ -186,17 +202,21 @@ def apply_due_configs(user: Any, today: date | None = None) -> int:
     return len(latest)
 
 
+@transaction.atomic
 def archive_habit(habit: Habit, reason: str = ArchivedReason.MANUAL) -> Habit:
+    """R8: the habit leaves Today; `keep_logging` decides whether it is still evaluated."""
     if habit.status != HabitStatus.ARCHIVED:
         habit.status = HabitStatus.ARCHIVED
         habit.archived_at = timezone.now()
         habit.archived_reason = reason
         habit.save(update_fields=["status", "archived_at", "archived_reason", "updated_at"])
+        sync_pause(habit)
     return habit
 
 
+@transaction.atomic
 def unarchive_habit(habit: Habit) -> Habit:
-    """R8: the 30 periods are counted again from today."""
+    """R8: the 30 periods are counted again from today; a paused habit resumes today."""
     if habit.status == HabitStatus.ARCHIVED:
         habit.status = HabitStatus.ACTIVE
         habit.archived_at = None
@@ -213,6 +233,7 @@ def unarchive_habit(habit: Habit) -> Habit:
                 "updated_at",
             ]
         )
+        sync_pause(habit)
     return habit
 
 

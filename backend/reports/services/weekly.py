@@ -6,7 +6,7 @@ from functools import partial
 from typing import Any
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Max, Sum
 from django.utils import timezone
 
 from core.periods import week_number, week_start
@@ -41,7 +41,26 @@ def planned_minutes(
     return out
 
 
-def _habit_line(habit: Habit, results: list[PeriodResult], focus: dict | None) -> dict[str, Any]:
+def best_streaks(habit_ids: list[Any], week_end: date) -> dict[Any, int]:
+    """R11: the longest streak each habit reached up to the end of the week."""
+    rows = (
+        PeriodResult.objects.filter(habit_id__in=habit_ids, period_start__lte=week_end)
+        .values("habit_id")
+        .annotate(best=Max("streak_after"))
+    )
+    return {row["habit_id"]: int(row["best"] or 0) for row in rows}
+
+
+def daily_days(results: list[PeriodResult]) -> tuple[int, int]:
+    """R11 `days_due` and `days_met` of one habit: its closed daily periods of the
+    week and those met; a period protected by a freeze is due, not met."""
+    daily = [r for r in results if r.config_version.frequency == "daily"]
+    return len(daily), sum(1 for r in daily if r.met_minimum)
+
+
+def _habit_line(
+    habit: Habit, results: list[PeriodResult], focus: dict | None, best_streak: int = 0
+) -> dict[str, Any]:
     config = results[-1].config_version
     protected = any(r.protected_by_freeze for r in results)
     line: dict[str, Any] = {
@@ -59,6 +78,7 @@ def _habit_line(habit: Habit, results: list[PeriodResult], focus: dict | None) -
         "clean_days": None,
         "due_days": None,
         "protected_by_freeze": protected,
+        "best_streak": best_streak,
         "focus": focus,
     }
     if habit.kind == "negative":
@@ -107,11 +127,16 @@ def build_payload(user: Any, start: date) -> dict[str, Any]:
         range_start,
         range_end,
     )
+    best = best_streaks(list(results_by_habit), end)
     lines = []
+    days_due = days_met = 0
     for habit in habits:
         results = results_by_habit.get(habit.id)
         if not results:
             continue
+        due, met = daily_days(results)
+        days_due += due
+        days_met += met
         focus = None
         if habit.is_session_tracked:
             spent = minutes.get(habit.id, {})
@@ -120,7 +145,7 @@ def build_payload(user: Any, start: date) -> dict[str, Any]:
                 "timer_minutes": spent.get("timer", 0),
                 "manual_minutes": spent.get("manual", 0),
             }
-        lines.append(_habit_line(habit, results, focus))
+        lines.append(_habit_line(habit, results, focus, best.get(habit.id, 0)))
     net = (
         CoinTransaction.objects.filter(user=user, period_start__range=(start, end))
         .exclude(reason="streak_freeze_purchase")
@@ -140,6 +165,9 @@ def build_payload(user: Any, start: date) -> dict[str, Any]:
             "freezes_used": StreakFreeze.objects.filter(
                 user=user, used_for_period_start__range=(start, end)
             ).count(),
+            "best_streak": max((line["best_streak"] for line in lines), default=0),
+            "days_due": days_due,
+            "days_met": days_met,
         },
         "habits": lines,
     }

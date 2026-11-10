@@ -17,6 +17,8 @@ class LimitsSerializer(serializers.Serializer):
     import_max_bytes = serializers.IntegerField()
     import_max_rows = serializers.IntegerField()
     sync_max_operations = serializers.IntegerField()
+    checkin_label_max = serializers.IntegerField()
+    quick_adds_max = serializers.IntegerField()
 
 
 class GamificationSettingsSerializer(serializers.Serializer):
@@ -24,6 +26,7 @@ class GamificationSettingsSerializer(serializers.Serializer):
     coins_per_target = serializers.IntegerField()
     streak_freeze_price = serializers.IntegerField()
     streak_freeze_window_hours = serializers.IntegerField()
+    streak_freeze_max_available = serializers.IntegerField()
 
 
 class EnumsSerializer(serializers.Serializer):
@@ -56,3 +59,4 @@ class EnumsSerializer(serializers.Serializer):
     )
     limits = LimitsSerializer()
     gamification = GamificationSettingsSerializer()
+    privacy_policy_version = serializers.CharField(min_length=1)

@@ -268,3 +268,48 @@ class TestMidnight:
         evaluate_habit(habit)
         result = PeriodResult.objects.get(habit=habit, period_start=day_start.date())
         assert result.total_value == Decimal("2.17") and result.met_minimum
+
+
+def test_r8_session_on_an_archived_habit_with_logging_off_is_refused(auth_client, linked):
+    habit, _series = linked
+    Habit.objects.filter(id=habit.id).update(status="archived", keep_logging=False)
+    response = start(auth_client, habit)
+    assert response.status_code == 422 and response.json()["code"] == "habit_logging_off"
+    assert not FocusSession.objects.filter(habit=habit).exists()
+
+
+def test_r8_session_on_an_archived_habit_that_keeps_logging_is_accepted(auth_client, linked):
+    habit, _series = linked
+    Habit.objects.filter(id=habit.id).update(status="archived")
+    assert start(auth_client, habit).status_code == 201
+
+
+def test_r8_sync_push_rejects_a_new_session_with_logging_off(auth_client, linked):
+    habit, _series = linked
+    Habit.objects.filter(id=habit.id).update(status="archived", keep_logging=False)
+    started = datetime.now(UTC) - timedelta(hours=1)
+    state = {
+        "id": str(uuid.uuid4()),
+        "habit": str(habit.id),
+        "config": CONFIG,
+        "started_at": started.isoformat(),
+        "ended_at": None,
+        "focused_seconds": 0,
+        "cycles_completed": 0,
+        "status": "in_progress",
+        "source": "timer",
+        "updated_at": started.isoformat(),
+    }
+    body = auth_client.post(
+        "/api/v1/sync/push",
+        {
+            "device_id": "d-1",
+            "operations": [{"entity": "focus_session", "op": "upsert", "data": state}],
+        },
+        format="json",
+        HTTP_IDEMPOTENCY_KEY=uuid.uuid4().hex,
+    ).json()
+    assert (body["results"][0]["status"], body["results"][0]["code"]) == (
+        "rejected",
+        "habit_logging_off",
+    )
