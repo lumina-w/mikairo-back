@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 20:01+0000\n"
+"POT-Creation-Date: 2026-11-10 18:23+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -41,8 +41,8 @@ msgstr ""
 #: accounts/templates/accounts/email/account_deleted_message.txt:3
 #, python-format
 msgid ""
-"All your data will be permanently erased on %(date)s. If you did not request"
-" this, reply to this email before that date."
+"All your data will be permanently erased on %(date)s. If you did not request "
+"this, reply to this email before that date."
 msgstr ""
 "Todos tus datos se borrarán de forma definitiva el %(date)s. Si no lo "
 "solicitaste, responde a este correo antes de esa fecha."
@@ -54,11 +54,11 @@ msgstr "Tu cuenta fue eliminada"
 #: accounts/templates/accounts/email/export_ready_message.txt:1
 #, python-format
 msgid ""
-"Your %(app_name)s data export is ready. Download it from Settings in the app"
-" within %(hours)s."
+"Your %(app_name)s data export is ready. Download it from Settings in the app "
+"within %(hours)s."
 msgstr ""
-"Tu exportación de datos de %(app_name)s está lista. Descárgala desde Ajustes"
-" en la app en los próximos %(hours)s."
+"Tu exportación de datos de %(app_name)s está lista. Descárgala desde Ajustes "
+"en la app en los próximos %(hours)s."
 
 #: accounts/templates/accounts/email/export_ready_subject.txt:1
 msgid "Your data export is ready"
@@ -165,103 +165,111 @@ msgid "Not enough coins"
 msgstr "Monedas insuficientes"
 
 #: core/errors.py:60
+msgid "Streak freeze limit reached"
+msgstr "Llegaste al máximo de protectores de racha"
+
+#: core/errors.py:61
 msgid "No streak freeze available"
 msgstr "No tienes protectores de racha disponibles"
 
-#: core/errors.py:61
+#: core/errors.py:62
 msgid "The streak freeze window is closed"
 msgstr "El plazo para proteger la racha terminó"
 
-#: core/errors.py:62
+#: core/errors.py:63
 msgid "The period is not closed yet"
 msgstr "El periodo aún no ha cerrado"
 
-#: core/errors.py:63
+#: core/errors.py:64
 msgid "The period was not failed"
 msgstr "El periodo no se incumplió"
 
-#: core/errors.py:64
+#: core/errors.py:65
 msgid "The period is already protected"
 msgstr "El periodo ya está protegido"
 
-#: core/errors.py:65
+#: core/errors.py:66
+msgid "Logging is off for this archived habit"
+msgstr "El registro está apagado para este hábito archivado"
+
+#: core/errors.py:67
 msgid "Too many rows"
 msgstr "Demasiadas filas"
 
-#: core/errors.py:66
+#: core/errors.py:68
 msgid "The file is not UTF-8"
 msgstr "El archivo no está en UTF-8"
 
-#: core/errors.py:67
+#: core/errors.py:69
 msgid "Invalid header"
 msgstr "Encabezado inválido"
 
-#: core/errors.py:68
+#: core/errors.py:70
 msgid "The import has errors"
 msgstr "La importación tiene errores"
 
-#: core/errors.py:69
+#: core/errors.py:71
 msgid "Import expired"
 msgstr "Importación expirada"
 
-#: core/errors.py:70
+#: core/errors.py:72
 msgid "Import already confirmed"
 msgstr "Importación ya confirmada"
 
-#: core/errors.py:71
+#: core/errors.py:73
 msgid "Sync cursor expired"
 msgstr "Cursor de sincronización expirado"
 
-#: core/errors.py:72
+#: core/errors.py:74
 msgid "Export not ready"
 msgstr "Exportación no lista"
 
-#: core/errors.py:73
+#: core/errors.py:75
 msgid "Already logged"
 msgstr "Ya está registrado"
 
-#: core/errors.py:74
+#: core/errors.py:76
 msgid "Calendar connection required"
 msgstr "Debes conectar un calendario"
 
-#: core/errors.py:75
+#: core/errors.py:77
 msgid "Invalid calendar series"
 msgstr "Serie del calendario no válida"
 
-#: core/errors.py:76
+#: core/errors.py:78
 msgid "This habit is tracked by focus sessions"
 msgstr "Este hábito se mide con sesiones de enfoque"
 
-#: core/errors.py:77
+#: core/errors.py:79
 msgid "Export expired"
 msgstr "La exportación venció"
 
-#: core/errors.py:78
+#: core/errors.py:80
 msgid "Payload too large"
 msgstr "El contenido es demasiado grande"
 
-#: core/errors.py:79
+#: core/errors.py:81
 msgid "Unsupported media type"
 msgstr "Tipo de contenido no soportado"
 
-#: core/errors.py:80
+#: core/errors.py:82
 msgid "Idempotency-Key header required"
 msgstr "Falta el encabezado Idempotency-Key"
 
-#: core/errors.py:81
+#: core/errors.py:83
 msgid "Idempotency-Key reused with another request"
 msgstr "Idempotency-Key reutilizada con otra solicitud"
 
-#: core/errors.py:82
+#: core/errors.py:84
 msgid "Too many requests"
 msgstr "Demasiadas solicitudes"
 
-#: core/errors.py:83 core/views.py:76
+#: core/errors.py:85 core/views.py:78
 msgid "Server error"
 msgstr "Error del servidor"
 
-#: core/errors.py:114 core/exceptions.py:110 core/idempotency.py:56
-#: habits/services/habits.py:32 habits/services/habits.py:229
+#: core/errors.py:116 core/exceptions.py:110 core/idempotency.py:56
+#: habits/services/habits.py:33 habits/services/habits.py:250
 #: habits/services/rules.py:27 tracking/services/sync.py:153
 msgid "One or more fields are invalid."
 msgstr "Uno o más campos no son válidos."
@@ -282,196 +290,214 @@ msgstr "De 8 a 64 caracteres."
 msgid "Default presets cannot be changed."
 msgstr "Los preajustes predeterminados no se pueden cambiar."
 
-#: focus/services/sessions.py:29
+#: focus/services/sessions.py:30
 msgid "Sessions need a habit linked to the calendar."
 msgstr "Las sesiones necesitan un hábito vinculado al calendario."
 
-#: focus/services/sessions.py:33
+#: focus/services/sessions.py:34
 msgid "Sessions need a habit measured in minutes or hours."
 msgstr "Las sesiones necesitan un hábito medido en minutos u horas."
 
-#: focus/services/sessions.py:36 habits/services/rules.py:133
+#: focus/services/sessions.py:37 habits/services/rules.py:141
 #: integrations/services/links.py:22
 msgid "Connect a calendar first."
 msgstr "Primero conecta un calendario."
 
-#: focus/services/sessions.py:39
+#: focus/services/sessions.py:40
 msgid "Relink this habit to a calendar series first."
 msgstr "Primero vuelve a vincular este hábito a una serie del calendario."
 
-#: focus/services/sessions.py:47
+#: focus/services/sessions.py:49
 msgid "Must be after the start."
 msgstr "Debe ser posterior al inicio."
 
-#: focus/services/sessions.py:49
+#: focus/services/sessions.py:51
 msgid "A session lasts at most 24 hours."
 msgstr "Una sesión dura como máximo 24 horas."
 
-#: focus/services/sessions.py:54
+#: focus/services/sessions.py:56
 msgid "Focused time cannot exceed the session's duration."
 msgstr "El tiempo de foco no puede superar la duración de la sesión."
 
-#: focus/services/sessions.py:56
+#: focus/services/sessions.py:58
 msgid "Too long."
 msgstr "Demasiado largo."
 
-#: focus/services/sessions.py:68
+#: focus/services/sessions.py:70
 msgid "Not a block of this habit's series."
 msgstr "No es un bloque de la serie de este hábito."
 
-#: focus/services/sessions.py:79
+#: focus/services/sessions.py:81
 msgid "Unknown preset."
 msgstr "Preajuste desconocido."
 
-#: focus/services/sessions.py:82
+#: focus/services/sessions.py:84
 msgid "Send a preset or a configuration."
 msgstr "Envía un preajuste o una configuración."
 
-#: focus/services/sessions.py:102
+#: focus/services/sessions.py:104
 msgid "Manual sessions need an end and focused time."
 msgstr "Las sesiones manuales necesitan un fin y un tiempo de foco."
 
-#: focus/services/sessions.py:127 focus/services/sessions.py:203
+#: focus/services/sessions.py:129 focus/services/sessions.py:205
 msgid "Finish your running session first."
 msgstr "Primero termina tu sesión en curso."
 
-#: focus/services/sessions.py:142 focus/services/sessions.py:177
+#: focus/services/sessions.py:144 focus/services/sessions.py:179
 msgid "Send when the session ended."
 msgstr "Envía cuándo terminó la sesión."
 
-#: focus/services/sessions.py:149 focus/services/sessions.py:175
+#: focus/services/sessions.py:151 focus/services/sessions.py:177
 msgid "Close the session as completed or interrupted."
 msgstr "Cierra la sesión como completada o interrumpida."
 
-#: focus/services/sessions.py:181
+#: focus/services/sessions.py:183
 msgid "A session cannot move to another habit."
 msgstr "Una sesión no puede pasar a otro hábito."
 
-#: gamification/services/coins.py:103
+#: gamification/services/coins.py:115
+msgid "You already hold the maximum number of streak freezes."
+msgstr "Ya tienes el máximo de protectores de racha."
+
+#: gamification/services/coins.py:119
 msgid "You do not have enough coins."
 msgstr "No tienes suficientes monedas."
 
-#: gamification/services/coins.py:123
+#: gamification/services/coins.py:140
 msgid "That period is not closed yet."
 msgstr "Ese periodo aún no ha cerrado."
 
-#: gamification/services/coins.py:125
+#: gamification/services/coins.py:142
 msgid "That period is already protected."
 msgstr "Ese periodo ya está protegido."
 
-#: gamification/services/coins.py:127
+#: gamification/services/coins.py:144
 msgid "Only a failed period can be protected."
 msgstr "Solo se puede proteger un periodo incumplido."
 
-#: gamification/services/coins.py:131
+#: gamification/services/coins.py:148
 msgid "The time to protect that period has passed."
 msgstr "Ya pasó el plazo para proteger ese periodo."
 
-#: gamification/services/coins.py:139
+#: gamification/services/coins.py:156
 msgid "Buy a streak freeze first."
 msgstr "Primero compra un protector de racha."
 
-#: habits/services/habits.py:34
+#: habits/serializers.py:51
+msgid "Each value appears once."
+msgstr "Cada valor aparece una sola vez."
+
+#: habits/services/habits.py:35
 msgid "Unknown category."
 msgstr "Categoría desconocida."
 
-#: habits/services/habits.py:49 habits/services/habits.py:232
+#: habits/services/habits.py:51 habits/services/habits.py:253
 msgid "At most 10 reminders."
 msgstr "Máximo 10 recordatorios."
 
-#: habits/services/habits.py:119 habits/services/rules.py:127
+#: habits/services/habits.py:124 habits/services/rules.py:135
 msgid "Free habits are not linked to a calendar."
 msgstr "Los hábitos libres no se vinculan a un calendario."
 
-#: habits/services/rules.py:60
+#: habits/services/pauses.py:57
+msgid "Logging is off for this archived habit. Turn it on to log again."
+msgstr ""
+"El registro está apagado para este hábito archivado. Actívalo para volver a "
+"registrar."
+
+#: habits/services/rules.py:54
+msgid "Quick adds are for habits to build."
+msgstr "Los atajos de registro son para hábitos por construir."
+
+#: habits/services/rules.py:68
 msgid "A habit to quit uses check-ins."
 msgstr "Un hábito por dejar se registra con marcas."
 
-#: habits/services/rules.py:63 habits/services/rules.py:66
-#: tracking/services/logs.py:87 tracking/services/logs.py:90
+#: habits/services/rules.py:71 habits/services/rules.py:74
+#: tracking/services/logs.py:88 tracking/services/logs.py:91
 msgid "Not used by a habit to quit."
 msgstr "No aplica a un hábito por dejar."
 
-#: habits/services/rules.py:70 habits/services/rules.py:72
-#: tracking/services/logs.py:85 tracking/services/logs.py:103
-#: tracking/services/logs.py:117
+#: habits/services/rules.py:78 habits/services/rules.py:80
+#: tracking/services/logs.py:86 tracking/services/logs.py:104
+#: tracking/services/logs.py:118
 msgid "This field is required."
 msgstr "Este campo es obligatorio."
 
-#: habits/services/rules.py:74
+#: habits/services/rules.py:82
 msgid "Must be greater than zero."
 msgstr "Debe ser mayor que cero."
 
-#: habits/services/rules.py:77
+#: habits/services/rules.py:85
 msgid "Must be greater than or equal to the minimum."
 msgstr "Debe ser mayor o igual al mínimo."
 
-#: habits/services/rules.py:80 habits/services/rules.py:82
+#: habits/services/rules.py:88 habits/services/rules.py:90
 msgid "Check-ins are counted in whole numbers."
 msgstr "Las marcas se cuentan en números enteros."
 
-#: habits/services/rules.py:91
+#: habits/services/rules.py:99
 msgid "Cannot exceed the check-ins per day."
 msgstr "No puede superar las marcas por día."
 
-#: habits/services/rules.py:98
+#: habits/services/rules.py:106
 msgid "Only check habits have several check-ins a day."
 msgstr "Solo los hábitos de marca tienen varias marcas al día."
 
-#: habits/services/rules.py:106
+#: habits/services/rules.py:114
 msgid "Daily habits use schedule days."
 msgstr "Los hábitos diarios usan días programados."
 
-#: habits/services/rules.py:113
+#: habits/services/rules.py:121
 msgid "Use a daily habit with schedule days."
 msgstr "Usa un hábito diario con días programados."
 
-#: habits/services/rules.py:116
+#: habits/services/rules.py:124
 msgid "Out of range for this frequency."
 msgstr "Fuera de rango para esta frecuencia."
 
-#: habits/services/rules.py:118
+#: habits/services/rules.py:126
 msgid "Use ISO weekdays 1 (Monday) to 7 (Sunday)."
 msgstr "Usa días ISO del 1 (lunes) al 7 (domingo)."
 
-#: imports/services/jobs.py:49
+#: imports/services/jobs.py:50
 msgid "The file must be UTF-8."
 msgstr "El archivo debe estar en UTF-8."
 
-#: imports/services/jobs.py:60
+#: imports/services/jobs.py:61
 msgid "The header row is missing."
 msgstr "Falta la fila de encabezado."
 
-#: imports/services/jobs.py:65
+#: imports/services/jobs.py:66
 msgid "The header must be the one in the template."
 msgstr "El encabezado debe ser el de la plantilla."
 
-#: imports/services/jobs.py:74
+#: imports/services/jobs.py:75
 #, python-format
 msgid "At most %(max)s rows per file."
 msgstr "Como máximo %(max)s filas por archivo."
 
-#: imports/services/jobs.py:122
+#: imports/services/jobs.py:123
 msgid "At most 40 characters."
 msgstr "Como máximo 40 caracteres."
 
-#: imports/services/jobs.py:172 imports/services/jobs.py:178
+#: imports/services/jobs.py:173 imports/services/jobs.py:179
 msgid "The file can be at most 1 MB."
 msgstr "El archivo puede pesar como máximo 1 MB."
 
-#: imports/services/jobs.py:175 imports/services/jobs.py:180
+#: imports/services/jobs.py:176 imports/services/jobs.py:181
 msgid "Upload a CSV file."
 msgstr "Sube un archivo CSV."
 
-#: imports/services/jobs.py:227
+#: imports/services/jobs.py:229
 msgid "This import was already confirmed."
 msgstr "Esta importación ya fue confirmada."
 
-#: imports/services/jobs.py:229
+#: imports/services/jobs.py:231
 msgid "This import expired. Upload the file again."
 msgstr "Esta importación expiró. Sube el archivo de nuevo."
 
-#: imports/services/jobs.py:234
+#: imports/services/jobs.py:236
 msgid "Fix the rows with errors or import only the valid ones."
 msgstr "Corrige las filas con errores o importa solo las válidas."
 
@@ -488,31 +514,31 @@ msgstr "Ya hay un calendario conectado."
 msgid "%(days)s days in a row. Keep going!"
 msgstr "%(days)s días seguidos. ¡Sigue así!"
 
-#: tracking/services/logs.py:28
+#: tracking/services/logs.py:29
 msgid "That check-in is already logged."
 msgstr "Ese registro ya existe."
 
-#: tracking/services/logs.py:65
+#: tracking/services/logs.py:66
 msgid "Log time on this habit with a focus session."
 msgstr "Registra el tiempo de este hábito con una sesión de enfoque."
 
-#: tracking/services/logs.py:80
+#: tracking/services/logs.py:81
 msgid "Pick a day between the habit's start and tomorrow."
 msgstr "Elige un día entre el inicio del hábito y mañana."
 
-#: tracking/services/logs.py:97
+#: tracking/services/logs.py:98
 msgid "Only habits to quit log relapses."
 msgstr "Solo los hábitos por dejar registran recaídas."
 
-#: tracking/services/logs.py:106
+#: tracking/services/logs.py:107
 msgid "Out of range for the check-ins per day."
 msgstr "Fuera del rango de marcas por día."
 
-#: tracking/services/logs.py:109
+#: tracking/services/logs.py:110
 msgid "A check-in counts as 1."
 msgstr "Una marca cuenta como 1."
 
-#: tracking/services/logs.py:114
+#: tracking/services/logs.py:115
 msgid "Only check habits use check-in slots."
 msgstr "Solo los hábitos de marca usan turnos de marca."
 

@@ -21,6 +21,9 @@ class UserSerializer(serializers.ModelSerializer):
             "email_verified",
             "has_password",
             "sensitive_data_consent",
+            "onboarding_completed_at",
+            "notify_focus_phase_end",
+            "notify_weekly_report",
             "created_at",
             "updated_at",
         ]
@@ -40,6 +43,9 @@ class UserUpdateSerializer(serializers.Serializer):
     week_start_day = serializers.IntegerField(min_value=0, max_value=6, required=False)
     theme = serializers.ChoiceField(choices=Theme.choices, required=False)
     sensitive_data_consent = serializers.BooleanField(required=False)
+    onboarding_completed = serializers.BooleanField(required=False)
+    notify_focus_phase_end = serializers.BooleanField(required=False)
+    notify_weekly_report = serializers.BooleanField(required=False)
     updated_at = serializers.DateTimeField(required=False, write_only=True)
 
 

@@ -2,6 +2,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Any
 
+from django.utils.translation import gettext_lazy as _
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -18,6 +19,37 @@ def decimal_field(**kwargs: Any) -> serializers.DecimalField:
 
 
 TIME_PATTERN = r"^([01][0-9]|2[0-3]):[0-5][0-9]$"
+
+
+class CheckinLabelsField(serializers.ListField):
+    """Names of the check-in slots: label `i` names `checkin_index = i + 1`."""
+
+    child = serializers.CharField(min_length=1, max_length=24)
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("max_length", 10)
+        kwargs.setdefault("allow_null", True)
+        super().__init__(**kwargs)
+
+
+class QuickAddsField(serializers.ListField):
+    """One-tap values of Today, in the habit unit: 1 to 4 unique values > 0."""
+
+    child = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.01"), coerce_to_string=False
+    )
+
+    def __init__(self, **kwargs: Any) -> None:
+        kwargs.setdefault("min_length", 1)
+        kwargs.setdefault("max_length", 4)
+        kwargs.setdefault("allow_null", True)
+        super().__init__(**kwargs)
+
+    def to_internal_value(self, data: Any) -> Any:
+        values = super().to_internal_value(data)
+        if len(set(values)) != len(values):
+            raise serializers.ValidationError(_("Each value appears once."), code="not_unique")
+        return values
 
 
 class IsoWeekdaysField(serializers.ListField):
@@ -67,6 +99,8 @@ class HabitSerializer(serializers.ModelSerializer):
     checkins_per_day = serializers.IntegerField(min_value=1, max_value=10)
     scheduled_config = serializers.SerializerMethodField()
     reminders_count = serializers.SerializerMethodField()
+    checkin_labels = CheckinLabelsField()
+    quick_adds = QuickAddsField()
 
     class Meta:
         model = Habit
@@ -87,10 +121,13 @@ class HabitSerializer(serializers.ModelSerializer):
             "schedule_days",
             "times_per_period",
             "checkins_per_day",
+            "checkin_labels",
+            "quick_adds",
             "scheduled_config",
             "status",
             "archived_at",
             "archived_reason",
+            "keep_logging",
             "current_streak",
             "best_streak",
             "sort_order",
@@ -173,6 +210,9 @@ class HabitCreateSerializer(_RuleFields):
     link_type = serializers.ChoiceField(choices=LinkType.choices)
     calendar_series = serializers.UUIDField(allow_null=True, required=False)
     sort_order = serializers.IntegerField(required=False)
+    checkin_labels = CheckinLabelsField(required=False)
+    quick_adds = QuickAddsField(required=False)
+    keep_logging = serializers.BooleanField(required=False, default=True)
     reminders = ReminderInputSerializer(many=True, required=False, max_length=10)  # type: ignore[call-arg]
 
 
@@ -185,6 +225,9 @@ class HabitUpdateSerializer(_RuleFields):
     link_type = serializers.ChoiceField(choices=LinkType.choices, required=False)
     calendar_series = serializers.UUIDField(allow_null=True, required=False)
     sort_order = serializers.IntegerField(required=False)
+    checkin_labels = CheckinLabelsField(required=False)
+    quick_adds = QuickAddsField(required=False)
+    keep_logging = serializers.BooleanField(required=False)
     updated_at = serializers.DateTimeField(required=False, write_only=True)
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:

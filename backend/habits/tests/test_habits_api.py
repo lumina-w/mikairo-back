@@ -39,6 +39,9 @@ HABIT_FIELDS = {
     "schedule_days",
     "times_per_period",
     "checkins_per_day",
+    "checkin_labels",
+    "quick_adds",
+    "keep_logging",
     "scheduled_config",
     "status",
     "archived_at",
@@ -304,3 +307,95 @@ class TestReminders:
             == 404
         )
         assert auth_client.delete(f"/api/v1/reminders/{reminder.id}").status_code == 404
+
+
+class TestPresentationFields:
+    def test_labels_and_quick_adds_are_stored_and_served(self, auth_client):
+        response = create(
+            auth_client, checkin_labels=["  Morning ", "Night"], quick_adds=[0.25, 0.5]
+        )
+        body = response.json()
+        assert response.status_code == 201
+        assert body["checkin_labels"] == ["Morning", "Night"]
+        assert body["quick_adds"] == [0.25, 0.5]
+        assert body["keep_logging"] is True
+
+    def test_defaults_are_null_and_keep_logging_true(self, auth_client):
+        body = create(auth_client).json()
+        assert (body["checkin_labels"], body["quick_adds"], body["keep_logging"]) == (
+            None,
+            None,
+            True,
+        )
+
+    @pytest.mark.parametrize(
+        "field,value",
+        [
+            ("checkin_labels", ["x" * 25]),
+            ("checkin_labels", ["   "]),
+            ("checkin_labels", ["a"] * 11),
+            ("quick_adds", []),
+            ("quick_adds", [1, 2, 3, 4, 5]),
+            ("quick_adds", [0]),
+            ("quick_adds", [-1]),
+            ("quick_adds", [0.001]),
+            ("quick_adds", [100000000]),
+            ("quick_adds", [1, 1]),
+        ],
+    )
+    def test_invalid_values_answer_field_errors(self, auth_client, field, value):
+        response = auth_client.post(URL, {**WATER, field: value}, format="json")
+        assert response.status_code == 400
+        assert any(key.split(".")[0] == field for key in response.json()["errors"])
+
+    def test_a_label_count_different_from_checkins_is_accepted(self, auth_client):
+        response = create(
+            auth_client,
+            unit="check",
+            minimum=2,
+            target=3,
+            checkins_per_day=3,
+            checkin_labels=["One"],
+        )
+        assert response.status_code == 201
+
+    def test_quick_adds_are_refused_on_negative_habits(self, auth_client):
+        response = auth_client.post(URL, {**NEGATIVE, "quick_adds": [1]}, format="json")
+        assert response.status_code == 400
+        assert response.json()["errors"]["quick_adds"][0]["code"] == "not_allowed_for_negative"
+        habit = auth_client.post(URL, NEGATIVE, format="json").json()
+        patched = auth_client.patch(f"{URL}/{habit['id']}", {"quick_adds": [1]}, format="json")
+        assert patched.status_code == 400 and "quick_adds" in patched.json()["errors"]
+        cleared = auth_client.patch(f"{URL}/{habit['id']}", {"quick_adds": None}, format="json")
+        assert cleared.status_code == 200
+
+    def test_update_applies_at_once_without_a_new_version(self, auth_client, user):
+        habit = create(auth_client).json()
+        Habit.objects.filter(id=habit["id"]).update(
+            start_date=local_today(user) - timedelta(days=3)
+        )
+        response = auth_client.patch(
+            f"{URL}/{habit['id']}",
+            {"checkin_labels": ["A"], "quick_adds": [1.5], "keep_logging": False},
+            format="json",
+        )
+        body = response.json()
+        assert (body["checkin_labels"], body["quick_adds"], body["keep_logging"]) == (
+            ["A"],
+            [1.5],
+            False,
+        )
+        assert body["scheduled_config"] is None
+        assert HabitConfigVersion.objects.filter(habit_id=habit["id"]).count() == 1
+
+    def test_pull_and_export_carry_the_fields(self, auth_client, user):
+        from habits.services.export import export_habits
+
+        create(auth_client, checkin_labels=["A", "B"], quick_adds=[0.25, 0.5])
+        changes = auth_client.get("/api/v1/sync/pull").json()["changes"]
+        row = next(c["data"] for c in changes if c["entity"] == "habit")
+        assert row["checkin_labels"] == ["A", "B"] and row["quick_adds"] == [0.25, 0.5]
+        exported = export_habits(user)[0]
+        assert exported["checkin_labels"] == "A;B"
+        assert exported["quick_adds"] == "0.25;0.50"
+        assert exported["keep_logging"] is True

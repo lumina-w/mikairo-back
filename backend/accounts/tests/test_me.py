@@ -25,6 +25,9 @@ USER_FIELDS = {
     "email_verified",
     "has_password",
     "sensitive_data_consent",
+    "onboarding_completed_at",
+    "notify_focus_phase_end",
+    "notify_weekly_report",
     "created_at",
     "updated_at",
 }
@@ -192,3 +195,64 @@ class TestDeleteMe:
         assert not User.objects.filter(id=user.id).exists()
         audit = AuditLog.objects.filter(action=AuditAction.ACCOUNT_DELETE).get()
         assert audit.user_id is None and audit.user_ref
+
+
+class TestOnboardingAndAlerts:
+    def test_new_accounts_start_without_onboarding_and_with_alerts_on(self, auth_client):
+        body = auth_client.get("/api/v1/me").json()
+        assert body["onboarding_completed_at"] is None
+        assert body["notify_focus_phase_end"] is True and body["notify_weekly_report"] is True
+
+    def test_onboarding_completed_is_idempotent_and_can_be_cleared(self, auth_client, user):
+        first = auth_client.patch("/api/v1/me", {"onboarding_completed": True}, format="json")
+        stamp = first.json()["onboarding_completed_at"]
+        assert first.status_code == 200 and stamp is not None
+        again = auth_client.patch("/api/v1/me", {"onboarding_completed": True}, format="json")
+        assert again.json()["onboarding_completed_at"] == stamp
+        cleared = auth_client.patch("/api/v1/me", {"onboarding_completed": False}, format="json")
+        assert cleared.json()["onboarding_completed_at"] is None
+        user.refresh_from_db()
+        assert user.onboarding_completed_at is None
+
+    def test_onboarding_completed_at_is_read_only(self, auth_client, user):
+        auth_client.patch(
+            "/api/v1/me", {"onboarding_completed_at": "2020-01-01T00:00:00Z"}, format="json"
+        )
+        user.refresh_from_db()
+        assert user.onboarding_completed_at is None
+
+    def test_alert_preferences_are_stored(self, auth_client, user):
+        response = auth_client.patch(
+            "/api/v1/me",
+            {"notify_focus_phase_end": False, "notify_weekly_report": False},
+            format="json",
+        )
+        body = response.json()
+        assert (body["notify_focus_phase_end"], body["notify_weekly_report"]) == (False, False)
+        user.refresh_from_db()
+        assert not user.notify_focus_phase_end and not user.notify_weekly_report
+
+    def test_invalid_preference_answers_a_field_error(self, auth_client):
+        response = auth_client.patch("/api/v1/me", {"notify_weekly_report": "maybe"}, format="json")
+        assert response.status_code == 400
+        assert "notify_weekly_report" in response.json()["errors"]
+
+    def test_migration_marks_existing_accounts_as_onboarded(self, user):
+        import importlib
+
+        from django.apps import apps
+
+        module = importlib.import_module(
+            "accounts.migrations.0002_add_onboarding_and_alert_preferences"
+        )
+        module.mark_existing_users_onboarded(apps, None)
+        user.refresh_from_db()
+        assert user.onboarding_completed_at == user.created_at
+
+    def test_export_profile_carries_the_new_fields(self, user):
+        from accounts.services.export import export_profile
+
+        row = export_profile(user)[0]
+        assert {"onboarding_completed_at", "notify_focus_phase_end", "notify_weekly_report"} <= set(
+            row
+        )

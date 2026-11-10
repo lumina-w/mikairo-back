@@ -9,6 +9,7 @@ class WalletSerializer(serializers.Serializer):
     balance = serializers.IntegerField(min_value=0)
     available_freezes = serializers.IntegerField(min_value=0)
     streak_freeze_price = serializers.IntegerField()
+    streak_freeze_max_available = serializers.IntegerField()
     coins_per_minimum = serializers.IntegerField()
     coins_per_target = serializers.IntegerField()
 

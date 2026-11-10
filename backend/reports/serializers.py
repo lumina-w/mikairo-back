@@ -32,6 +32,7 @@ class WeeklyReportHabitSerializer(serializers.Serializer):
     clean_days = serializers.IntegerField(allow_null=True, min_value=0)
     due_days = serializers.IntegerField(allow_null=True, min_value=0)
     protected_by_freeze = serializers.BooleanField()
+    best_streak = serializers.IntegerField(min_value=0)
     focus = FocusMinutesSerializer(allow_null=True)
 
 
@@ -44,6 +45,9 @@ class WeeklyReportSummarySerializer(serializers.Serializer):
     planned_minutes = serializers.IntegerField(min_value=0)
     coins_earned = serializers.IntegerField(min_value=0)
     freezes_used = serializers.IntegerField(min_value=0)
+    best_streak = serializers.IntegerField(min_value=0)
+    days_due = serializers.IntegerField(min_value=0)
+    days_met = serializers.IntegerField(min_value=0)
 
 
 class WeeklyReportPayloadSerializer(serializers.Serializer):

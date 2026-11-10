@@ -124,18 +124,18 @@ paths:
                 - free
                 - calendar
                 category_colors:
-                - slate
-                - red
+                - blue
+                - indigo
+                - violet
+                - fuchsia
+                - rose
                 - orange
                 - amber
-                - yellow
                 - lime
                 - green
                 - teal
                 - cyan
-                - blue
-                - violet
-                - pink
+                - slate
                 milestone_thresholds:
                 - 7
                 - 14
@@ -162,6 +162,8 @@ paths:
                   category_name_max: 40
                   note_max: 280
                   checkins_per_day_max: 10
+                  checkin_label_max: 24
+                  quick_adds_max: 4
                   reminders_per_habit_max: 10
                   import_max_bytes: 1048576
                   import_max_rows: 500
@@ -171,6 +173,8 @@ paths:
                   coins_per_target: 5
                   streak_freeze_price: 100
                   streak_freeze_window_hours: 48
+                  streak_freeze_max_available: 3
+                privacy_policy_version: '1'
         '429':
           $ref: '#/components/responses/TooManyRequests'
       x-throttle-scope: anon
@@ -577,6 +581,9 @@ paths:
                 email_verified: true
                 has_password: true
                 sensitive_data_consent: true
+                onboarding_completed_at: '2026-11-01T12:05:00Z'
+                notify_focus_phase_end: true
+                notify_weekly_report: true
                 created_at: '2026-11-01T12:00:00Z'
                 updated_at: '2026-11-09T14:30:00Z'
         '401':
@@ -590,7 +597,7 @@ paths:
       operationId: updateMe
       summary: Update profile and preferences
       description: |-
-        Changing `timezone` or `week_start_day` applies from the current day and week (R1, R12).
+        Changing `timezone` or `week_start_day` applies from the current day and week (R1, R12). `onboarding_completed: true` sets `onboarding_completed_at` to the server time when it is null and keeps the first value otherwise (idempotent); `false` clears it. `notify_focus_phase_end` and `notify_weekly_report` are synced preferences of the alerts the PWA fires locally on the device.
 
         **Permission:** Authenticated user.
 
@@ -627,6 +634,9 @@ paths:
                 email_verified: true
                 has_password: true
                 sensitive_data_consent: true
+                onboarding_completed_at: '2026-11-01T12:05:00Z'
+                notify_focus_phase_end: true
+                notify_weekly_report: true
                 created_at: '2026-11-01T12:00:00Z'
                 updated_at: '2026-11-09T14:30:00Z'
         '400':
@@ -1079,10 +1089,15 @@ paths:
                   schedule_days: null
                   times_per_period: null
                   checkins_per_day: 1
+                  checkin_labels: null
+                  quick_adds:
+                  - 0.25
+                  - 0.5
                   scheduled_config: null
                   status: active
                   archived_at: null
                   archived_reason: null
+                  keep_logging: true
                   current_streak: 6
                   best_streak: 12
                   sort_order: 0
@@ -1109,10 +1124,13 @@ paths:
                   schedule_days: null
                   times_per_period: null
                   checkins_per_day: 1
+                  checkin_labels: null
+                  quick_adds: null
                   scheduled_config: null
                   status: active
                   archived_at: null
                   archived_reason: null
+                  keep_logging: true
                   current_streak: 3
                   best_streak: 3
                   sort_order: 0
@@ -1151,6 +1169,9 @@ paths:
               target: 2.0
               frequency: daily
               checkins_per_day: 1
+              quick_adds:
+              - 0.25
+              - 0.5
               reminders:
               - local_time: 09:00
                 days: null
@@ -1179,10 +1200,15 @@ paths:
                 schedule_days: null
                 times_per_period: null
                 checkins_per_day: 1
+                checkin_labels: null
+                quick_adds:
+                - 0.25
+                - 0.5
                 scheduled_config: null
                 status: active
                 archived_at: null
                 archived_reason: null
+                keep_logging: true
                 current_streak: 6
                 best_streak: 12
                 sort_order: 0
@@ -1238,10 +1264,15 @@ paths:
                 schedule_days: null
                 times_per_period: null
                 checkins_per_day: 1
+                checkin_labels: null
+                quick_adds:
+                - 0.25
+                - 0.5
                 scheduled_config: null
                 status: active
                 archived_at: null
                 archived_reason: null
+                keep_logging: true
                 current_streak: 6
                 best_streak: 12
                 sort_order: 0
@@ -1306,6 +1337,10 @@ paths:
                 schedule_days: null
                 times_per_period: null
                 checkins_per_day: 1
+                checkin_labels: null
+                quick_adds:
+                - 0.25
+                - 0.5
                 scheduled_config:
                   unit: liters
                   minimum: 2.0
@@ -1318,6 +1353,7 @@ paths:
                 status: active
                 archived_at: null
                 archived_reason: null
+                keep_logging: true
                 current_streak: 6
                 best_streak: 12
                 sort_order: 0
@@ -1373,7 +1409,7 @@ paths:
       operationId: archiveHabit
       summary: Archive manually
       description: |-
-        Sets `archived_reason = manual`.
+        Sets `archived_reason = manual`. The habit leaves the Today view; its `keep_logging` value (unchanged here, default `true`, set with `PATCH /habits/{id}`) decides whether it keeps accepting logs and being evaluated (R8).
 
         **Permission:** Authenticated user; the resource must belong to them.
 
@@ -1406,10 +1442,15 @@ paths:
                 schedule_days: null
                 times_per_period: null
                 checkins_per_day: 1
+                checkin_labels: null
+                quick_adds:
+                - 0.25
+                - 0.5
                 scheduled_config: null
                 status: archived
                 archived_at: '2026-11-09T14:30:00Z'
                 archived_reason: manual
+                keep_logging: true
                 current_streak: 6
                 best_streak: 12
                 sort_order: 0
@@ -1434,7 +1475,7 @@ paths:
       operationId: unarchiveHabit
       summary: Unarchive
       description: |-
-        Resets the consecutive count of R8.
+        Resets the consecutive count of R8. A habit archived with `keep_logging = false` resumes its evaluation from the local day of this call; the days it was paused are never evaluated (R8).
 
         **Permission:** Authenticated user; the resource must belong to them.
 
@@ -1467,10 +1508,15 @@ paths:
                 schedule_days: null
                 times_per_period: null
                 checkins_per_day: 1
+                checkin_labels: null
+                quick_adds:
+                - 0.25
+                - 0.5
                 scheduled_config: null
                 status: active
                 archived_at: null
                 archived_reason: null
+                keep_logging: true
                 current_streak: 6
                 best_streak: 12
                 sort_order: 0
@@ -1915,11 +1961,11 @@ paths:
       operationId: createLog
       summary: Create a log (check-in)
       description: |-
-        Idempotent by the client `id`: a replay with the same id answers `200` with the stored row (R13).
+        Idempotent by the client `id`: a replay with the same id answers `200` with the stored row (R13). A new log for an archived habit with `keep_logging = false` answers `422 habit_logging_off` (R8).
 
         **Permission:** Authenticated user; the resource must belong to them.
 
-        **Rules:** R1, R3, R4, R13, R16.
+        **Rules:** R1, R3, R4, R8, R13, R16.
 
         **Rate limit scope:** `user`.
       requestBody:
@@ -1996,6 +2042,7 @@ paths:
       - not_found
       - checkin_already_logged
       - habit_tracked_by_sessions
+      - habit_logging_off
   /logs/{id}:
     parameters:
     - $ref: '#/components/parameters/Id'
@@ -2092,7 +2139,7 @@ paths:
       operationId: getToday
       summary: Today screen in one call
       description: |-
-        Habits due or loggable today with their period progress, today's linked calendar blocks, the week header, a summary and the wallet. `date` defaults to the user's local today and accepts at most 1 day ahead.
+        Active habits due or loggable today with their period progress (archived habits never appear, R8), today's linked calendar blocks, the week header, the seven days of the current week (`week_days`, same counts as `GET /calendar/month` for those dates), a summary and the wallet. `date` defaults to the user's local today and accepts at most 1 day ahead.
 
         **Permission:** Authenticated user; the resource must belong to them.
 
@@ -2118,6 +2165,35 @@ paths:
                   number: 46
                   start: '2026-11-09'
                   end: '2026-11-15'
+                week_days:
+                - date: '2026-11-09'
+                  due: 3
+                  met: 1
+                  completion_rate: 0.33
+                - date: '2026-11-10'
+                  due: 3
+                  met: 0
+                  completion_rate: 0.0
+                - date: '2026-11-11'
+                  due: 2
+                  met: 0
+                  completion_rate: 0.0
+                - date: '2026-11-12'
+                  due: 3
+                  met: 0
+                  completion_rate: 0.0
+                - date: '2026-11-13'
+                  due: 2
+                  met: 0
+                  completion_rate: 0.0
+                - date: '2026-11-14'
+                  due: 1
+                  met: 0
+                  completion_rate: 0.0
+                - date: '2026-11-15'
+                  due: 1
+                  met: 0
+                  completion_rate: 0.0
                 summary:
                   due: 3
                   met: 1
@@ -2409,11 +2485,11 @@ paths:
       operationId: pushSync
       summary: Push a batch of offline operations
       description: |-
-        Logs and focus sessions only (other entities are edited online). Each item answers `applied`, `duplicate`, `conflict` or `rejected` (R13); the batch never fails as a whole for item errors. Max 500 operations.
+        Logs and focus sessions only (other entities are edited online). Each item answers `applied`, `duplicate`, `conflict` or `rejected` (R13); the batch never fails as a whole for item errors. Max 500 operations. A new log or session for an archived habit with `keep_logging = false` is `rejected` with `habit_logging_off` (R8).
 
         **Permission:** Authenticated user; every item must belong to them (others answer `rejected` `not_found`).
 
-        **Rules:** R13.
+        **Rules:** R8, R13.
 
         **Rate limit scope:** `sync`.
       parameters:
@@ -2499,6 +2575,7 @@ paths:
       - payload_too_large
       - idempotency_key_required
       - idempotency_key_reused
+      - habit_logging_off
   /sync/pull:
     get:
       tags:
@@ -3089,6 +3166,7 @@ paths:
                   is_primary: false
                   included: true
                   linked_habits: 1
+                  events_this_week: 5
                   updated_at: '2026-11-09T14:30:00Z'
         '401':
           $ref: '#/components/responses/Unauthorized'
@@ -3135,6 +3213,7 @@ paths:
                 is_primary: false
                 included: false
                 linked_habits: 1
+                events_this_week: 0
                 updated_at: '2026-11-09T14:30:00Z'
         '400':
           $ref: '#/components/responses/BadRequest'
@@ -3593,11 +3672,11 @@ paths:
       operationId: createFocusSession
       summary: Start a session or record a manual one
       description: |-
-        Idempotent by the client `id` (replay answers `200`). The response suggests the calendar instance of the habit's series in progress at `started_at` (R16).
+        Idempotent by the client `id` (replay answers `200`). The response suggests the calendar instance of the habit's series in progress at `started_at` (R16). A new session for an archived habit with `keep_logging = false` answers `422 habit_logging_off` (R8).
 
         **Permission:** Authenticated user; the resource must belong to them.
 
-        **Rules:** R15, R16.
+        **Rules:** R8, R15, R16.
 
         **Rate limit scope:** `user`.
       requestBody:
@@ -3706,6 +3785,7 @@ paths:
       - focus_unit_not_time
       - focus_seconds_exceed_duration
       - focus_session_running
+      - habit_logging_off
   /focus/sessions/{id}:
     parameters:
     - $ref: '#/components/parameters/Id'
@@ -3877,6 +3957,7 @@ paths:
                 balance: 145
                 available_freezes: 1
                 streak_freeze_price: 100
+                streak_freeze_max_available: 3
                 coins_per_minimum: 5
                 coins_per_target: 5
         '401':
@@ -3957,6 +4038,8 @@ paths:
       operationId: purchaseStreakFreeze
       summary: Buy a streak freeze
       description: |-
+        Charges `STREAK_FREEZE_PRICE` coins for one `available` freeze. A user holds at most `STREAK_FREEZE_MAX_AVAILABLE` (3) available freezes: a purchase at the limit answers `422 freeze_limit_reached` and charges nothing (no transaction, no freeze). A replay of an earlier successful purchase with the same `Idempotency-Key` returns the original response.
+
         **Permission:** Authenticated user.
 
         **Rules:** R19.
@@ -3983,6 +4066,7 @@ paths:
                   balance: 45
                   available_freezes: 2
                   streak_freeze_price: 100
+                  streak_freeze_max_available: 3
                   coins_per_minimum: 5
                   coins_per_target: 5
         '401':
@@ -3994,6 +4078,7 @@ paths:
       x-throttle-scope: purchase
       x-error-codes:
       - insufficient_coins
+      - freeze_limit_reached
       - idempotency_key_required
       - idempotency_key_reused
   /habits/{id}/streak-freeze:
@@ -4426,6 +4511,9 @@ paths:
                     planned_minutes: 240
                     coins_earned: 40
                     freezes_used: 0
+                    best_streak: 12
+                    days_due: 14
+                    days_met: 12
                   habits:
                   - habit: 3f2e1d0c-9b8a-4765-8432-10fedcba9876
                     title: Drink water
@@ -4441,6 +4529,7 @@ paths:
                     clean_days: null
                     due_days: 7
                     protected_by_freeze: false
+                    best_streak: 12
                     focus: null
                   - habit: 4a3b2c1d-0e9f-4876-9543-21edcba98765
                     title: Quit smoking
@@ -4456,6 +4545,7 @@ paths:
                     clean_days: 5
                     due_days: 7
                     protected_by_freeze: false
+                    best_streak: 5
                     focus: null
                 generated_at: '2026-11-09T05:15:00Z'
                 read_at: null
@@ -4507,6 +4597,9 @@ paths:
                     planned_minutes: 240
                     coins_earned: 40
                     freezes_used: 0
+                    best_streak: 12
+                    days_due: 14
+                    days_met: 12
                   habits:
                   - habit: 3f2e1d0c-9b8a-4765-8432-10fedcba9876
                     title: Drink water
@@ -4522,6 +4615,7 @@ paths:
                     clean_days: null
                     due_days: 7
                     protected_by_freeze: false
+                    best_streak: 12
                     focus: null
                   - habit: 4a3b2c1d-0e9f-4876-9543-21edcba98765
                     title: Quit smoking
@@ -4537,6 +4631,7 @@ paths:
                     clean_days: 5
                     due_days: 7
                     protected_by_freeze: false
+                    best_streak: 5
                     focus: null
                 generated_at: '2026-11-09T05:15:00Z'
                 read_at: '2026-11-09T14:30:00Z'
@@ -5040,8 +5135,9 @@ components:
       description: 'Valid input that breaks a business rule. Codes: `idempotency_key_required`, `idempotency_key_reused`,
         `calendar_connection_required`, `calendar_series_invalid`, `habit_tracked_by_sessions`, `focus_calendar_not_connected`,
         `focus_habit_not_linked`, `focus_calendar_link_broken`, `focus_unit_not_time`, `focus_seconds_exceed_duration`,
-        `insufficient_coins`, `freeze_not_available`, `period_not_closed`, `period_not_failed`, `freeze_window_closed`,
-        `import_too_many_rows`, `import_invalid_encoding`, `import_invalid_header`, `import_has_errors`, `export_not_ready`.'
+        `insufficient_coins`, `freeze_limit_reached`, `freeze_not_available`, `period_not_closed`, `period_not_failed`,
+        `freeze_window_closed`, `habit_logging_off`, `import_too_many_rows`, `import_invalid_encoding`,
+        `import_invalid_header`, `import_has_errors`, `export_not_ready`.'
       content:
         application/problem+json:
           schema:
@@ -5140,20 +5236,20 @@ components:
     CategoryColor:
       type: string
       enum:
-      - slate
-      - red
+      - blue
+      - indigo
+      - violet
+      - fuchsia
+      - rose
       - orange
       - amber
-      - yellow
       - lime
       - green
       - teal
       - cyan
-      - blue
-      - violet
-      - pink
-      description: Palette codes. The frontend maps each code to a design token; the list is provisional until the
-        visual design is delivered.
+      - slate
+      description: Palette codes, the 12 category swatches of the visual design in its order. The frontend maps each
+        code to the design token of the same name.
     CoinReason:
       type: string
       enum:
@@ -5287,8 +5383,10 @@ components:
       - focus_seconds_exceed_duration
       - focus_session_running
       - focus_unit_not_time
+      - freeze_limit_reached
       - freeze_not_available
       - freeze_window_closed
+      - habit_logging_off
       - habit_tracked_by_sessions
       - idempotency_key_required
       - idempotency_key_reused
@@ -5385,6 +5483,7 @@ components:
       - notification_types
       - limits
       - gamification
+      - privacy_policy_version
       properties:
         units:
           type: array
@@ -5430,6 +5529,8 @@ components:
           - category_name_max
           - note_max
           - checkins_per_day_max
+          - checkin_label_max
+          - quick_adds_max
           - reminders_per_habit_max
           - import_max_bytes
           - import_max_rows
@@ -5445,6 +5546,12 @@ components:
               type: integer
             checkins_per_day_max:
               type: integer
+            checkin_label_max:
+              type: integer
+              description: Maximum length of one `Habit.checkin_labels` item, after trimming.
+            quick_adds_max:
+              type: integer
+              description: Maximum number of `Habit.quick_adds` values.
             reminders_per_habit_max:
               type: integer
             import_max_bytes:
@@ -5461,6 +5568,7 @@ components:
           - coins_per_target
           - streak_freeze_price
           - streak_freeze_window_hours
+          - streak_freeze_max_available
           properties:
             coins_per_minimum:
               type: integer
@@ -5470,7 +5578,15 @@ components:
               type: integer
             streak_freeze_window_hours:
               type: integer
+            streak_freeze_max_available:
+              type: integer
+              description: Maximum number of `available` freezes a user can hold (`STREAK_FREEZE_MAX_AVAILABLE`, R19).
           additionalProperties: false
+        privacy_policy_version:
+          type: string
+          minLength: 1
+          description: Privacy policy version the signup and the provider signup must send as `privacy_policy_version`
+            (`PRIVACY_POLICY_VERSION` setting of the backend).
       additionalProperties: false
     CsrfToken:
       type: object
@@ -5493,6 +5609,9 @@ components:
       - email_verified
       - has_password
       - sensitive_data_consent
+      - onboarding_completed_at
+      - notify_focus_phase_end
+      - notify_weekly_report
       - created_at
       - updated_at
       properties:
@@ -5528,6 +5647,24 @@ components:
           type: boolean
           description: Explicit authorization for health-related habit data (Law 1581). Writable; withdrawing it
             does not delete data.
+        onboarding_completed_at:
+          type:
+          - string
+          - 'null'
+          format: date-time
+          readOnly: true
+          description: When the user finished the onboarding; null until then (the PWA sends a user with null to the
+            first onboarding step). Set and cleared through `UserUpdate.onboarding_completed`.
+        notify_focus_phase_end:
+          type: boolean
+          default: true
+          description: Device alert at the end of each focus phase. A synced preference only; the PWA fires the alert
+            locally (no server push in the MVP).
+        notify_weekly_report:
+          type: boolean
+          default: true
+          description: Device alert when the weekly report is ready, at 09:00 local time on the first day of the new
+            week (R11). A synced preference only; the PWA fires the alert locally (no server push in the MVP).
         created_at:
           type: string
           format: date-time
@@ -5555,6 +5692,14 @@ components:
         theme:
           $ref: '#/components/schemas/Theme'
         sensitive_data_consent:
+          type: boolean
+        onboarding_completed:
+          type: boolean
+          description: '`true` sets `onboarding_completed_at` to the server time when it is null and keeps the first
+            value otherwise (idempotent); `false` clears it.'
+        notify_focus_phase_end:
+          type: boolean
+        notify_weekly_report:
           type: boolean
         updated_at:
           type: string
@@ -5776,10 +5921,13 @@ components:
       - schedule_days
       - times_per_period
       - checkins_per_day
+      - checkin_labels
+      - quick_adds
       - scheduled_config
       - status
       - archived_at
       - archived_reason
+      - keep_logging
       - current_streak
       - best_streak
       - sort_order
@@ -5859,6 +6007,34 @@ components:
           type: integer
           minimum: 1
           maximum: 10
+        checkin_labels:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+          maxItems: 10
+          description: Presentation only, not versioned (R6). The label at position `i` (0-based) names the check-in
+            with `checkin_index = i + 1`; each label is 1 to 24 characters after trimming. Missing labels fall back
+            to the number on the client and extra labels are ignored; a count different from `checkins_per_day` is
+            not an error.
+        quick_adds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: number
+            exclusiveMinimum: 0
+            multipleOf: 0.01
+            maximum: 99999999.99
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: Presentation only, not versioned (R6). Values in the habit unit that Today offers as one-tap
+            logs. Positive habits only; a non-null value on a negative habit is a `400 validation_error` on
+            `quick_adds`.
         scheduled_config:
           oneOf:
           - $ref: '#/components/schemas/HabitConfig'
@@ -5878,6 +6054,14 @@ components:
           - $ref: '#/components/schemas/ArchivedReason'
           - type: 'null'
           readOnly: true
+        keep_logging:
+          type: boolean
+          default: true
+          description: 'Archived habits only (R8). `true`: the habit keeps accepting logs and sessions, is evaluated,
+            keeps its streak and earns coins. `false`: it is not evaluated (no period results, no coins, the streak
+            is paused, not broken) and new logs and sessions answer `422 habit_logging_off`; turning it back on, or
+            unarchiving, resumes the evaluation from that local day and the paused days are never evaluated. Stored
+            without effect while the habit is active. An archived habit never appears in Today either way.'
         current_streak:
           type: integer
           minimum: 0
@@ -5928,7 +6112,7 @@ components:
         times_per_period, `checkins_per_day = 1`. Positive habits require `unit` and `minimum` > 0; `target` is
         optional and >= minimum. `checkins_per_day` > 1 only with unit `check`. Daily habits accept `schedule_days`,
         weekly and monthly accept `times_per_period` (1..7, 1..31). `link_type = calendar` requires an active calendar
-        connection and `calendar_series` of an included source.'
+        connection and `calendar_series` of an included source. `quick_adds` only on positive habits.'
       required:
       - kind
       - title
@@ -5995,6 +6179,38 @@ components:
           type: integer
           minimum: 1
           maximum: 10
+        checkin_labels:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+          maxItems: 10
+          description: Presentation only, not versioned (R6). The label at position `i` (0-based) names the check-in
+            with `checkin_index = i + 1`; each label is 1 to 24 characters after trimming. Missing labels fall back
+            to the number on the client and extra labels are ignored; a count different from `checkins_per_day` is
+            not an error.
+        quick_adds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: number
+            exclusiveMinimum: 0
+            multipleOf: 0.01
+            maximum: 99999999.99
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: Presentation only, not versioned (R6). Values in the habit unit that Today offers as one-tap
+            logs. Positive habits only; a non-null value on a negative habit is a `400 validation_error` on
+            `quick_adds`.
+        keep_logging:
+          type: boolean
+          default: true
+          description: R8; only has an effect while the habit is archived.
         sort_order:
           type: integer
         reminders:
@@ -6007,7 +6223,8 @@ components:
       type: object
       description: '`kind` is immutable. Rule fields (unit, minimum, target, frequency, schedule_days, times_per_period,
         checkins_per_day) are scheduled from the next period and returned in `scheduled_config` (R6); the other
-        fields apply at once.'
+        fields, `checkin_labels`, `quick_adds` and `keep_logging` included, apply at once. Turning `keep_logging` back
+        on for an archived habit resumes its evaluation from that local day (R8).'
       properties:
         category:
           type:
@@ -6067,6 +6284,37 @@ components:
           type: integer
           minimum: 1
           maximum: 10
+        checkin_labels:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+            minLength: 1
+            maxLength: 24
+          maxItems: 10
+          description: Presentation only, not versioned (R6). The label at position `i` (0-based) names the check-in
+            with `checkin_index = i + 1`; each label is 1 to 24 characters after trimming. Missing labels fall back
+            to the number on the client and extra labels are ignored; a count different from `checkins_per_day` is
+            not an error.
+        quick_adds:
+          type:
+          - array
+          - 'null'
+          items:
+            type: number
+            exclusiveMinimum: 0
+            multipleOf: 0.01
+            maximum: 99999999.99
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          description: Presentation only, not versioned (R6). Values in the habit unit that Today offers as one-tap
+            logs. Positive habits only; a non-null value on a negative habit is a `400 validation_error` on
+            `quick_adds`.
+        keep_logging:
+          type: boolean
+          description: R8; only has an effect while the habit is archived.
         sort_order:
           type: integer
         updated_at:
@@ -6386,7 +6634,8 @@ components:
       type: object
       description: 'Positive habits: `value` >= 0 required (1 for unit check, with `checkin_index`). Negative habits:
         `negative_status` required, `value` and `checkin_index` omitted. Refused on calendar-linked habits measured
-        in minutes or hours (`habit_tracked_by_sessions`).'
+        in minutes or hours (`habit_tracked_by_sessions`) and on archived habits with `keep_logging = false`
+        (`habit_logging_off`, R8).'
       required:
       - id
       - habit
@@ -6627,7 +6876,8 @@ components:
           type: boolean
         priority:
           type: integer
-          description: 'Ascending sort key: linked block in progress, then active, then archived (R8).'
+          description: 'Ascending sort key: linked block in progress first, then the other habits. Archived habits
+            never appear in Today (R8).'
         period:
           $ref: '#/components/schemas/PeriodProgress'
         today:
@@ -6687,6 +6937,7 @@ components:
       required:
       - date
       - week
+      - week_days
       - summary
       - wallet
       - habits
@@ -6699,6 +6950,38 @@ components:
           format: date
         week:
           $ref: '#/components/schemas/WeekInfo'
+        week_days:
+          type: array
+          description: The seven days of the current week (R12, the user's week start day), in order. Each day has
+            the meaning of the `GET /calendar/month` day of the same date; future days count `due` from the schedule
+            and have `met = 0`.
+          minItems: 7
+          maxItems: 7
+          items:
+            type: object
+            required:
+            - date
+            - due
+            - met
+            - completion_rate
+            properties:
+              date:
+                type: string
+                format: date
+              due:
+                type: integer
+                minimum: 0
+              met:
+                type: integer
+                minimum: 0
+              completion_rate:
+                type:
+                - number
+                - 'null'
+                minimum: 0
+                maximum: 1
+                description: Null when `due = 0`.
+            additionalProperties: false
         summary:
           type: object
           required:
@@ -7159,6 +7442,7 @@ components:
       - is_primary
       - included
       - linked_habits
+      - events_this_week
       - updated_at
       properties:
         id:
@@ -7182,6 +7466,12 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        events_this_week:
+          type: integer
+          minimum: 0
+          readOnly: true
+          description: Cached event instances of the source's active series that overlap the user's current week
+            (R12, user timezone). 0 when the source is not included.
         updated_at:
           type: string
           format: date-time
@@ -7506,7 +7796,8 @@ components:
     FocusSessionCreate:
       type: object
       description: '`source = timer`: starts a session (`status = in_progress`); `config` or `preset` required.
-        `source = manual`: records a closed session; `ended_at` and `focused_seconds` required, status is `completed`.'
+        `source = manual`: records a closed session; `ended_at` and `focused_seconds` required, status is `completed`.
+        Refused on archived habits with `keep_logging = false` (`habit_logging_off`, R8).'
       required:
       - id
       - habit
@@ -7683,6 +7974,7 @@ components:
       - balance
       - available_freezes
       - streak_freeze_price
+      - streak_freeze_max_available
       - coins_per_minimum
       - coins_per_target
       properties:
@@ -7694,6 +7986,10 @@ components:
           minimum: 0
         streak_freeze_price:
           type: integer
+        streak_freeze_max_available:
+          type: integer
+          description: Maximum number of `available` freezes (R19); a purchase at the limit answers
+            `422 freeze_limit_reached`.
         coins_per_minimum:
           type: integer
         coins_per_target:
@@ -7899,6 +8195,7 @@ components:
       - clean_days
       - due_days
       - protected_by_freeze
+      - best_streak
       - focus
       properties:
         habit:
@@ -7956,6 +8253,11 @@ components:
           minimum: 0
         protected_by_freeze:
           type: boolean
+        best_streak:
+          type: integer
+          minimum: 0
+          description: Longest streak the habit reached up to the end of the week, in periods of its frequency like
+            `Habit.best_streak` (the maximum `streak_after` of its periods with `period_start <= week_end`, R11).
         focus:
           type:
           - object
@@ -7993,6 +8295,9 @@ components:
           - planned_minutes
           - coins_earned
           - freezes_used
+          - best_streak
+          - days_due
+          - days_met
           properties:
             habits_due:
               type: integer
@@ -8018,6 +8323,20 @@ components:
             freezes_used:
               type: integer
               minimum: 0
+            best_streak:
+              type: integer
+              minimum: 0
+              description: Maximum `best_streak` of the report's habits, 0 when there are none.
+            days_due:
+              type: integer
+              minimum: 0
+              description: Closed daily periods of the week of the habits with a daily frequency (every day or
+                specific days). Habits with `times_per_period` do not count. A period protected by a freeze counts.
+            days_met:
+              type: integer
+              minimum: 0
+              description: The `days_due` periods that closed `met_minimum` (a clean day for a negative habit). A
+                period protected by a freeze is not met.
           additionalProperties: false
         habits:
           type: array

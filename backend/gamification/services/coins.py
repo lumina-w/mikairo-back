@@ -91,6 +91,7 @@ def wallet(user: Any) -> dict[str, Any]:
             user=user, status=FreezeStatus.AVAILABLE
         ).count(),
         "streak_freeze_price": settings.STREAK_FREEZE_PRICE,
+        "streak_freeze_max_available": settings.STREAK_FREEZE_MAX_AVAILABLE,
         "coins_per_minimum": settings.COINS_PER_MINIMUM,
         "coins_per_target": settings.COINS_PER_TARGET,
     }
@@ -98,8 +99,22 @@ def wallet(user: Any) -> dict[str, Any]:
 
 @transaction.atomic
 def purchase_freeze(user: Any, key: str) -> StreakFreeze:
+    """Charge the price for one available freeze (R19).
+
+    The user row lock serializes purchases, so the limit of
+    `STREAK_FREEZE_MAX_AVAILABLE` holds under concurrency. A refused
+    purchase writes nothing: no transaction, no freeze.
+    """
     locked = _locked_user(user.id)
     price = settings.STREAK_FREEZE_PRICE
+    held = StreakFreeze.objects.filter(user=locked, status=FreezeStatus.AVAILABLE).count()
+    if held >= settings.STREAK_FREEZE_MAX_AVAILABLE:
+        raise ApiError(
+            422,
+            "freeze_limit_reached",
+            _("You already hold the maximum number of streak freezes."),
+            extra={"max_available": settings.STREAK_FREEZE_MAX_AVAILABLE},
+        )
     if locked.coin_balance < price:
         raise ApiError(422, "insufficient_coins", _("You do not have enough coins."))
     freeze = StreakFreeze.objects.create(user=locked)

@@ -1,6 +1,6 @@
 # API
 
-Last updated: 09-11-2026
+Last updated: 10-11-2026
 
 The API contract of Kairo is designed and approved in `kairo-docs`, the single
 source of truth (ADR 0012, contract first).
@@ -53,6 +53,19 @@ The generated schema is never published: there is no schema or docs route.
   (`/notifications`, `/milestones`), `reports` (`/reports/weekly*`,
   `/dashboard/*`), `imports` (`/imports/*`).
 
+## Design gaps of 10-11-2026
+
+The contract of `kairo-docs` PR 18 (owner decisions on the design gaps) is
+served: `Wallet` and `Enums.gamification.streak_freeze_max_available`
+(`freeze_limit_reached`), `User.onboarding_completed_at` with
+`UserUpdate.onboarding_completed`, `User.notify_focus_phase_end` and
+`notify_weekly_report`, the new `CategoryColor` palette, `Habit`
+`checkin_labels`, `quick_adds` and `keep_logging` (`habit_logging_off` on
+logs, sessions and sync push), `Enums.limits.checkin_label_max` and
+`quick_adds_max`, `Enums.privacy_policy_version`, `Today.week_days`,
+`CalendarSource.events_this_week` and the weekly report `best_streak`,
+`days_due` and `days_met`.
+
 ## Sync specifics
 
 - Writers of pulled rows hold a PostgreSQL advisory lock from their first
@@ -68,3 +81,5 @@ The generated schema is never published: there is no schema or docs route.
   than `TOMBSTONE_RETENTION_DAYS` answers `410 sync_cursor_expired`.
 - `POST /sync/push` validates each item with the same services as REST and
   keeps the device `updated_at` (clamped at 24 h ahead) for last-write-wins.
+  A new log or session for an archived habit with `keep_logging = false` is
+  `rejected` with `habit_logging_off` (R8).

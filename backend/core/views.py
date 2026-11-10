@@ -50,7 +50,9 @@ class EnumsView(APIView):
                 "coins_per_target": settings.COINS_PER_TARGET,
                 "streak_freeze_price": settings.STREAK_FREEZE_PRICE,
                 "streak_freeze_window_hours": settings.STREAK_FREEZE_WINDOW_HOURS,
+                "streak_freeze_max_available": settings.STREAK_FREEZE_MAX_AVAILABLE,
             },
+            "privacy_policy_version": settings.PRIVACY_POLICY_VERSION,
         }
         response = Response(data)
         response["Cache-Control"] = "public, max-age=3600"

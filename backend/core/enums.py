@@ -35,18 +35,24 @@ class Frequency(models.TextChoices):
 
 
 class CategoryColor(models.TextChoices):
-    SLATE = "slate", "slate"
-    RED = "red", "red"
+    """The 12 category swatches of the visual design, in its order."""
+
+    BLUE = "blue", "blue"
+    INDIGO = "indigo", "indigo"
+    VIOLET = "violet", "violet"
+    FUCHSIA = "fuchsia", "fuchsia"
+    ROSE = "rose", "rose"
     ORANGE = "orange", "orange"
     AMBER = "amber", "amber"
-    YELLOW = "yellow", "yellow"
     LIME = "lime", "lime"
     GREEN = "green", "green"
     TEAL = "teal", "teal"
     CYAN = "cyan", "cyan"
-    BLUE = "blue", "blue"
-    VIOLET = "violet", "violet"
-    PINK = "pink", "pink"
+    SLATE = "slate", "slate"
+
+
+# Codes removed on 10-11-2026 and the code that replaced each one.
+REMOVED_CATEGORY_COLORS = {"red": "rose", "yellow": "indigo", "pink": "fuchsia"}
 
 
 class NotificationType(models.TextChoices):
@@ -69,4 +75,6 @@ LIMITS = {
     "import_max_bytes": 1024 * 1024,
     "import_max_rows": 500,
     "sync_max_operations": 500,
+    "checkin_label_max": 24,
+    "quick_adds_max": 4,
 }

@@ -47,6 +47,14 @@ def normalize_config(kind: str, config: dict[str, Any]) -> dict[str, Any]:
     return config
 
 
+def validate_presentation(kind: str, data: dict[str, Any], errors: Errors) -> None:
+    """Presentation fields (not versioned, R6): quick adds only on positive habits."""
+    if kind == HabitKind.NEGATIVE and data.get("quick_adds") is not None:
+        errors.add(
+            "quick_adds", "not_allowed_for_negative", _("Quick adds are for habits to build.")
+        )
+
+
 def validate_config(kind: str, config: dict[str, Any], errors: Errors) -> None:
     unit = config.get("unit")
     minimum, target = config.get("minimum"), config.get("target")

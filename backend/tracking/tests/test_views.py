@@ -48,11 +48,12 @@ def test_today_lists_progress_summary_and_counts(auth_client, user, water, today
     assert body["unread_notifications"] == 0 and body["calendar_blocks"] == []
 
 
-def test_today_orders_active_before_archived(auth_client, user, water, today):
+def test_r8_today_never_lists_archived_habits(auth_client, user, water, today):
     archived = make_habit(user, today - timedelta(days=2))
     Habit.objects.filter(id=archived.id).update(status="archived")
     body = auth_client.get("/api/v1/today").json()
-    assert [line["priority"] for line in body["habits"]] == [1, 2]
+    assert [line["habit"]["id"] for line in body["habits"]] == [str(water.id)]
+    assert [line["priority"] for line in body["habits"]] == [1]
 
 
 def test_today_date_bounds(auth_client, today):
@@ -170,3 +171,29 @@ def test_linked_block_in_progress_has_priority(user, today):
         body = today_view(user, today, now)
     assert body["habits"][0]["habit"]["id"] == linked.id and body["habits"][0]["priority"] == 0
     assert body["calendar_blocks"][0]["in_progress"] is True
+
+
+def test_r12_today_week_days_match_the_calendar_month(auth_client, user, water, today):
+    from core.periods import week_start
+
+    log(water, today - timedelta(days=1), 2)
+    evaluate_habit(water)
+    body = auth_client.get("/api/v1/today").json()
+    first = week_start(today, user.week_start_day)
+    assert [d["date"] for d in body["week_days"]] == [
+        str(first + timedelta(days=n)) for n in range(7)
+    ]
+    month = {}
+    for day in {first, first + timedelta(days=6)}:
+        listing = auth_client.get("/api/v1/calendar/month", {"year": day.year, "month": day.month})
+        month.update({d["date"]: d for d in listing.json()["days"]})
+    for item in body["week_days"]:
+        assert set(item) == {"date", "due", "met", "completion_rate"}
+        expected = month[item["date"]]
+        assert (item["due"], item["met"], item["completion_rate"]) == (
+            expected["due"],
+            expected["met"],
+            expected["completion_rate"],
+        )
+    future = [d for d in body["week_days"] if d["date"] > str(today)]
+    assert all(d["met"] == 0 for d in future)

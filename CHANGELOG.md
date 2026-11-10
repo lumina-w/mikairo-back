@@ -7,6 +7,35 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Added (design gaps, owner decisions of 10-11-2026)
+
+- 10-11-2026: at most `STREAK_FREEZE_MAX_AVAILABLE` (3) available streak
+  freezes per user; a purchase at the limit answers `422
+  freeze_limit_reached` and charges nothing. `Wallet` and `/meta/enums`
+  expose the limit.
+- 10-11-2026: `User.onboarding_completed_at` (set and cleared with `PATCH /me
+  {"onboarding_completed": ...}`, existing accounts migrated to their
+  creation time) and the synced alert preferences `notify_focus_phase_end`
+  and `notify_weekly_report`; all three in the export.
+- 10-11-2026: `Habit.checkin_labels`, `Habit.quick_adds` (positive habits
+  only) and `Habit.keep_logging`, in the serializers, sync pull and export;
+  `/meta/enums` limits `checkin_label_max` and `quick_adds_max` and
+  `privacy_policy_version`.
+- 10-11-2026: `Today.week_days` (the counts of `/calendar/month` for the
+  current week), `CalendarSource.events_this_week`, and the weekly report
+  `best_streak` per habit and in the summary with `days_due` and `days_met`
+  (stored reports backfilled by a data migration).
+
+### Changed (design gaps)
+
+- 10-11-2026: `CategoryColor` follows the design palette; stored `red`,
+  `yellow` and `pink` categories are migrated to `rose`, `indigo` and
+  `fuchsia` (new `change_seq`, so devices pull them).
+- 10-11-2026: archived habits never appear in `/today`. With `keep_logging =
+  false` an archived habit is not evaluated (no results, no coins, streak
+  paused) and new logs and sessions answer `422 habit_logging_off`; the
+  paused ranges are stored in `habits.HabitPause` (docs/architecture.md).
+
 ### Fixed
 
 - 10-11-2026: verification and password reset emails link to the PWA routes
