@@ -104,7 +104,7 @@ flowchart LR
 | `periods` | Period math (R2, R12): bounds, cut periods, week number, due days |
 | `converters` | `isodate` URL converter (registered once in `config/urls.py`) |
 | `time` | The user's local today, local midnight, ranges (R1) |
-| `models.ChangeSeqModel` | `change_seq` from the `kairo_change_seq` sequence on every write (sync pull); bulk updates use `NextChangeSeq()` |
+| `models.ChangeSeqModel` | `change_seq` from the `kairo_change_seq` sequence on every write (sync pull), under the writer lock of ADR 0013; bulk updates use `update_with_change_seq()`; `lock_change_seq()` goes first in a transaction that locks rows and then writes pulled rows; `committed_change_seq()` is the readers' watermark |
 
 ## Evaluation engine (`tracking/services/evaluation.py`)
 

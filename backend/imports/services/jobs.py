@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from core import audit
 from core.enums import CategoryColor, LinkType
 from core.errors import ApiError, ErrorCode
+from core.models import lock_change_seq
 from habits.models import RULE_FIELDS
 from habits.serializers import HabitCreateSerializer
 from habits.services.habits import create_habit
@@ -222,6 +223,7 @@ def _category_id(user: Any, name: str | None, cache: dict[str, Any]) -> Any:
 
 def confirm(user: Any, job: ImportJob, mode: str, request: Any = None) -> ImportJob:
     with transaction.atomic():
+        lock_change_seq()  # before the row lock: confirm writes habits (ADR 0013)
         job = ImportJob.objects.select_for_update().get(pk=job.pk)
         if job.status == ImportStatus.CONFIRMED:
             raise ApiError(409, "import_already_confirmed", _("This import was already confirmed."))
