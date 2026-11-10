@@ -147,10 +147,31 @@ def disconnect(user: Any, request: HttpRequest | None = None) -> bool:
 
 
 def revoke_for_user(user: Any) -> None:
-    """Account deletion and purge hook: revoke and drop the connection."""
+    """Purge hook: revoke and drop the connection."""
     for connection in CalendarConnection.objects.filter(user=user):
         _revoke(connection)
         connection.delete()
+
+
+def end_connection_on_deletion(user: Any) -> None:
+    """Account deletion hook: revoke the tokens at once and break the links (R14).
+
+    The habits keep `link_type = calendar` and their history, so an account
+    whose deletion is cancelled shows the broken link state until the user
+    connects Google Calendar again.
+    """
+    from ..models import CalendarEventSeries
+
+    for connection in CalendarConnection.objects.filter(user=user):
+        _revoke(connection)
+        series_ids = list(
+            CalendarEventSeries.objects.filter(source__connection=connection).values_list(
+                "id", flat=True
+            )
+        )
+        with transaction.atomic():
+            connection.delete()
+            break_links(user, series_ids)
 
 
 def rotate_tokens() -> int:

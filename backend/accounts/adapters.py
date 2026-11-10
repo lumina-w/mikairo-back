@@ -1,21 +1,60 @@
-"""django-allauth adapters: subject prefix, email locale, progressive lockout."""
+"""django-allauth adapters: subject prefix, email locale, progressive lockout,
+and the sign-in of an account pending deletion."""
 
 from types import SimpleNamespace
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from allauth.account.adapter import DefaultAccountAdapter
+from allauth.core.exceptions import ImmediateHttpResponse
 from allauth.socialaccount.adapter import DefaultSocialAccountAdapter
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
-from django.http import HttpRequest
+from django.http import HttpRequest, HttpResponse, HttpResponseRedirect, JsonResponse
 from django.utils import translation
 from django.utils.encoding import force_str
+from django.utils.translation import gettext as _
 
 LOCKOUT_THRESHOLD = 5
 LOCKOUT_BASE_SECONDS = 60
 LOCKOUT_MAX_SECONDS = 60 * 60
+
+
+def _with_query(url: str, params: dict[str, str]) -> str:
+    parts = urlsplit(url)
+    query = [*parse_qsl(parts.query, keep_blank_values=True), *params.items()]
+    return urlunsplit(parts._replace(query=urlencode(query)))
+
+
+def pending_deletion_response(
+    request: HttpRequest, purge_after: Any, sociallogin: Any = None
+) -> HttpResponse:
+    """What a sign-in on an account pending deletion answers.
+
+    The password login gets the one RFC 9457 answer of an allauth endpoint
+    (`409 account_pending_deletion` with `purge_after`); the Google callback
+    goes back to the PWA with `error=account_pending_deletion`.
+    """
+    from core.errors import ErrorCode
+    from core.exceptions import PROBLEM_CONTENT_TYPE, problem_body
+
+    code = ErrorCode.ACCOUNT_PENDING_DELETION
+    if sociallogin is not None:
+        next_url = (sociallogin.state or {}).get("next") or settings.HEADLESS_FRONTEND_URLS[
+            "socialaccount_login_error"
+        ]
+        return HttpResponseRedirect(
+            _with_query(next_url, {"error": code, "error_process": "login"})
+        )
+    body = problem_body(
+        409,
+        code,
+        _("Your account will be deleted on the date shown. You can cancel the deletion."),
+        instance=request.path,
+        extra={"purge_after": purge_after.isoformat().replace("+00:00", "Z")},
+    )
+    return JsonResponse(body, status=409, content_type=PROBLEM_CONTENT_TYPE)
 
 
 def _lock_keys(email: str) -> tuple[str, str]:
@@ -63,6 +102,25 @@ class AccountAdapter(DefaultAccountAdapter):
         from core.models import AuditAction
 
         record(AuditAction.FAILED_LOGIN, request=request)
+
+    def pre_login(self, request: HttpRequest, user: Any, **kwargs: Any) -> HttpResponse | None:
+        """An account pending deletion: offer the restore instead of the inactive answer.
+
+        Reached only after the credentials (or the Google identity) were
+        verified, so it reveals nothing to someone without them.
+        """
+        from .services.restoration import is_pending_deletion, offer_restore
+
+        if is_pending_deletion(user):
+            from allauth.account.internal.stagekit import clear_login
+
+            clear_login(request)
+            purge_after = offer_restore(request, user)
+            sociallogin = (kwargs.get("signal_kwargs") or {}).get("sociallogin")
+            raise ImmediateHttpResponse(
+                pending_deletion_response(request, purge_after, sociallogin)
+            )
+        return super().pre_login(request, user, **kwargs)
 
     def login(self, request: HttpRequest, user: Any) -> None:
         fail_key, lock_key = _lock_keys(getattr(user, "email", ""))

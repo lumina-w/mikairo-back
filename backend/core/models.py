@@ -111,6 +111,7 @@ class AuditAction(models.TextChoices):
     CALENDAR_DISCONNECT = "calendar_disconnect", "calendar_disconnect"
     DATA_EXPORT = "data_export", "data_export"
     ACCOUNT_DELETE = "account_delete", "account_delete"
+    ACCOUNT_RESTORE = "account_restore", "account_restore"
     IMPORT_CONFIRM = "import_confirm", "import_confirm"
 
 

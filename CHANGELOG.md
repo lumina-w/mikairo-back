@@ -7,6 +7,30 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Added (deletion cancel, owner decision of 10-11-2026)
+
+- 10-11-2026: a sign-in with valid credentials on an account pending deletion
+  opens no session and offers to cancel the deletion: the password login
+  answers `409 account_pending_deletion` with `purge_after` (RFC 9457) and
+  the Google callback returns to the PWA with
+  `error=account_pending_deletion`. The pending restore lives in the server
+  session (key rotated, bound to the user and the deletion, single use, 10
+  minutes). `GET /auth/restore` answers its `purge_after`, `POST
+  /auth/restore` reactivates the account and signs in (`AuditLog`
+  `account_restore` plus `login`), `DELETE /auth/restore` drops it. Error
+  codes `account_pending_deletion` and `account_restore_unavailable`, rate
+  limit scope `account_restore` (20/hour), migration
+  `core 0004_add_account_restore_audit_action`, `ACCOUNT_RESTORE_WINDOW_SECONDS`.
+- 10-11-2026: the `account_deleted` email says that signing in before the
+  purge date cancels the deletion (es and en).
+
+### Changed (deletion cancel)
+
+- 10-11-2026: the account deletion hook of `integrations` breaks the links
+  of calendar-linked habits (R14) when it revokes the connection, so a
+  restored account shows the broken link state until it connects Google
+  Calendar again. The purger keeps only revoking.
+
 ### Added (design gaps, owner decisions of 10-11-2026)
 
 - 10-11-2026: at most `STREAK_FREEZE_MAX_AVAILABLE` (3) available streak

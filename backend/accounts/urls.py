@@ -1,9 +1,10 @@
 from django.urls import include, path
 
-from .views import CsrfView, ExportDetailView, ExportRequestView, MeView
+from .views import AccountRestoreView, CsrfView, ExportDetailView, ExportRequestView, MeView
 
 urlpatterns = [
     path("auth/csrf", CsrfView.as_view(), name="auth-csrf"),
+    path("auth/restore", AccountRestoreView.as_view(), name="auth-restore"),
     # django-allauth headless (browser client) and the provider callbacks.
     path("auth/", include("allauth.headless.urls")),
     path("auth/accounts/", include("allauth.urls")),

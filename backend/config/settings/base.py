@@ -267,6 +267,7 @@ REST_FRAMEWORK = {
         "import": "10/hour",
         "purchase": "20/hour",
         "account_delete": "3/hour",
+        "account_restore": "20/hour",
         **env.dict("API_RATE_LIMITS", default={}),
     },
     "COERCE_DECIMAL_TO_STRING": False,
@@ -335,6 +336,8 @@ CELERY_BEAT_SCHEDULE = {
 
 # ---------------------------------------------------------------- product settings
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
+# How long the pending restore of a sign-in on an account pending deletion lasts.
+ACCOUNT_RESTORE_WINDOW_SECONDS = 600
 EXPORT_STORAGE_PATH = Path(env("EXPORT_STORAGE_PATH", default=str(REPO_DIR / "var" / "exports")))
 EXPORT_LINK_TTL_HOURS = env.int("EXPORT_LINK_TTL_HOURS", default=72)
 IDEMPOTENCY_TTL_HOURS = 24

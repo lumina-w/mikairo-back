@@ -9,6 +9,8 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ErrorCode:
+    ACCOUNT_PENDING_DELETION = "account_pending_deletion"
+    ACCOUNT_RESTORE_UNAVAILABLE = "account_restore_unavailable"
     VALIDATION_ERROR = "validation_error"
     CONFIRMATION_MISMATCH = "confirmation_mismatch"
     INVALID_CURSOR = "invalid_cursor"
@@ -36,6 +38,8 @@ class ErrorCode:
 
 
 TITLES: dict[str, Any] = {
+    ErrorCode.ACCOUNT_PENDING_DELETION: _("Account pending deletion"),
+    ErrorCode.ACCOUNT_RESTORE_UNAVAILABLE: _("The deletion can no longer be cancelled here"),
     ErrorCode.VALIDATION_ERROR: _("Validation error"),
     ErrorCode.CONFIRMATION_MISMATCH: _("Confirmation does not match"),
     ErrorCode.INVALID_CURSOR: _("Invalid cursor"),

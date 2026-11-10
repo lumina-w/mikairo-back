@@ -13,6 +13,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from core.authentication import enforce_csrf
 from core.concurrency import ensure_not_stale
 from core.errors import ApiError, ErrorCode
 from core.idempotency import idempotent
@@ -22,6 +23,7 @@ from .models import DataExport, ExportStatus
 from .serializers import (
     AccountDeletionRequestSerializer,
     AccountDeletionSerializer,
+    AccountRestoreSerializer,
     CsrfTokenSerializer,
     DataExportSerializer,
     UserSerializer,
@@ -30,6 +32,7 @@ from .serializers import (
 from .services.deletion import request_deletion
 from .services.export import request_export
 from .services.profile import update_profile
+from .services.restoration import discard_restore, pending_restore, restore_account
 
 
 @method_decorator(ensure_csrf_cookie, name="get")
@@ -42,6 +45,56 @@ class CsrfView(APIView):
     )
     def get(self, request: Request) -> Response:
         return Response({"csrf_token": get_token(request)})
+
+
+class AccountRestoreView(APIView):
+    """Pending restore of an account pending deletion (owner decision, 10-11-2026).
+
+    Public: the only credential is the pending restore that a verified sign-in
+    left in this server session. Unsafe methods check CSRF explicitly, since
+    DRF only does it for authenticated sessions.
+    """
+
+    authentication_classes: list = []
+    permission_classes = [AllowAny]
+    throttle_scope = "account_restore"
+
+    def initial(self, request: Request, *args: object, **kwargs: object) -> None:
+        super().initial(request, *args, **kwargs)
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            enforce_csrf(request._request)
+
+    @extend_schema(
+        operation_id="getAccountRestore",
+        tags=["auth"],
+        auth=[],
+        responses={200: AccountRestoreSerializer},
+    )
+    def get(self, request: Request) -> Response:
+        user = pending_restore(request)
+        return Response(AccountRestoreSerializer({"purge_after": user.purge_after}).data)
+
+    @extend_schema(
+        operation_id="restoreAccount",
+        tags=["auth"],
+        auth=[],
+        request=None,
+        responses={200: UserSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        user = restore_account(request)
+        return Response(UserSerializer(user).data)
+
+    @extend_schema(
+        operation_id="discardAccountRestore",
+        tags=["auth"],
+        auth=[],
+        request=None,
+        responses={204: None},
+    )
+    def delete(self, request: Request) -> Response:
+        discard_restore(request)
+        return Response(status=204)
 
 
 class MeView(APIView):

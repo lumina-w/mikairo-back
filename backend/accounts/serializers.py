@@ -58,6 +58,10 @@ class AccountDeletionSerializer(serializers.Serializer):
     purge_after = serializers.DateTimeField()
 
 
+class AccountRestoreSerializer(serializers.Serializer):
+    purge_after = serializers.DateTimeField()
+
+
 class DataExportSerializer(serializers.ModelSerializer):
     class Meta:
         model = DataExport
