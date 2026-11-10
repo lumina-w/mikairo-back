@@ -9,6 +9,9 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Fixed
 
+- 10-11-2026: verification and password reset emails link to the PWA routes
+  of `frontend-architecture.md` (`/verify-email?key=`, `/forgot-password`,
+  `/reset-password?key=`) instead of the allauth default paths.
 - 10-11-2026: anonymous rate limits could be escaped with a new forged
   `X-Forwarded-For` value per request (DRF used the whole header). They now
   count the last hop, the one nginx appends (`NUM_PROXIES = 1`).
