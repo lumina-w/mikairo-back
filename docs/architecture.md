@@ -118,6 +118,10 @@ flowchart LR
 - Closed periods keep their stored bounds (R12); new periods follow the
   current week start day and are cut where a configuration version begins
   (R6). The open period is never stored (`open_period_progress`).
+- The weekly report is built by the Celery task
+  `reports.tasks.generate_weekly_report(user_id, week_start)`, queued after
+  the transaction commits: by the hourly job when the user's week closes, and
+  again when a later edit changes a period of a reported week.
 - Other modules subscribe to `tracking.signals` (`period_evaluated`,
   `habit_consolidated`, `milestone_achieved`, `milestone_revoked`,
   `user_evaluated`) and plug in through `core.registry` (calendar link

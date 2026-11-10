@@ -121,6 +121,7 @@ The application never reads them.
 | `BACKUP_RETENTION_DAYS` | C | Local and remote retention, default 30 |
 | `BACKUP_ALERT_EMAIL` | C | Receives failed backup and deploy alerts (sent with `BREVO_API_KEY`) |
 | `GUNICORN_WORKERS`, `CELERY_CONCURRENCY` | C | Process sizing, default 3 and 2 |
+| `STATUS_DISK_LIMIT`, `STATUS_MEMORY_MIN_MB` | C | Thresholds of the daily status email, default 85 % and 256 MB |
 
 ## Never in this list
 
