@@ -59,3 +59,8 @@ var/
 
 # Local Redis snapshots
 *.rdb
+
+# Deployment: per-environment values and state on the VPS
+deploy/.env.*
+deploy/state/
+deploy/front-dist/

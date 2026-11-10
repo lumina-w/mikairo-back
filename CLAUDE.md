@@ -12,8 +12,9 @@ Build phase, opened by the owner on 09-11-2026 with the approved API contract
 API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 `integrations`, `focus`, `gamification`, `notifications`, `reports`,
 `imports`) and every contract operation is served; CI runs the contract test
-with `CONTRACT_REQUIRE_COMPLETE=1`. Still open: deployment scripts, backups
-and the GitHub settings listed in `docs/ROADMAP.md`.
+with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
+live in `deploy/` (runbook: `docs/deployment.md`). Still open: the CD
+workflows and the GitHub settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
@@ -85,11 +86,13 @@ From the repository root with the virtualenv active
 | Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
 | Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
 | Local stack | `cp .env.example .env && docker compose up --build` (api on `127.0.0.1:8000`) |
+| Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
 
 CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
 migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
-PostgreSQL and Redis services, coverage gate), `audit` (pip-audit and bandit,
-blocking) and `gitleaks`.
+PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
+`docker compose config`, deploy, backup and restore tests), `audit`
+(pip-audit and bandit, blocking) and `gitleaks`.
 
 ## Working here
 

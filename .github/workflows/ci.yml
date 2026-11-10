@@ -76,6 +76,48 @@ jobs:
       - name: Coverage of services and selectors (minimum 85 %)
         run: coverage report --include='backend/*/services/*,backend/*/selectors/*' --fail-under=85
 
+  deploy-scripts:
+    name: Deploy scripts (shellcheck, compose config, backup and restore tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: test_user
+      PGPASSWORD: test_pass
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install age and shellcheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck
+
+      - name: shellcheck
+        run: shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker deploy/nginx/entrypoint/*.sh
+
+      - name: Compose file is valid
+        working-directory: deploy
+        run: |
+          install -m 600 env.example .env.stg
+          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci-only/' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml --profile tools config --quiet
+          rm -f .env.stg
+
+      - name: Deploy, backup and restore tests
+        run: deploy/tests/run.sh
+
   audit:
     uses: lumina-w/agents/.github/workflows/shared-security-audit-python.yml@v4
     with:

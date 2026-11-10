@@ -17,6 +17,7 @@ disagree, `kairo-docs` wins and this file is fixed.
 kairo-back/
   contract/            # byte-identical copy of the approved OpenAPI contract (docs/api.md)
   docker-compose.yml   # local stack: api, worker, beat, postgres, redis
+  deploy/              # VPS stack (compose, nginx), deploy, backup, restore, certificate scripts (docs/deployment.md)
   pyproject.toml       # ruff, black, mypy, pytest, coverage, bandit configuration
   backend/
     Dockerfile         # multi-stage, non-root (uid 10001), healthcheck on /api/v1/health

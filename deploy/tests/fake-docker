@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# Stand-in for `docker` in deploy/tests/run.sh. It records every call in
+# $FAKE_DOCKER_LOG and runs `docker compose exec -T db <command>` against the
+# local PostgreSQL of the test run (PGHOST, PGPORT, PGPASSWORD), so backups
+# and restores are real. Failures are injected with FAKE_FAIL_<STEP>=1.
+set -euo pipefail
+
+printf '%s\n' "$*" >>"${FAKE_DOCKER_LOG:?}"
+[[ "${1:-}" == "compose" ]] || { echo "fake-docker: only compose is supported" >&2; exit 1; }
+shift
+
+# Skip the global options up to the subcommand.
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --project-name | --project-directory | --env-file | -f) shift 2 ;;
+        *) break ;;
+    esac
+done
+sub="${1:-}"
+shift || true
+
+case "$sub" in
+    pull | stop | restart) exit 0 ;;
+    up)
+        # The image of the app services must be pinned by digest.
+        if [[ " $* " =~ " api " ]]; then
+            [[ "${API_IMAGE:-}" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "fake-docker: API_IMAGE not pinned" >&2; exit 1; }
+            printf 'up-app %s\n' "$API_IMAGE" >>"$FAKE_DOCKER_LOG"
+            if [[ "${FAKE_FAIL_UP:-0}" == "1" && "$API_IMAGE" == *"${FAKE_FAIL_DIGEST:-}" ]]; then exit 1; fi
+        fi
+        exit 0
+        ;;
+    run)
+        [[ "${1:-}" == "--rm" ]] && shift
+        [[ "${1:-}" == "migrate" && "${FAKE_FAIL_MIGRATE:-0}" == "1" ]] && exit 1
+        exit 0
+        ;;
+    exec)
+        [[ "${1:-}" == "-T" ]] && shift
+        service="$1"
+        shift
+        case "$service" in
+            db)
+                # Local client tools against the test server.
+                exec "$@"
+                ;;
+            proxy)
+                if [[ "${1:-}" == "wget" ]]; then
+                    if [[ "${FAKE_FAIL_HEALTH:-0}" == "1" && "${API_IMAGE:-}" == *"${FAKE_FAIL_DIGEST:-}" ]]; then
+                        exit 1
+                    fi
+                fi
+                exit 0
+                ;;
+        esac
+        exit 0
+        ;;
+    *)
+        echo "fake-docker: unsupported subcommand $sub" >&2
+        exit 1
+        ;;
+esac

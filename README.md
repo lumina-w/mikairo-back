@@ -9,8 +9,10 @@ Last updated: 09-11-2026
 operation of the approved contract is served: authentication and account,
 categories, habits and tracking, the Today, Week and Calendar views, offline
 sync, Google Calendar (read-only), focus sessions, coins and streak freezes,
-notifications, the weekly report, CSV import and the dashboard. Deployment
-scripts follow `kairo-docs/docs/ROADMAP.md`.
+notifications, the weekly report, CSV import and the dashboard. Deployment,
+backup and restore scripts are in `deploy/`
+([`docs/deployment.md`](docs/deployment.md)); the CD workflows follow
+`kairo-docs/docs/ROADMAP.md`.
 
 ## Quick start
 
