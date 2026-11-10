@@ -24,7 +24,7 @@ production.
 | `APP_NAME` | C, R | Product name shown in emails and messages; single place to rename the product |
 | `APP_URL` | C, R | Public URL of the PWA, used in email links and allauth frontend URLs |
 | `ADMIN_URL_PATH` | C, R | Path of the Django Admin (production refuses to start without it) |
-| `PRIVACY_POLICY_VERSION` | C | Version the signup must accept, default `1` |
+| `PRIVACY_POLICY_VERSION` | C | Version the signup must accept, default `1`; served as `privacy_policy_version` in `GET /meta/enums` |
 | `REAUTH_MAX_AGE_SECONDS` | C | How recent a reauthentication must be for `DELETE /me`, default 300 |
 | `SECURE_SSL_REDIRECT` | C | Default true in production; the proxy terminates TLS |
 | `SECURE_HSTS_SECONDS` | C | Default one year |
@@ -81,6 +81,7 @@ production.
 | `COINS_PER_TARGET` | C | Extra coins when it also meets the target (R18), 5 |
 | `STREAK_FREEZE_PRICE` | C | Price of a streak freeze (R19), 100 |
 | `STREAK_FREEZE_WINDOW_HOURS` | C | Hours after a period closes to protect it (R19), 48 |
+| `STREAK_FREEZE_MAX_AVAILABLE` | C | Most freezes with status `available` a user can hold (R19), 3; a purchase at the limit answers `422 freeze_limit_reached` |
 | `AT_RISK_ELAPSED_RATIO` | C | Elapsed share of a period after which a habit is at risk, default 0.7 (R10) |
 
 ## Security and audit
