@@ -15,5 +15,5 @@ generates with this file:
   The test becomes strict on completeness with `CONTRACT_REQUIRE_COMPLETE=1`,
   which the last module of the MVP turns on in CI.
 
-Source: `lumina-w/kairo-docs` `dev` after PR 18 (SHA-256 of the file in
+Source: `lumina-w/kairo-docs` branch `docs/deletion-cancel-and-consent` (SHA-256 of the file in
 `SHA256SUMS`).

@@ -30,7 +30,7 @@ _STATUS_CODES = {
 }
 
 
-def problem_response(
+def problem_body(
     status: int,
     code: str,
     detail: Any = None,
@@ -38,8 +38,7 @@ def problem_response(
     instance: str | None = None,
     errors: dict[str, list[dict[str, str]]] | None = None,
     extra: dict[str, Any] | None = None,
-    headers: dict[str, str] | None = None,
-) -> Response:
+) -> dict[str, Any]:
     body: dict[str, Any] = {
         "type": PROBLEM_BASE_URI + code,
         "title": str(TITLES.get(code, code)),
@@ -54,6 +53,20 @@ def problem_response(
         body["errors"] = errors
     if extra:
         body.update(extra)
+    return body
+
+
+def problem_response(
+    status: int,
+    code: str,
+    detail: Any = None,
+    *,
+    instance: str | None = None,
+    errors: dict[str, list[dict[str, str]]] | None = None,
+    extra: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> Response:
+    body = problem_body(status, code, detail, instance=instance, errors=errors, extra=extra)
     response = Response(body, status=status, headers=headers)
     response.content_type = PROBLEM_CONTENT_TYPE
     return response

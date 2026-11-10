@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-10 18:23+0000\n"
+"POT-Creation-Date: 2026-11-10 20:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,6 +12,11 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: accounts/adapters.py:51
+msgid ""
+"Your account will be deleted on the date shown. You can cancel the deletion."
+msgstr ""
 
 #: accounts/forms.py:31
 msgid "Accept the current privacy policy."
@@ -28,6 +33,10 @@ msgstr "Type your account email to confirm."
 #: accounts/services/deletion.py:49
 msgid "Does not match your email."
 msgstr "Does not match your email."
+
+#: accounts/services/restoration.py:64
+msgid "The time to cancel the deletion ran out. Sign in again."
+msgstr ""
 
 #: accounts/templates/accounts/email/account_deleted_message.txt:1
 #, python-format
@@ -46,6 +55,14 @@ msgid ""
 msgstr ""
 "All your data will be permanently erased on %(date)s. If you did not request "
 "this, reply to this email before that date."
+
+#: accounts/templates/accounts/email/account_deleted_message.txt:5
+#, python-format
+msgid ""
+"Changed your mind? Sign in before %(date)s and choose to cancel the "
+"deletion: your account comes back as it was, except Google Calendar, which "
+"you connect again."
+msgstr ""
 
 #: accounts/templates/accounts/email/account_deleted_subject.txt:1
 msgid "Your account was deleted"
@@ -80,201 +97,209 @@ msgstr "Already in use."
 msgid "Choose another of your categories."
 msgstr "Choose another of your categories."
 
-#: core/errors.py:39
+#: core/errors.py:41
+msgid "Account pending deletion"
+msgstr ""
+
+#: core/errors.py:42
+msgid "The deletion can no longer be cancelled here"
+msgstr ""
+
+#: core/errors.py:43
 msgid "Validation error"
 msgstr "Validation error"
 
-#: core/errors.py:40
+#: core/errors.py:44
 msgid "Confirmation does not match"
 msgstr "Confirmation does not match"
 
-#: core/errors.py:41
+#: core/errors.py:45
 msgid "Invalid cursor"
 msgstr "Invalid cursor"
 
-#: core/errors.py:42
+#: core/errors.py:46
 msgid "Authentication required"
 msgstr "Authentication required"
 
-#: core/errors.py:43
+#: core/errors.py:47
 msgid "Recent authentication required"
 msgstr "Recent authentication required"
 
-#: core/errors.py:44
+#: core/errors.py:48
 msgid "Permission denied"
 msgstr "Permission denied"
 
-#: core/errors.py:45
+#: core/errors.py:49
 msgid "Email not verified"
 msgstr "Email not verified"
 
-#: core/errors.py:46
+#: core/errors.py:50
 msgid "Not found"
 msgstr "Not found"
 
-#: core/errors.py:47
+#: core/errors.py:51
 msgid "Method not allowed"
 msgstr "Method not allowed"
 
-#: core/errors.py:48
+#: core/errors.py:52
 msgid "Not acceptable"
 msgstr "Not acceptable"
 
-#: core/errors.py:49
+#: core/errors.py:53
 msgid "The resource changed since you read it"
 msgstr "The resource changed since you read it"
 
-#: core/errors.py:50
+#: core/errors.py:54
 msgid "That name is already in use"
 msgstr "That name is already in use"
 
-#: core/errors.py:51
+#: core/errors.py:55
 msgid "Calendar already connected"
 msgstr "Calendar already connected"
 
-#: core/errors.py:52
+#: core/errors.py:56
 msgid "Habit not linked to the calendar"
 msgstr "Habit not linked to the calendar"
 
-#: core/errors.py:53
+#: core/errors.py:57
 msgid "Habit not measured in time"
 msgstr "Habit not measured in time"
 
-#: core/errors.py:54
+#: core/errors.py:58
 msgid "Calendar not connected"
 msgstr "Calendar not connected"
 
-#: core/errors.py:55
+#: core/errors.py:59
 msgid "Calendar link broken"
 msgstr "Calendar link broken"
 
-#: core/errors.py:56
+#: core/errors.py:60
 msgid "A session is already running"
 msgstr "A session is already running"
 
-#: core/errors.py:57
+#: core/errors.py:61
 msgid "Focused time exceeds the duration"
 msgstr "Focused time exceeds the duration"
 
-#: core/errors.py:58
+#: core/errors.py:62
 msgid "Default presets are read-only"
 msgstr "Default presets are read-only"
 
-#: core/errors.py:59
+#: core/errors.py:63
 msgid "Not enough coins"
 msgstr "Not enough coins"
 
-#: core/errors.py:60
+#: core/errors.py:64
 msgid "Streak freeze limit reached"
 msgstr "Streak freeze limit reached"
 
-#: core/errors.py:61
+#: core/errors.py:65
 msgid "No streak freeze available"
 msgstr "No streak freeze available"
 
-#: core/errors.py:62
+#: core/errors.py:66
 msgid "The streak freeze window is closed"
 msgstr "The streak freeze window is closed"
 
-#: core/errors.py:63
+#: core/errors.py:67
 msgid "The period is not closed yet"
 msgstr "The period is not closed yet"
 
-#: core/errors.py:64
+#: core/errors.py:68
 msgid "The period was not failed"
 msgstr "The period was not failed"
 
-#: core/errors.py:65
+#: core/errors.py:69
 msgid "The period is already protected"
 msgstr "The period is already protected"
 
-#: core/errors.py:66
+#: core/errors.py:70
 msgid "Logging is off for this archived habit"
 msgstr "Logging is off for this archived habit"
 
-#: core/errors.py:67
+#: core/errors.py:71
 msgid "Too many rows"
 msgstr "Too many rows"
 
-#: core/errors.py:68
+#: core/errors.py:72
 msgid "The file is not UTF-8"
 msgstr "The file is not UTF-8"
 
-#: core/errors.py:69
+#: core/errors.py:73
 msgid "Invalid header"
 msgstr "Invalid header"
 
-#: core/errors.py:70
+#: core/errors.py:74
 msgid "The import has errors"
 msgstr "The import has errors"
 
-#: core/errors.py:71
+#: core/errors.py:75
 msgid "Import expired"
 msgstr "Import expired"
 
-#: core/errors.py:72
+#: core/errors.py:76
 msgid "Import already confirmed"
 msgstr "Import already confirmed"
 
-#: core/errors.py:73
+#: core/errors.py:77
 msgid "Sync cursor expired"
 msgstr "Sync cursor expired"
 
-#: core/errors.py:74
+#: core/errors.py:78
 msgid "Export not ready"
 msgstr "Export not ready"
 
-#: core/errors.py:75
+#: core/errors.py:79
 msgid "Already logged"
 msgstr "Already logged"
 
-#: core/errors.py:76
+#: core/errors.py:80
 msgid "Calendar connection required"
 msgstr "Calendar connection required"
 
-#: core/errors.py:77
+#: core/errors.py:81
 msgid "Invalid calendar series"
 msgstr "Invalid calendar series"
 
-#: core/errors.py:78
+#: core/errors.py:82
 msgid "This habit is tracked by focus sessions"
 msgstr "This habit is tracked by focus sessions"
 
-#: core/errors.py:79
+#: core/errors.py:83
 msgid "Export expired"
 msgstr "Export expired"
 
-#: core/errors.py:80
+#: core/errors.py:84
 msgid "Payload too large"
 msgstr "Payload too large"
 
-#: core/errors.py:81
+#: core/errors.py:85
 msgid "Unsupported media type"
 msgstr "Unsupported media type"
 
-#: core/errors.py:82
+#: core/errors.py:86
 msgid "Idempotency-Key header required"
 msgstr "Idempotency-Key header required"
 
-#: core/errors.py:83
+#: core/errors.py:87
 msgid "Idempotency-Key reused with another request"
 msgstr "Idempotency-Key reused with another request"
 
-#: core/errors.py:84
+#: core/errors.py:88
 msgid "Too many requests"
 msgstr "Too many requests"
 
-#: core/errors.py:85 core/views.py:78
+#: core/errors.py:89 core/views.py:78
 msgid "Server error"
 msgstr "Server error"
 
-#: core/errors.py:116 core/exceptions.py:110 core/idempotency.py:56
+#: core/errors.py:120 core/exceptions.py:123 core/idempotency.py:56
 #: habits/services/habits.py:33 habits/services/habits.py:250
 #: habits/services/rules.py:27 tracking/services/sync.py:153
 msgid "One or more fields are invalid."
 msgstr "One or more fields are invalid."
 
-#: core/exceptions.py:129
+#: core/exceptions.py:142
 msgid "Malformed request body."
 msgstr "Malformed request body."
 

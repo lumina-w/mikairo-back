@@ -167,6 +167,22 @@ class TestOAuth:
         assert AuditLog.objects.filter(action=AuditAction.CALENDAR_DISCONNECT).exists()
         assert auth_client.delete("/api/v1/integrations/google-calendar").status_code == 404
 
+    def test_account_deletion_revokes_and_breaks_links(self, auth_client, user, fake):
+        from core import registry
+        from integrations.services.oauth import end_connection_on_deletion
+
+        assert end_connection_on_deletion in registry.deletion_hooks()
+        fake.events = [event("i1", series="s1")]
+        connect(auth_client)
+        series = CalendarEventSeries.objects.get(user=user)
+        habit = make_habit(user, TODAY, unit="hours")
+        Habit.objects.filter(id=habit.id).update(link_type="calendar", calendar_series_id=series.id)
+        end_connection_on_deletion(user)
+        assert fake.revoked and not CalendarConnection.objects.exists()
+        habit.refresh_from_db()
+        # A cancelled deletion finds the habit with its history and the broken link (R14).
+        assert habit.calendar_link_broken and habit.link_type == "calendar"
+
 
 class TestSync:
     def test_incremental_sync_and_series_removal(self, auth_client, user, fake):

@@ -40,18 +40,37 @@ The generated schema is never published: there is no schema or docs route.
 - Views declare their schema with `extend_schema` (operation id from the
   contract, request and response serializers, header parameters from
   `core/schema.py`).
-- Every operation of the contract is implemented (94, plus the allauth
+- Every operation of the contract is implemented (97, plus the allauth
   headless endpoints). CI runs the contract test with
   `CONTRACT_REQUIRE_COMPLETE=1`, so a missing or changed operation fails the
   build.
 - Where each group lives: `core` (`/health`, `/meta/enums`, `/auth/csrf`),
-  `accounts` (`/me`, export), `categories`, `habits` (habits, reminders),
+  `accounts` (`/me`, export, `/auth/restore`), `categories`, `habits` (habits, reminders),
   `tracking` (logs, stats, history, `/today`, `/week`, `/calendar/*`,
   `/sync/*`), `integrations` (`/integrations/*`, `/calendar/series`,
   `/calendar/events`), `focus` (`/focus/*`), `gamification` (`/wallet`,
   `/store/*`, `/habits/{id}/streak-freeze`), `notifications`
   (`/notifications`, `/milestones`), `reports` (`/reports/weekly*`,
   `/dashboard/*`), `imports` (`/imports/*`).
+
+## Cancelling an account deletion
+
+Owner decision of 10-11-2026, contract of `kairo-docs` branch
+`docs/deletion-cancel-and-consent`:
+
+- `accounts/adapters.py::AccountAdapter.pre_login` runs after allauth has
+  verified the password or the Google identity. For an account inside its
+  grace period (`is_active = false`, `purge_after` in the future) it stores
+  the pending restore (`accounts/services/restoration.py::offer_restore`) and
+  raises `ImmediateHttpResponse`: a `409 account_pending_deletion` problem
+  with `purge_after` on the password login, a redirect to the `callback_url`
+  with `error=account_pending_deletion` on the Google callback. Any other
+  inactive account keeps allauth's inactive answer.
+- `accounts/views.py::AccountRestoreView` serves `/auth/restore` (public,
+  throttle scope `account_restore`, CSRF checked explicitly on `POST` and
+  `DELETE` with `core.authentication.enforce_csrf`): `GET` the purge date,
+  `POST` restore and sign in (answers `User`), `DELETE` keep the deletion.
+  Every failure answers `410 account_restore_unavailable`.
 
 ## Design gaps of 10-11-2026
 
