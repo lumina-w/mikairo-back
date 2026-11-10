@@ -1,0 +1,76 @@
+name: CD staging
+
+# Every push to `stg` (the daily dev -> stg promotion) builds the backend image,
+# scans it with Trivy and pushes it to GHCR as `stg-<sha>` through the shared
+# workflow of lumina-w/agents, then deploys that digest to the `kairo-stg`
+# project on the VPS (deploy-vps.yml). The pull request checks already ran on
+# the promotion PR, so they are not repeated here.
+#
+# Manual run (Actions, "Run workflow" on `stg`): with `digest` it redeploys an
+# image already in GHCR, for example to go back to an earlier one, without
+# building; without it, it builds and deploys the branch head.
+
+on:
+  push:
+    branches: [stg]
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Existing image digest to redeploy (sha256:...). Empty builds the branch head
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-staging
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Check the branch and the input
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          REF: ${{ github.ref }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          [[ "$REF" == "refs/heads/stg" ]] || { echo "::error::CD staging only runs on stg (got $REF)"; exit 1; }
+          if [[ -n "$DIGEST" ]]; then
+            [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256: and 64 lowercase hex characters"; exit 1; }
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Build, scan and push the image
+    needs: guard
+    if: needs.guard.outputs.build == 'true'
+    uses: lumina-w/agents/.github/workflows/shared-cd-docker-publish.yml@v4
+    permissions:
+      contents: read
+      packages: write
+    with:
+      context: backend
+      tag-prefix: stg
+
+  deploy:
+    name: Deploy to staging
+    needs: [guard, publish]
+    # Runs after a build, or alone for a manual redeploy of an existing digest.
+    if: >-
+      always() && needs.guard.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.publish.result == 'skipped' && needs.guard.outputs.build == 'false'))
+    uses: ./.github/workflows/deploy-vps.yml
+    with:
+      environment: staging
+      target: stg
+      digest: ${{ needs.publish.outputs.digest || inputs.digest }}
+      sha: ${{ github.sha }}

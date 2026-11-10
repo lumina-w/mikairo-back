@@ -13,8 +13,9 @@ API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 `integrations`, `focus`, `gamification`, `notifications`, `reports`,
 `imports`) and every contract operation is served; CI runs the contract test
 with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
-live in `deploy/` (runbook: `docs/deployment.md`). Still open: the CD
-workflows and the GitHub settings listed in `docs/ROADMAP.md`.
+live in `deploy/` and the CD workflows in `.github/workflows/cd-*.yml` and
+`deploy-vps.yml` (runbook: `docs/deployment.md`). Still open: the GitHub
+settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
@@ -92,7 +93,9 @@ CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
 migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
 PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
 `docker compose config`, deploy, backup and restore tests), `audit`
-(pip-audit and bandit, blocking) and `gitleaks`.
+(pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
+to `stg`) and `cd-production.yml` (push to `main`) publish the image through
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`.
 
 ## Working here
 

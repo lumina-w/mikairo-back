@@ -9,6 +9,13 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added
 
+- 10-11-2026: CD workflows: `cd-staging.yml` (push to `stg`) and
+  `cd-production.yml` (push to `main`) build, scan and push the image with
+  the shared `shared-cd-docker-publish.yml` and deploy its digest with the
+  new reusable `deploy-vps.yml` (SSH with a pinned host key, checkout of the
+  building commit, `deploy/scripts/deploy.sh`); manual redeploy of an
+  existing digest; deploys gated by `VPS_DEPLOY_ENABLED`.
+
 - 10-11-2026: deployment for the Hostinger VPS in `deploy/`: Compose stack
   per environment (proxy, api, worker, beat, db, redis; migrate and certbot
   as one-off tools) running images pinned by digest, Nginx with TLS, security
