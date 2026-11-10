@@ -12,7 +12,7 @@ its own.
 
 ## MVP (backend deliverables)
 
-- [ ] Repository setup: `dev` and `stg`, branch protection, `@lumina-w/dev-standards`, CI callers (`shared-ci-django.yml`, gitleaks, pip-audit, commitlint, PR title, base validation)
+- [ ] Repository setup: `dev` and `stg`, branch protection (required checks on `dev`), GitHub environments `staging` and `production` with the deploy secrets and variables (`docs/deployment.md`), `@lumina-w/dev-standards`, CI callers (`shared-ci-django.yml`, gitleaks, pip-audit, commitlint, PR title, base validation)
 - [x] Django project skeleton, settings per environment, Docker files, `.env.example`, CI (ruff, black, mypy, pytest with PostgreSQL and Redis, pip-audit, bandit, contract test)
 - [x] `core`: base model, owner scoping, RFC 9457 handler, pagination, throttles, idempotency, concurrency, MultiFernet, audit, structured logs
 - [x] `accounts`: email + password and Google via django-allauth headless, verification and recovery, consent, timezone, week start, locale, theme, `/me`, export and deletion (items 1 and 15, account part)
@@ -27,7 +27,7 @@ its own.
 - [x] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
 - [x] Translations `es` and `en` complete
 - [x] Deployment scripts, backups and restore for the VPS (`deploy/`, `docs/deployment.md`)
-- [ ] CD workflows: image publish to GHCR and the deploy job (`deploy/scripts/deploy.sh`)
+- [x] CD workflows: image publish to GHCR and the deploy job (`cd-staging.yml`, `cd-production.yml`, `deploy-vps.yml`)
 
 ## Phase 2 and later
 

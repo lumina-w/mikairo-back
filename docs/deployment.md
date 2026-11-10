@@ -150,10 +150,45 @@ when the local ones are newer, `FAKE_PG_IMAGE=postgres:16` takes them from
 the server image. CI runs it in the `deploy-scripts` job with shellcheck and
 `docker compose config`.
 
+## CD workflows
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `cd-staging.yml` | push to `stg` (the daily promotion), or by hand | Builds, scans (Trivy, fails on a fixable CRITICAL) and pushes `stg-<sha>` to GHCR with `shared-cd-docker-publish.yml` of `lumina-w/agents`, then deploys that digest to `kairo-stg` |
+| `cd-production.yml` | push to `main` (merged by the owner by hand), or by hand | Same with `main-<sha>`, deployed to `kairo-prod` |
+| `deploy-vps.yml` | called by both | SSH to the VPS, `git checkout --detach <sha>` of the commit that built the image, `deploy/scripts/deploy.sh <env> <digest>` |
+
+- A manual run with the `digest` input redeploys an image already in GHCR
+  without building (the way to go back to an earlier image from GitHub;
+  `deploy.sh <env> --rollback` does the same on the VPS).
+- The deploy job binds the GitHub Environment `staging` or `production`; add
+  required reviewers to `production` to hold production deploys for an
+  approval. One deploy per environment runs at a time; a newer one waits.
+- Until `VPS_DEPLOY_ENABLED` is `true` in the environment the deploy job only
+  writes a notice, so pushes publish images while the VPS is not ready.
+- Every value is validated before it reaches the remote command (digest,
+  full commit sha, host, user, port, path), the host key is pinned
+  (`StrictHostKeyChecking=yes`) and the key file is removed at the end.
+
+Settings of each GitHub Environment (names only; values never in the
+repository):
+
+| Name | Kind | Description |
+|---|---|---|
+| `VPS_SSH_KEY` | secret | Private key of the deploy user on the VPS (only for this purpose) |
+| `VPS_KNOWN_HOSTS` | secret | `known_hosts` lines of the VPS host key, checked by hand once |
+| `VPS_HOST` | variable | Hostname or address of the VPS |
+| `VPS_USER` | variable | Deploy user (member of the `docker` group, owner of the clone) |
+| `VPS_SSH_PORT` | variable | SSH port, default 22 |
+| `VPS_DEPLOY_PATH` | variable | Absolute path of the repository clone on the VPS |
+| `VPS_DEPLOY_ENABLED` | variable | `true` to deploy; anything else skips |
+
+On the VPS the deploy user needs: the clone with read access to the
+repository (a read-only deploy key), `docker login ghcr.io` with a read-only
+packages token, and the setup of "First setup of an environment".
+
 ## Not covered yet
 
-- The CD workflows that publish the image and call `deploy.sh` over SSH or a
-  self-hosted runner.
 - How staging is exposed on the shared VPS (own ports behind the DNS provider
   or a shared edge proxy); `PROXY_HTTP_PORT` and `PROXY_HTTPS_PORT` allow
   either.
