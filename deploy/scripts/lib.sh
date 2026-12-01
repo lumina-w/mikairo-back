@@ -2,8 +2,8 @@
 # Shared helpers of the deploy, backup and restore scripts. Sourced, never run.
 #
 # Every script takes the environment (`stg` or `prod`) as its first argument
-# and works on the Compose project `kairo-<env>` defined by deploy/compose.yml
-# with the values of deploy/.env.<env>.
+# and works on the Compose project `kairo-<env>` (or KAIRO_COMPOSE_PROJECT)
+# defined by deploy/compose.yml with the values of deploy/.env.<env>.
 
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC2034  # read by the scripts that source this file
@@ -31,7 +31,15 @@ load_env() {
     mode="$(stat -c '%a' "$ENV_FILE")"
     [[ "$mode" =~ ^[0-7]00$ ]] || die "$ENV_FILE must not be readable by group or others (chmod 600)"
     read_env_file "$ENV_FILE"
-    COMPOSE_PROJECT="kairo-$KAIRO_ENV"
+    COMPOSE_PROJECT="${KAIRO_COMPOSE_PROJECT:-kairo-$KAIRO_ENV}"
+    [[ "$COMPOSE_PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "KAIRO_COMPOSE_PROJECT must be a valid Compose project name"
+    PROXY_MODE="${PROXY_MODE:-tls}"
+    export PROXY_MODE
+    case "$PROXY_MODE" in
+        tls) ;;
+        behind-edge) require EDGE_NETWORK EDGE_ALIAS ;;
+        *) die "PROXY_MODE must be tls or behind-edge" ;;
+    esac
 }
 
 # read_env_file <file>: export KEY=value lines literally, the way Compose reads
@@ -53,8 +61,22 @@ read_env_file() {
 
 # compose <args>: docker compose on this environment's project.
 compose() {
+    local files=(-f "$DEPLOY_DIR/compose.yml")
+    if [[ "$PROXY_MODE" == "behind-edge" ]]; then
+        files+=(-f "$DEPLOY_DIR/compose.edge.yml")
+    fi
     docker compose --project-name "$COMPOSE_PROJECT" --project-directory "$DEPLOY_DIR" \
-        --env-file "$ENV_FILE" -f "$DEPLOY_DIR/compose.yml" "$@"
+        --env-file "$ENV_FILE" "${files[@]}" "$@"
+}
+
+# ensure_edge_network: behind-edge mode needs the shared edge's network before
+# the proxy starts; create it (unattached) when the edge is not up yet.
+ensure_edge_network() {
+    [[ "$PROXY_MODE" == "behind-edge" ]] || return 0
+    if ! docker network inspect "$EDGE_NETWORK" >/dev/null 2>&1; then
+        log "creating the edge network $EDGE_NETWORK"
+        docker network create "$EDGE_NETWORK" >/dev/null
+    fi
 }
 
 require() {

@@ -18,7 +18,7 @@ deploy/
   nginx/
     common.conf          # security headers (SR-9) and proxy headers, included by every location
     templates/           # 00-http (ACME, redirect), 10-https (TLS, rate limits, body sizes, admin allowlist, PWA)
-    entrypoint/          # 40-kairo-tls-guard.sh: HTTP only until the certificate exists
+    entrypoint/          # 40-kairo-proxy-mode.sh: servers of PROXY_MODE; HTTP only until the certificate exists
     real-ip/             # cloudflare.conf, generated on the VPS by cloudflare-ips.sh (ignored by git)
   scripts/
     lib.sh               # env loading (never executed by the shell), compose wrapper, health check, alerts
@@ -147,6 +147,28 @@ HTTP-01 challenge still reaches the staging proxy. For that hostname use
 SSL/TLS Full (strict) and keep `/.well-known/acme-challenge/` on HTTP. Open
 8080 and 8443 in the VPS firewall only to Cloudflare's published proxy
 ranges (SR-23); 80 and 443 stay with production.
+
+## Behind a shared edge proxy
+
+On a VPS where another stack already owns ports 80 and 443, set
+`PROXY_MODE=behind-edge` in `deploy/.env.<env>`, with `EDGE_NETWORK` (the
+Docker network of the shared edge) and `EDGE_ALIAS` (the name the edge uses
+to reach this proxy). `scripts/lib.sh` then adds `compose.edge.yml`: the proxy
+publishes no host port and joins `EDGE_NETWORK` as `EDGE_ALIAS`;
+`scripts/deploy.sh` creates the network when it does not exist yet. The proxy
+serves the application on port 80 only (`templates/20-edge.conf.template`).
+
+The edge owns the certificate of `APP_DOMAIN` (`scripts/certificate.sh`
+refuses to run in this mode) and must, for that hostname:
+
+- proxy to `http://<EDGE_ALIAS>:80` through a variable and `resolver
+  127.0.0.11`, so the edge still starts while this stack is down;
+- set `Host`, `X-Forwarded-Proto https` and `X-Real-IP` to the visitor
+  address (resolving Cloudflare itself). Requests without `X-Real-IP` get a
+  400, and the admin allowlist is checked against that address.
+
+`KAIRO_COMPOSE_PROJECT` overrides the Compose project name (default
+`kairo-<env>`), for a VPS that names its stacks differently.
 
 ## Behind Cloudflare
 

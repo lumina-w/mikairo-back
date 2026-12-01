@@ -114,6 +114,10 @@ jobs:
             FRONT_IMAGE="example.invalid/kairo-front@sha256:$(printf '0%.0s' {1..64})" \
             docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
             -f compose.yml --profile tools config --quiet
+          sed -i 's/^PROXY_MODE=tls$/PROXY_MODE=behind-edge/; s/^EDGE_NETWORK=$/EDGE_NETWORK=ci-edge/; s/^EDGE_ALIAS=$/EDGE_ALIAS=ci-proxy/' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml -f compose.edge.yml --profile tools config --quiet
           rm -f .env.stg
 
       - name: Deploy, backup and restore tests
