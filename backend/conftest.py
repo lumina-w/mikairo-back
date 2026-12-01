@@ -1,5 +1,6 @@
 import os
 import re
+from datetime import UTC, datetime
 from urllib.parse import unquote
 
 import pytest
@@ -19,6 +20,14 @@ def _isolation(settings, tmp_path):
     cache.clear()
     yield
     cache.clear()
+
+
+@pytest.fixture
+def mid_month(monkeypatch):
+    """Pin "now" to mid-month so "the last few days" always fall inside the current month."""
+    now = datetime(2026, 11, 18, 12, tzinfo=UTC)
+    monkeypatch.setattr("django.utils.timezone.now", lambda: now)
+    return now
 
 
 @pytest.fixture
