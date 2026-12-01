@@ -200,7 +200,7 @@ class TestListUpdateDelete:
 
 
 class TestStatsAndHistory:
-    def test_stats_for_the_week(self, auth_client, water, today):
+    def test_stats_for_the_week(self, mid_month, auth_client, water, today):
         for n in range(1, 4):
             auth_client.post(URL, payload(water, today - timedelta(days=n), value=2))
         body = auth_client.get(

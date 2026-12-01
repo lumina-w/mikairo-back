@@ -32,7 +32,7 @@ def setup(user):
     return water, quit_, health, today
 
 
-def test_summary(auth_client, user, setup):
+def test_summary(mid_month, auth_client, user, setup):
     body = auth_client.get("/api/v1/dashboard/summary", {"period": "month"}).json()
     assert body["period"] == "month" and body["range_start"].endswith("-01")
     assert body["periods_due"] > 0 and 0 <= body["compliance_rate"] <= 1
