@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Stand-in for `docker` in deploy/tests/run.sh. It records every call in
+# $FAKE_DOCKER_LOG and runs `docker compose exec -T db <command>` against the
+# local PostgreSQL of the test run (PGHOST, PGPORT, PGPASSWORD), so backups
+# and restores are real. Set FAKE_PG_IMAGE (for example postgres:16) to run
+# those client tools from that image when the local ones are of another major
+# version. Failures are injected with FAKE_FAIL_<STEP>=1.
+set -euo pipefail
+
+printf '%s\n' "$*" >>"${FAKE_DOCKER_LOG:?}"
+[[ "${1:-}" == "compose" ]] || { echo "fake-docker: only compose is supported" >&2; exit 1; }
+shift
+
+# Skip the global options up to the subcommand.
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --project-name | --project-directory | --env-file | -f) shift 2 ;;
+        *) break ;;
+    esac
+done
+sub="${1:-}"
+shift || true
+
+case "$sub" in
+    pull | stop | restart) exit 0 ;;
+    ps)
+        # `ps --all --format '{{.Service}} {{.State}} {{.Health}}'`
+        printf '%b' "${FAKE_PS:-proxy running\napi running healthy\nworker running healthy\nbeat running healthy\ndb running healthy\nredis running healthy\n}"
+        exit 0
+        ;;
+    up)
+        # The image of the app services must be pinned by digest.
+        if [[ " $* " =~ " api " ]]; then
+            [[ "${API_IMAGE:-}" =~ @sha256:[0-9a-f]{64}$ ]] || { echo "fake-docker: API_IMAGE not pinned" >&2; exit 1; }
+            printf 'up-app %s\n' "$API_IMAGE" >>"$FAKE_DOCKER_LOG"
+            if [[ "${FAKE_FAIL_UP:-0}" == "1" && "$API_IMAGE" == *"${FAKE_FAIL_DIGEST:-}" ]]; then exit 1; fi
+        fi
+        exit 0
+        ;;
+    run)
+        [[ "${1:-}" == "--rm" ]] && shift
+        [[ "${1:-}" == "migrate" && "${FAKE_FAIL_MIGRATE:-0}" == "1" ]] && exit 1
+        exit 0
+        ;;
+    exec)
+        [[ "${1:-}" == "-T" ]] && shift
+        service="$1"
+        shift
+        case "$service" in
+            db)
+                # The PostgreSQL client tools of the server's version, as on the VPS
+                # where they run inside the db container. With FAKE_PG_IMAGE the
+                # tools come from that image (CI); otherwise from the local PATH.
+                if [[ -n "${FAKE_PG_IMAGE:-}" ]]; then
+                    exec "${FAKE_REAL_DOCKER:?}" run --rm -i --network host \
+                        -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD "$FAKE_PG_IMAGE" "$@"
+                fi
+                exec "$@"
+                ;;
+            proxy)
+                if [[ "${1:-}" == "nginx" && "${2:-}" == "-t" && "${FAKE_FAIL_NGINX_TEST:-0}" == "1" ]]; then
+                    exit 1
+                fi
+                if [[ "${1:-}" == "wget" ]]; then
+                    if [[ "${FAKE_FAIL_HEALTH:-0}" == "1" && "${API_IMAGE:-}" == *"${FAKE_FAIL_DIGEST:-}" ]]; then
+                        exit 1
+                    fi
+                fi
+                exit 0
+                ;;
+        esac
+        exit 0
+        ;;
+    *)
+        echo "fake-docker: unsupported subcommand $sub" >&2
+        exit 1
+        ;;
+esac

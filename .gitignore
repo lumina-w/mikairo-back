@@ -1,0 +1,69 @@
+# Environment
+.env
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Django
+*.sqlite3
+media/
+staticfiles/
+logs/*.log
+
+# Data exports and backups never belong in git
+exports/
+*.dump
+*.sql.gz
+
+# Node (only for @lumina-w/dev-standards)
+node_modules/
+
+# IDE and OS
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Claude Code local settings and hook symlinks from @lumina-w/dev-standards
+.claude/settings.local.json
+.claude/worktrees/
+.claude/hooks/guard_protected_commit.sh
+.claude/hooks/guard_branch_scoped_git.sh
+.claude/hooks/guard_merge_confirmation.sh
+
+# Runtime data (exports) of local runs
+var/
+
+# Local Redis snapshots
+*.rdb
+
+# Deployment: per-environment values and state on the VPS
+deploy/.env.*
+deploy/state/
+deploy/front-dist/
+
+# Generated on the VPS by deploy/scripts/cloudflare-ips.sh
+deploy/nginx/real-ip/*.conf

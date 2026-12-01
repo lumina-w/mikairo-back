@@ -1,0 +1,131 @@
+# Environment variables
+
+Last updated: 10-11-2026
+
+Variables the backend will read. Names and descriptions only: values live in
+the VPS `.env` files and the CI secret stores, never in a repository. When the
+project exists, `.env.example` carries the same names with placeholder values,
+and every change here updates it in the same PR. Deployment view:
+`kairo-docs/docs/deployment/vps-hostinger.md`.
+
+Legend: **S** secret, **C** configuration (not secret), **R** required in
+production.
+
+## Django
+
+| Variable | Kind | Description |
+|---|---|---|
+| `DJANGO_SETTINGS_MODULE` | C, R | `config.settings.production` (staging and production), `local`, `test`; `ci` is the alias the shared CI uses |
+| `SECRET_KEY` | S, R | Django secret key |
+| `DEBUG` | C | Always false outside local development |
+| `ALLOWED_HOSTS` | C, R | Hostnames served (`APP_DOMAIN` in production, `STAGING_APP_DOMAIN` in staging) |
+| `CSRF_TRUSTED_ORIGINS` | C, R | The PWA origin only |
+| `CORS_ALLOWED_ORIGINS` | C, R | The PWA origin only (SR-14) |
+| `APP_NAME` | C, R | Product name shown in emails and messages; single place to rename the product |
+| `APP_URL` | C, R | Public URL of the PWA, used in email links and allauth frontend URLs |
+| `ADMIN_URL_PATH` | C, R | Path of the Django Admin (production refuses to start without it) |
+| `PRIVACY_POLICY_VERSION` | C | Version the signup must accept, default `1`; served as `privacy_policy_version` in `GET /meta/enums` |
+| `REAUTH_MAX_AGE_SECONDS` | C | How recent a reauthentication must be for `DELETE /me`, default 300 |
+| `SECURE_SSL_REDIRECT` | C | Default true in production; the proxy terminates TLS |
+| `SECURE_HSTS_SECONDS` | C | Default one year |
+| `SESSION_COOKIE_SECURE`, `CSRF_COOKIE_SECURE` | C | Forced true in production |
+| `DEFAULT_LANGUAGE` | C | `es` or `en`, fallback when no preference exists |
+| `SESSION_COOKIE_AGE` | C | Session lifetime in seconds (SR-4) |
+| `LOG_LEVEL` | C | Logging level |
+
+## Database and cache
+
+| Variable | Kind | Description |
+|---|---|---|
+| `DATABASE_URL` | S, R | PostgreSQL connection URL; without it the settings read `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` (what the shared CI sets) |
+| `DB_CONN_MAX_AGE` | C | Persistent connection seconds, default 60 |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | Used by the Compose `postgres` service and to build `DATABASE_URL` there |
+| `REDIS_URL` | S, R | Redis URL for cache, sessions and throttling (locmem without it) |
+| `CELERY_BROKER_URL` | S, R | Celery broker (Redis) |
+| `CELERY_RESULT_BACKEND` | S, R | Celery result backend (Redis) |
+
+## Authentication and Google sign-in
+
+| Variable | Kind | Description |
+|---|---|---|
+| `GOOGLE_OAUTH_CLIENT_ID` | C, R | OAuth client for sign-in (scopes `openid email profile`) |
+| `GOOGLE_OAUTH_CLIENT_SECRET` | S, R | Its secret |
+
+## Calendar integration
+
+| Variable | Kind | Description |
+|---|---|---|
+| `GOOGLE_CALENDAR_CLIENT_ID` | C, R | OAuth client for the calendar connection (`calendar.readonly`) |
+| `GOOGLE_CALENDAR_CLIENT_SECRET` | S, R | Its secret |
+| `GOOGLE_CALENDAR_REDIRECT_URI` | C, R | Exact callback URI registered with Google |
+| `CALENDAR_TOKEN_KEYS` | S, R | Fernet keys for OAuth tokens at rest, comma separated, newest first (MultiFernet, SR-11); never stored in the database or backups |
+| `CALENDAR_SYNC_INTERVAL_MINUTES` | C | Incremental sync interval, default 15 |
+| `CALENDAR_WINDOW_PAST_DAYS` | C | Cached window into the past, default 30 |
+| `CALENDAR_WINDOW_FUTURE_DAYS` | C | Cached window into the future, default 60 |
+
+## Email (Brevo)
+
+| Variable | Kind | Description |
+|---|---|---|
+| `BREVO_API_KEY` | S, R | Brevo transactional API key (django-anymail) |
+| `EMAIL_BACKEND` | C | Console by default outside production; production uses the anymail Brevo backend |
+| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`kairo.co`) |
+| `EMAIL_FROM_NAME` | C | Sender name (defaults to `APP_NAME`) |
+| `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails (`contact@luminaw.co` for now) |
+
+## Gamification parameters
+
+| Variable | Kind | Description |
+|---|---|---|
+| `COINS_PER_MINIMUM` | C | Coins for a period that closes meeting the minimum (R18), 5 |
+| `COINS_PER_TARGET` | C | Extra coins when it also meets the target (R18), 5 |
+| `STREAK_FREEZE_PRICE` | C | Price of a streak freeze (R19), 100 |
+| `STREAK_FREEZE_WINDOW_HOURS` | C | Hours after a period closes to protect it (R19), 48 |
+| `STREAK_FREEZE_MAX_AVAILABLE` | C | Most freezes with status `available` a user can hold (R19), 3; a purchase at the limit answers `422 freeze_limit_reached` |
+| `AT_RISK_ELAPSED_RATIO` | C | Elapsed share of a period after which a habit is at risk, default 0.7 (R10) |
+
+## Security and audit
+
+| Variable | Kind | Description |
+|---|---|---|
+| `AUDIT_HASH_KEY` | S, R | HMAC key for the IP and user agent hashes of `AuditLog` |
+
+## Sync, exports and limits
+
+| Variable | Kind | Description |
+|---|---|---|
+| `SYNC_MAX_OPERATIONS` | constant | Operations per push, 500; fixed by the contract (`maxItems`), not read from the environment |
+| `IMPORT_TTL_HOURS` | C | Lifetime of a CSV import job before confirm (R20), default 24 |
+| `TOMBSTONE_RETENTION_DAYS` | C | Retention of soft deletes, default 90 |
+| `EXPORT_STORAGE_PATH` | C | Directory for export archives (outside the web root) |
+| `EXPORT_LINK_TTL_HOURS` | C | Lifetime of an export download link, default 72 |
+| `ACCOUNT_DELETION_GRACE_DAYS` | C | Grace period before deletion runs, default 7 |
+| `API_RATE_LIMITS` | C | Overrides of the DRF throttle scopes as `scope=rate` pairs (`anon`, `user`, `sync`, `calendar_sync`, `calendar_connect`, `export`, `import`, `purchase`, `account_delete`) |
+
+## Deployment, proxy and backups
+
+Read by `deploy/compose.yml` and `deploy/scripts/` from `deploy/.env.<env>`
+on the VPS (template: `deploy/env.example`; runbook: `docs/deployment.md`).
+The application never reads them.
+
+| Variable | Kind | Description |
+|---|---|---|
+| `API_IMAGE_REPOSITORY` | C, R | Registry path of the backend image without tag; `deploy.sh` appends `@<digest>` |
+| `APP_DOMAIN` | C, R | Hostname the proxy serves and the certificate covers |
+| `ACME_EMAIL` | C, R | Contact for Let's Encrypt |
+| `PROXY_HTTP_PORT`, `PROXY_HTTPS_PORT` | C | Published ports, default 80 and 443; staging uses others on the shared VPS |
+| `FRONT_DIST_PATH` | C | Host directory with the PWA build, default `deploy/front-dist` |
+| `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
+| `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |
+| `BACKUP_DIR` | C, R | Local directory of the encrypted dumps and the cron logs |
+| `BACKUP_REMOTE` | C, R in production | rclone destination of the off-VPS copy (SR-25) |
+| `BACKUP_RETENTION_DAYS` | C | Local and remote retention, default 30 |
+| `BACKUP_ALERT_EMAIL` | C | Receives failed backup and deploy alerts (sent with `BREVO_API_KEY`) |
+| `GUNICORN_WORKERS`, `CELERY_CONCURRENCY` | C | Process sizing, default 3 and 2 |
+| `STATUS_DISK_LIMIT`, `STATUS_MEMORY_MIN_MB` | C | Thresholds of the daily status email, default 85 % and 256 MB |
+
+## Never in this list
+
+Hostnames, IPs, account identifiers or real values. If a new variable is a
+secret, mark it **S** and add it to the CI secret store of the environment,
+never to a workflow file.

@@ -1,0 +1,27 @@
+# Local hooks mirroring CI (pre-commit install). The git flow hooks come from
+# @lumina-w/dev-standards (setup.sh), not from this file.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.0
+    hooks:
+      - id: ruff
+  - repo: https://github.com/psf/black-pre-commit-mirror
+    rev: 26.10.1
+    hooks:
+      - id: black
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: detect-private-key
+  - repo: local
+    hooks:
+      - id: bandit
+        name: bandit
+        entry: bandit -q -r backend --exclude */tests/*,*/migrations/*,*/conftest.py
+        language: system
+        pass_filenames: false
+        types: [python]
