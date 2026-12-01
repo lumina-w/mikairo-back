@@ -14,7 +14,7 @@ jobs:
   pr-title:
     uses: lumina-w/agents/.github/workflows/shared-pr-title.yml@v4
     with:
-      runner-label: '["self-hosted", "build", "lumina-w"]'
+      runner-label: ubuntu-latest
       dev-standards-ref: v0.6.0
     secrets:
       DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}
