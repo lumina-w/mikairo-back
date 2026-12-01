@@ -49,7 +49,9 @@ services:
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
       ADMIN_URL_PATH: ${ADMIN_URL_PATH:?set ADMIN_URL_PATH}
-      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH)$$"
+      # Empty in tls mode, where 20-edge.conf is disabled after rendering.
+      EDGE_SUBNET: ${EDGE_SUBNET:-}
+      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH|EDGE_SUBNET)$$"
       PROXY_MODE: ${PROXY_MODE:-tls}
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro

@@ -37,7 +37,10 @@ load_env() {
     export PROXY_MODE
     case "$PROXY_MODE" in
         tls) ;;
-        behind-edge) require EDGE_NETWORK EDGE_ALIAS ;;
+        behind-edge)
+            require EDGE_NETWORK EDGE_ALIAS EDGE_SUBNET
+            valid_ipv4_cidr "$EDGE_SUBNET" || die "EDGE_SUBNET must be an IPv4 network such as 172.30.30.0/24"
+            ;;
         *) die "PROXY_MODE must be tls or behind-edge" ;;
     esac
 }
@@ -70,13 +73,30 @@ compose() {
 }
 
 # ensure_edge_network: behind-edge mode needs the shared edge's network before
-# the proxy starts; create it (unattached) when the edge is not up yet.
+# the proxy starts; create it (unattached) on EDGE_SUBNET when the edge is not
+# up yet. The proxy trusts X-Real-IP only from EDGE_SUBNET, so an existing
+# network on any other subnet is refused instead of silently breaking the
+# visitor address.
 ensure_edge_network() {
     [[ "$PROXY_MODE" == "behind-edge" ]] || return 0
-    if ! docker network inspect "$EDGE_NETWORK" >/dev/null 2>&1; then
-        log "creating the edge network $EDGE_NETWORK"
-        docker network create "$EDGE_NETWORK" >/dev/null
+    local subnets
+    if subnets="$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$EDGE_NETWORK" 2>/dev/null)"; then
+        [[ " $subnets " == *" $EDGE_SUBNET "* ]] \
+            || die "network $EDGE_NETWORK has subnet(s) '${subnets% }', expected $EDGE_SUBNET"
+    else
+        log "creating the edge network $EDGE_NETWORK ($EDGE_SUBNET)"
+        docker network create --driver bridge --subnet "$EDGE_SUBNET" "$EDGE_NETWORK" >/dev/null
     fi
+}
+
+# valid_ipv4_cidr <value>: a.b.c.d/n with octets 0-255 and n 8-30.
+valid_ipv4_cidr() {
+    local IFS=. octet
+    [[ "${1:-}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]{1,2})$ ]] || return 1
+    (( BASH_REMATCH[2] >= 8 && BASH_REMATCH[2] <= 30 )) || return 1
+    for octet in ${1%/*}; do
+        (( 10#$octet <= 255 )) || return 1
+    done
 }
 
 require() {

@@ -27,6 +27,13 @@ case "${PROXY_MODE:-tls}" in
         fi
         ;;
     behind-edge)
+        case "${EDGE_SUBNET:-}" in
+            */*) ;;
+            *)
+                echo "kairo: PROXY_MODE=behind-edge needs EDGE_SUBNET (the edge network, e.g. 172.30.30.0/24)" >&2
+                exit 1
+                ;;
+        esac
         disable 00-http.conf
         disable 10-https.conf
         ;;

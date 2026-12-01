@@ -152,10 +152,16 @@ ranges (SR-23); 80 and 443 stay with production.
 
 On a VPS where another stack already owns ports 80 and 443, set
 `PROXY_MODE=behind-edge` in `deploy/.env.<env>`, with `EDGE_NETWORK` (the
-Docker network of the shared edge) and `EDGE_ALIAS` (the name the edge uses
-to reach this proxy). `scripts/lib.sh` then adds `compose.edge.yml`: the proxy
+Docker network of the shared edge), `EDGE_ALIAS` (the name the edge uses
+to reach this proxy) and `EDGE_SUBNET` (the fixed IPv4 subnet of that
+network). `scripts/lib.sh` then adds `compose.edge.yml`: the proxy
 publishes no host port and joins `EDGE_NETWORK` as `EDGE_ALIAS`;
-`scripts/deploy.sh` creates the network when it does not exist yet. The proxy
+`scripts/deploy.sh` creates the network on `EDGE_SUBNET` when it does not
+exist yet and refuses one on another subnet. The proxy trusts `X-Real-IP`
+only from `EDGE_SUBNET`. On a VPS where the edge's owner creates the edge
+networks (the usual case), creating it here is only a fallback: the network
+is external to the Compose project, so `down` never removes it, and an
+existing network on another subnet aborts the deploy. The proxy
 serves the application on port 80 only (`templates/20-edge.conf.template`).
 
 The edge owns the certificate of `APP_DOMAIN` (`scripts/certificate.sh`
