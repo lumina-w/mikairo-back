@@ -1,0 +1,146 @@
+name: CI
+
+# Thin callers of lumina-w/agents (shared-ci-django.yml,
+# shared-security-audit-python.yml, shared-gitleaks.yml) plus one job of this
+# repo, `quality`, for what the shared workflow does not run: mypy, the Redis
+# tests and the coverage gate on services/ and selectors/. The schema contract
+# test runs inside pytest in both test jobs.
+on:
+  pull_request:
+    branches: [main, stg, dev]
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    uses: lumina-w/agents/.github/workflows/shared-ci-django.yml@v4
+    with:
+      python-version: '3.12'
+      requirements-file: backend/requirements/dev.txt
+      # Relative to working-directory (backend/). The api, worker and beat
+      # services share one image, so building api proves it.
+      compose-file: ../docker-compose.yml
+      compose-services: api
+
+  quality:
+    name: Types, Redis tests and coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.test
+      DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
+      REDIS_URL: redis://localhost:6379/0
+      # Every contract operation is served: a missing one fails the build.
+      CONTRACT_REQUIRE_COMPLETE: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: backend/requirements/dev.txt
+
+      - name: Install dependencies
+        run: pip install -r backend/requirements/dev.txt
+
+      - name: mypy
+        run: mypy backend
+
+      - name: pytest with coverage
+        run: python -m pytest --cov --cov-report=term -q
+
+      - name: Coverage of services and selectors (minimum 85 %)
+        run: coverage report --include='backend/*/services/*,backend/*/selectors/*' --fail-under=85
+
+  deploy-scripts:
+    name: Deploy scripts (shellcheck, compose config, backup and restore tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: test_db
+          POSTGRES_USER: test_user
+          POSTGRES_PASSWORD: test_pass
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U test_user -d test_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: '5432'
+      PGUSER: test_user
+      PGPASSWORD: test_pass
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install age and shellcheck
+        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck
+
+      - name: shellcheck
+        run: shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker deploy/nginx/entrypoint/*.sh
+
+      - name: Compose file is valid
+        working-directory: deploy
+        run: |
+          install -m 600 env.example .env.stg
+          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci-only/' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml --profile tools config --quiet
+          rm -f .env.stg
+
+      - name: Deploy, backup and restore tests
+        # The runner's client tools are newer than the PostgreSQL 16 server;
+        # take them from the server image, as the VPS does inside the db container.
+        env:
+          FAKE_PG_IMAGE: postgres:16
+        run: deploy/tests/run.sh
+
+  audit:
+    uses: lumina-w/agents/.github/workflows/shared-security-audit-python.yml@v4
+    with:
+      python-version: '3.12'
+      working-directory: backend
+      requirements-file: requirements/base.txt
+      bandit-path: backend
+      bandit-exclude: '*/tests/*,*/migrations/*,*/.venv/*,*/venv/*,*/conftest.py'
+      bandit-blocking: true
+
+  gitleaks:
+    uses: lumina-w/agents/.github/workflows/shared-gitleaks.yml@v4
+    # gitleaks-action lists the PR's commits to scan only the diff, which
+    # needs pull-requests: read. GITLEAKS_LICENSE has to exist in both the
+    # Actions and the Dependabot secret stores (see shared-gitleaks.yml).
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      runner-label: ubuntu-latest
+    secrets:
+      GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

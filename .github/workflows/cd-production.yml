@@ -1,0 +1,77 @@
+name: CD production
+
+# Every push to `main` (the stg -> main promotion, always merged by the owner
+# by hand) builds the backend image, scans it with Trivy and pushes it to GHCR
+# as `main-<sha>` through the shared workflow of lumina-w/agents, then deploys
+# that digest to the `kairo-prod` project on the VPS (deploy-vps.yml). Add
+# required reviewers to the `production` GitHub Environment to hold the
+# deploy for an approval.
+#
+# Manual run (Actions, "Run workflow" on `main`): with `digest` it redeploys an
+# image already in GHCR, for example to go back to an earlier one, without
+# building; without it, it builds and deploys the branch head.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      digest:
+        description: Existing image digest to redeploy (sha256:...). Empty builds the branch head
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cd-production
+  cancel-in-progress: false
+
+jobs:
+  guard:
+    name: Check the branch and the input
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    outputs:
+      build: ${{ steps.check.outputs.build }}
+    steps:
+      - id: check
+        env:
+          REF: ${{ github.ref }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          [[ "$REF" == "refs/heads/main" ]] || { echo "::error::CD production only runs on main (got $REF)"; exit 1; }
+          if [[ -n "$DIGEST" ]]; then
+            [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::digest must be sha256: and 64 lowercase hex characters"; exit 1; }
+            echo "build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "build=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    name: Build, scan and push the image
+    needs: guard
+    if: needs.guard.outputs.build == 'true'
+    uses: lumina-w/agents/.github/workflows/shared-cd-docker-publish.yml@v4
+    permissions:
+      contents: read
+      packages: write
+    with:
+      context: backend
+      tag-prefix: main
+
+  deploy:
+    name: Deploy to production
+    needs: [guard, publish]
+    # Runs after a build, or alone for a manual redeploy of an existing digest.
+    if: >-
+      always() && needs.guard.result == 'success' &&
+      (needs.publish.result == 'success' ||
+       (needs.publish.result == 'skipped' && needs.guard.outputs.build == 'false'))
+    uses: ./.github/workflows/deploy-vps.yml
+    with:
+      environment: production
+      target: prod
+      digest: ${{ needs.publish.outputs.digest || inputs.digest }}
+      sha: ${{ github.sha }}

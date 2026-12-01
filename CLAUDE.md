@@ -1,0 +1,132 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in `kairo-back`, the Django API of
+Kairo by Lúmina W. `AGENTS.md` carries the same rules in a
+generic form for other agents; the two never contradict each other. This file
+wins over `~/.claude/CLAUDE.md` where they overlap.
+
+## Status
+
+Build phase, opened by the owner on 09-11-2026 with the approved API contract
+(`contract/openapi.yaml`, ADR 0012 in `kairo-docs`). Every MVP module of the
+API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
+`integrations`, `focus`, `gamification`, `notifications`, `reports`,
+`imports`) and every contract operation is served; CI runs the contract test
+with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
+live in `deploy/` and the CD workflows in `.github/workflows/cd-*.yml` and
+`deploy-vps.yml` (runbook: `docs/deployment.md`). Still open: the GitHub
+settings listed in `docs/ROADMAP.md`.
+
+## Read before acting
+
+1. `kairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
+2. `kairo-docs/docs/product/mvp-scope.md` and
+   `kairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
+3. `kairo-docs/docs/architecture/backend-modules.md`,
+   `kairo-docs/docs/data-model/erd.md`, `kairo-docs/docs/api/README.md` and
+   `kairo-docs/docs/api/openapi.yaml`.
+4. `kairo-docs/docs/security/security-requirements.md` (SR-1 to SR-26) and
+   `kairo-docs/docs/security/threat-model.md`.
+5. This repository's `docs/architecture.md`, `docs/environment.md`,
+   `docs/security.md` and the latest `docs/checkpoints/` file.
+
+## Scope
+
+- Django project, apps, Celery tasks, the implementation of the OpenAPI design,
+  Docker files of the API stack, deploy scripts.
+- Never: frontend assets, landing content, product-wide documentation (that is
+  `kairo-docs`).
+
+## Rules
+
+- **MVP only.** Nothing outside `kairo-docs/docs/product/mvp-scope.md`. No
+  Phase 2 work (push from server, PDF reports, garden, AI chatbot, Google Fit,
+  Microsoft Calendar, `.xlsx` import, projects and tasks) and no placeholder
+  code for it.
+- **English only** in code, comments, docs, commits and PRs. User-facing text
+  (validation messages, problem details, emails, milestone and report text)
+  goes through Django translations in `es` and `en`.
+- **Security first.** Every queryset is scoped to `request.user`; an object of
+  another user answers 404. `user` never comes from the request body.
+  Serializers whitelist writable fields. OAuth tokens are encrypted at rest
+  and never serialized or logged. No secret in code; environment variables
+  only.
+- **Design before code.** A new or changed endpoint updates
+  `kairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
+  `contract/` (byte-identical, `SHA256SUMS`). `core/tests/test_contract.py`
+  fails when the served schema differs from it.
+- **Layers.** Business rules in each app's `services/` package, read queries
+  beyond a filtered queryset in `selectors/`; views and serializers stay thin;
+  Celery tasks call services. UUID primary keys, descriptive migration names.
+- **Shared building blocks** live in `core`: `errors.ApiError` and its codes,
+  `permissions.OwnerScopedMixin`, the pagination classes, `idempotency.idempotent`,
+  `concurrency.ensure_not_stale`, `audit.record`, `crypto` (MultiFernet) and
+  `registry` (export sections, deletion and purge hooks, cleaners). A new app
+  uses them instead of its own versions.
+- **Errors** are RFC 9457 problem details through one exception handler.
+- **The product name** comes from the `APP_NAME` setting; never hardcode
+  "Kairo".
+- **Conventional Commits** with a mandatory scope; no em dashes; dates
+  `DD-MM-YYYY` in documentation.
+
+## Commands
+
+From the repository root with the virtualenv active
+(`pip install -r backend/requirements/dev.txt`), PostgreSQL in
+`DATABASE_URL` (tests need PostgreSQL) and `DJANGO_SETTINGS_MODULE` as noted.
+
+| What | Command |
+|---|---|
+| Tests | `python -m pytest -q` (settings `config.settings.test`; `REDIS_URL` enables the Redis tests) |
+| Coverage gate | `python -m pytest --cov -q && coverage report --include='backend/*/services/*,backend/*/selectors/*' --fail-under=85` |
+| Lint | `ruff check .` |
+| Format check | `black --check .` |
+| Types | `DJANGO_SETTINGS_MODULE=config.settings.test mypy backend` |
+| Django system check | `cd backend && python manage.py check` |
+| Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
+| Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
+| Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
+| Local stack | `cp .env.example .env && docker compose up --build` (api on `127.0.0.1:8000`) |
+| Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
+
+CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
+migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
+PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
+`docker compose config`, deploy, backup and restore tests), `audit`
+(pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
+to `stg`) and `cd-production.yml` (push to `main`) publish the image through
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`.
+
+## Working here
+
+**Allowed without asking:** reading files, `git status`, `git log`,
+`git diff`, `git branch -a`, and the commands above.
+
+**Never do:** push to `dev`, `stg` or `main`; merge; commit `.env` or real
+values; run deploy or restore scripts against a non-local environment; create
+endpoints without user scoping; write business logic in views or serializers;
+start Phase 2 work; copy TerraCore code or content.
+
+## Done criteria
+
+`kairo-docs/docs/quality/definition-of-done.md`, "For application code": the
+commands above green locally (tests, coverage gate, ruff, black, mypy, check,
+migrations, bandit), the contract test green, and this file, `docs/` and
+`.env.example` updated when the change touches dependencies, models,
+endpoints, settings or CI.
+
+## Git
+
+### Shared git flow
+
+<!-- shared-git-flow:start -->
+
+@.claude/shared-git-flow.md
+
+<!-- shared-git-flow:end -->
+
+`.commitlintrc.json` extends `@lumina-w/dev-standards/commitlint` and the
+shared flow callers of `lumina-w/agents` live in `.github/workflows/`,
+byte-identical to the other Lúmina W repos. Local hooks: run
+`bash <path to dev-standards>/setup.sh` once per clone. GitHub settings that
+are still pending: `CONTRIBUTING.md`.

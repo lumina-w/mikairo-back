@@ -1,0 +1,67 @@
+# Tool configuration only: kairo-back is not a distributable package.
+# Dependencies live in backend/requirements/ (base.txt for the image,
+# dev.txt for tooling and tests).
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+extend-exclude = "/migrations/"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["backend/*/migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF"]
+ignore = [
+    "E501",   # black owns line length
+    "RUF012", # Django and DRF class attributes are mutable by design
+    "DJ001",  # nullable text fields are deliberate: the contract returns null, not ""
+]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/**/tests/**" = ["S101", "S105", "S106", "S311"]
+"backend/conftest.py" = ["S101", "S105"]
+"backend/config/settings/*.py" = ["F403", "F405"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["config", "core", "accounts", "categories", "habits", "tracking", "integrations", "focus", "gamification", "notifications", "reports", "imports", "conftest"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "backend"
+plugins = ["mypy_django_plugin.main", "mypy_drf_plugin.main"]
+strict_optional = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true
+exclude = ["/migrations/", "/tests/"]
+
+[tool.django-stubs]
+django_settings_module = "config.settings.test"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+pythonpath = ["backend"]
+testpaths = ["backend"]
+python_files = ["test_*.py"]
+addopts = "--strict-markers -p no:cacheprovider"
+markers = [
+    "redis: needs a real Redis server (REDIS_URL); skipped when it is not set",
+]
+filterwarnings = ["error::DeprecationWarning:accounts.*", "error::DeprecationWarning:core.*"]
+
+[tool.coverage.run]
+source = ["backend"]
+branch = true
+omit = ["*/migrations/*", "*/tests/*", "backend/config/*", "backend/manage.py", "backend/conftest.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+
+[tool.bandit]
+exclude_dirs = ["backend/*/tests", "backend/*/migrations"]
