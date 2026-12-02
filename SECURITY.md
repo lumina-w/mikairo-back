@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-If you find a vulnerability in Kairo, **do not open a public issue**.
+If you find a vulnerability in Mikairo, **do not open a public issue**.
 
 Preferred channel: **GitHub Private Vulnerability Reporting**. In the
 **Security** tab of the repository, use "Report a vulnerability". This requires
@@ -10,7 +10,7 @@ the option to be enabled in `Settings -> Code security -> Private vulnerability
 reporting`.
 
 Alternative: write to `SUPPORT_EMAIL` (`contact@luminaw.co` for now, see
-`kairo-docs/docs/VARIABLES.md`). Include a description and impact, steps to
+`mikairo-docs/docs/VARIABLES.md`). Include a description and impact, steps to
 reproduce (a proof of concept if possible) and the affected commit or version.
 
 We acknowledge reports within a reasonable time and keep the reporter informed
@@ -31,4 +31,4 @@ once code exists:
 ## Principles
 
 Backend rules: [`docs/security.md`](docs/security.md). Product-wide
-requirements and threat model: `kairo-docs/docs/security/`.
+requirements and threat model: `mikairo-docs/docs/security/`.

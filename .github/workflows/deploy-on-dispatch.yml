@@ -1,6 +1,6 @@
 name: Deploy on front image update
 
-# Triggered by kairo-front's shared-cd-docker-publish.yml (`front-image-updated`)
+# Triggered by mikairo-front's shared-cd-docker-publish.yml (`front-image-updated`)
 # once a new frontend Docker image is built, Trivy-scanned and pushed to GHCR,
 # or manually via workflow_dispatch to deploy or roll back a digest.
 

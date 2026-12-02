@@ -1,4 +1,4 @@
-# en translations of kairo-back.
+# en translations of mikairo-back.
 msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"

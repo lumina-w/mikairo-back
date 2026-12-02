@@ -45,7 +45,7 @@ api_digest="$(cat "$STATE_DIR/$KAIRO_ENV.digest" 2>/dev/null || true)"
 if valid_digest "$api_digest" && [[ -n "${API_IMAGE_REPOSITORY:-}" ]]; then
     export API_IMAGE="$API_IMAGE_REPOSITORY@$api_digest"
 elif [[ -z "${API_IMAGE:-}" ]]; then
-    export API_IMAGE="${API_IMAGE_REPOSITORY:-ghcr.io/invalid/kairo-back}@sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    export API_IMAGE="${API_IMAGE_REPOSITORY:-ghcr.io/invalid/mikairo-back}@sha256:0000000000000000000000000000000000000000000000000000000000000000"
 fi
 
 front_health_check() {

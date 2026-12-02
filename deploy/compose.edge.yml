@@ -1,0 +1,18 @@
+# Added by scripts/lib.sh on top of compose.yml when PROXY_MODE=behind-edge:
+# the proxy publishes no port on the host and joins the shared edge's Docker
+# network under EDGE_ALIAS, so the edge proxies http://<EDGE_ALIAS>:80.
+# The network is created by scripts/deploy.sh when it does not exist yet.
+
+services:
+  proxy:
+    ports: !reset []
+    networks:
+      default: {}
+      edge:
+        aliases:
+          - ${EDGE_ALIAS:?set EDGE_ALIAS}
+
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:?set EDGE_NETWORK}
