@@ -14,7 +14,10 @@ API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 `imports`) and every contract operation is served; CI runs the contract test
 with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
 live in `deploy/` and the CD workflows in `.github/workflows/cd-*.yml` and
-`deploy-vps.yml` (runbook: `docs/deployment.md`). Still open: the GitHub
+`deploy-vps.yml` (runbook: `docs/deployment.md`). The `commercial` app
+(MVP item 16, ADR 0015 in `mikairo-docs`) records the account lifecycle
+outbox and the daily activity counts; its internal API for Lúmina OS is
+still pending. Still open: the GitHub
 settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting

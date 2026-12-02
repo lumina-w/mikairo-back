@@ -58,6 +58,7 @@ Every MVP app is built.
 | `notifications` | `Notification` | | Built |
 | `reports` | `WeeklyReport`, dashboard selectors | R10, R11, R17 | Built |
 | `imports` | `ImportJob` | R20 | Built |
+| `commercial` | `CommercialEvent`, `CommercialTombstone`, `ActivityDaily`; account lifecycle outbox from `User` signals, daily activity counts for Lúmina OS | mikairo-docs ADR 0015 | Outbox and activity built; internal API pending |
 
 ## Layers
 

@@ -7,6 +7,20 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Added (internal commercial integration, owner decision of 01-12-2026)
+
+- 01-12-2026: app `commercial` (mikairo-docs ADR 0015, pilot of LW-STD-IPI
+  1.0.1): append-only `CommercialEvent` outbox written from `User` signals in
+  the same transaction as the change (`account.created`, `account.updated`,
+  `account.deleted`, `account.erased`), gap-free `sequence` from
+  `commercial_event_seq` under its own advisory lock, `CommercialTombstone`
+  on purge, daily `ActivityDaily` counts cut at `America/Bogota`
+  (`COMMERCIAL_REPORTING_TIMEZONE`), beat tasks `snapshot-daily-activity`
+  (05:30 UTC) and `prune-commercial-data` (04:45 UTC), and migration
+  `commercial 0002_synthetic_account_events` (one synthetic
+  `account.created` per existing account). `User.save()` now runs inside a
+  transaction. No endpoint yet.
+
 ### Added (deletion cancel, owner decision of 10-11-2026)
 
 - 10-11-2026: a sign-in with valid credentials on an account pending deletion
