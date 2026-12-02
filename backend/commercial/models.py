@@ -75,6 +75,8 @@ class InternalAccessLog(models.Model):
     status = models.PositiveSmallIntegerField()
     record_count = models.PositiveIntegerField(default=0)
     latency_ms = models.PositiveIntegerField(default=0)
+    # `X-Request-ID` of Lúmina OS, or generated here; echoed in every problem (IPI-OBS-05).
+    request_id = models.UUIDField(null=True, blank=True, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
 
     def __str__(self) -> str:

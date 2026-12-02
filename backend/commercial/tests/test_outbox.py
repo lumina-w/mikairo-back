@@ -160,3 +160,48 @@ def test_outbox_lock_refuses_to_run_outside_a_transaction():
 
     with pytest.raises(RuntimeError):
         lock_outbox()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_watermark_waits_for_a_concurrent_writer_and_sequences_commit_in_order():
+    """IPI-TEST-08 / IPI-DATA-04a: no reader sees past an event that can still commit."""
+    import threading
+    import uuid
+
+    from django.db import OperationalError, connections
+
+    holding = threading.Event()
+    release = threading.Event()
+    sequences: dict[str, int] = {}
+
+    def writer(name: str, hold: bool) -> None:
+        try:
+            with transaction.atomic():
+                sequences[name] = record_event("account.updated", uuid.uuid4(), {}).sequence
+                if hold:
+                    holding.set()
+                    release.wait(10)
+        finally:
+            connections.close_all()
+
+    first = threading.Thread(target=writer, args=("first", True))
+    first.start()
+    assert holding.wait(10)
+    second = threading.Thread(target=writer, args=("second", False))
+    second.start()
+    try:
+        with pytest.raises(OperationalError), transaction.atomic():
+            with connection.cursor() as cursor:
+                cursor.execute("SET LOCAL lock_timeout = '300ms'")
+            committed_watermark()
+        assert "second" not in sequences
+    finally:
+        release.set()
+        first.join(10)
+        second.join(10)
+    assert sequences["second"] == sequences["first"] + 1
+    assert committed_watermark() == sequences["second"]
+    assert list(CommercialEvent.objects.values_list("sequence", flat=True)) == [
+        sequences["first"],
+        sequences["second"],
+    ]

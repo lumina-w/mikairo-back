@@ -5,6 +5,7 @@ service, never a user), no public schema (`schema = None`), its own problem
 codes, throttle, statement timeout and access log (SR-27 to SR-30).
 """
 
+import logging
 import time
 from datetime import date, datetime
 from typing import Any
@@ -23,7 +24,13 @@ from rest_framework.views import APIView
 
 from .authentication import ServiceAssertionAuthentication, ServicePrincipal
 from .models import CommercialEventType, InternalAccessLog
-from .problems import InternalProblem, internal_exception_handler
+from .problems import (
+    REQUEST_ID_HEADER,
+    InternalProblem,
+    internal_exception_handler,
+    problem,
+    resolve_request_id,
+)
 from .selectors.accounts import ACTIVE, DELETED, SUSPENDED
 from .selectors.api import account_detail, account_page, activity_rows, event_page
 from .services.activity import EVENT_RETENTION_DAYS
@@ -34,6 +41,8 @@ STANDARD_VERSION = "1.0.2"
 CAPABILITIES = ["accounts", "events", "activity"]
 STATEMENT_TIMEOUT_MS = 5000
 MAX_LIMIT = 500
+
+logger = logging.getLogger(__name__)
 
 
 class HasScope(BasePermission):
@@ -96,6 +105,7 @@ class InternalView(APIView):
     http_method_names = ["get", "head"]
     required_scope: str | None = "commercial.meta:read"
     record_count = 0
+    request_id = ""
 
     def get_exception_handler(self) -> Any:
         return internal_exception_handler
@@ -107,11 +117,20 @@ class InternalView(APIView):
 
     def dispatch(self, request: Any, *args: Any, **kwargs: Any) -> Any:
         started = time.monotonic()
-        with transaction.atomic():
-            with connection.cursor() as cursor:
-                cursor.execute(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}")
-            response = super().dispatch(request, *args, **kwargs)
+        self.request_id = resolve_request_id(request.META.get("HTTP_X_REQUEST_ID"))
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(f"SET LOCAL statement_timeout = {STATEMENT_TIMEOUT_MS}")
+                response = super().dispatch(request, *args, **kwargs)
+        except Exception:
+            # Outside the rolled-back transaction, so the access log row is still written.
+            logger.exception("internal api error", extra={"request_id": self.request_id})
+            response = self.finalize_response(
+                self.request, problem(500, "internal_error", request_id=self.request_id)
+            )
         response["Cache-Control"] = "no-store"
+        response[REQUEST_ID_HEADER] = self.request_id
         if settings.INTERNAL_COMMERCIAL_API_ENABLED:
             self._log(response, started)
         return response
@@ -128,6 +147,7 @@ class InternalView(APIView):
             status=response.status_code,
             record_count=self.record_count,
             latency_ms=int((time.monotonic() - started) * 1000),
+            request_id=self.request_id,
         )
 
 
@@ -212,6 +232,15 @@ class ActivityDailyView(InternalView):
         rows = activity_rows(_date(request, "from"), _date(request, "to"))
         self.record_count = len(rows)
         return Response({"data": rows})
+
+
+class UnknownPathView(InternalView):
+    """Any other path of the namespace: authenticated, then `not_found` as a problem."""
+
+    required_scope = None
+
+    def get(self, request: Request, path: str) -> Response:
+        raise InternalProblem(404, "not_found")
 
 
 class NotSupportedView(InternalView):

@@ -111,9 +111,35 @@ def test_responses_match_the_contract(contract, service):
         assert_matches(contract, node, response.json(), path)
 
 
-def test_problems_match_the_contract(contract, service):
-    body = service("/plans").json()
-    assert_matches(contract, schema(contract, "Problem"), body, "problem")
+def test_problems_match_the_contract(contract, service, make_token, monkeypatch):
+    """IPI-TEST-04: error bodies are valid `Problem` objects, `request_id` included."""
+    from rest_framework.test import APIClient
+
+    from .conftest import BASE
+
+    bodies = {
+        "capability_not_supported": service("/plans"),
+        "not_found": service("/no-such-resource"),
+        "invalid_parameter": service("/accounts", limit=0),
+        "invalid_cursor": service("/events", after="x"),
+        "insufficient_scope": service("/accounts", token=make_token(scope="")),
+        "token_expired": service("/meta", token=make_token(exp=1, iat=0)),
+        "unauthenticated": APIClient().get(f"{BASE}/meta"),
+    }
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
+    bodies["method_not_allowed"] = client.delete(f"{BASE}/meta")
+
+    def boom(*args, **kwargs):
+        raise RuntimeError
+
+    monkeypatch.setattr("commercial.views.committed_watermark", boom)
+    bodies["internal_error"] = service("/health")
+    for code, response in bodies.items():
+        assert response["Content-Type"] == "application/problem+json", code
+        body = response.json()
+        assert body["code"] == code and body["request_id"], code
+        assert_matches(contract, schema(contract, "Problem"), body, f"problem {code}")
 
 
 def test_event_data_is_an_account_snapshot(contract, service):
