@@ -67,6 +67,7 @@ APP_NAME=Kairo
 APP_DOMAIN=app.example.test
 ADMIN_URL_PATH=ops/
 API_IMAGE_REPOSITORY=registry.example.test/kairo-back
+FRONT_IMAGE_REPOSITORY=registry.example.test/kairo-front
 POSTGRES_DB=$db
 POSTGRES_USER=$PGUSER
 POSTGRES_PASSWORD="not used by the fake"
@@ -120,6 +121,17 @@ check "previous image started again" bash -c "tail -n 20 '$FAKE_DOCKER_LOG' | gr
 check "failing migration stops the deploy" bash -c "! FAKE_FAIL_MIGRATE=1 KAIRO_SKIP_BACKUP=1 '$scripts/deploy.sh' stg '$d3' 2>/dev/null"
 check "explicit rollback goes to the previous digest" env KAIRO_SKIP_BACKUP=1 "$scripts/deploy.sh" stg --rollback
 check "rollback recorded" grep -qx "$d1" "$work/state/stg.digest"
+
+# --- frontend deploy
+check "first frontend deploy succeeds" "$scripts/deploy-front.sh" stg "$d1"
+check "frontend digest recorded" grep -qx "$d1" "$work/state/stg.front.digest"
+check "second frontend deploy succeeds" "$scripts/deploy-front.sh" stg "$d2"
+check "previous frontend digest kept" grep -qx "$d1" "$work/state/stg.front.previous"
+check "failing frontend health rolls back" bash -c "! FAKE_FAIL_FRONT_HEALTH=1 FAKE_FAIL_DIGEST='${d3#sha256:}' '$scripts/deploy-front.sh' stg '$d3' 2>/dev/null"
+check "failed frontend digest not recorded" grep -qx "$d2" "$work/state/stg.front.digest"
+check "previous frontend image started again" bash -c "tail -n 20 '$FAKE_DOCKER_LOG' | grep -q '^up-front .*@$d2$'"
+check "explicit frontend rollback goes to the previous digest" "$scripts/deploy-front.sh" stg --rollback
+check "frontend rollback recorded" grep -qx "$d1" "$work/state/stg.front.digest"
 
 # --- restore
 check "restore refuses a non-empty database" bash -c "! '$scripts/restore-db.sh' stg '$backup' --identity '$work/identity.txt' 2>/dev/null"
