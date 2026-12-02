@@ -64,6 +64,10 @@ restore_previous() {
 trap 'log "deploy failed before the new image started"; alert "[$APP_NAME $KAIRO_ENV] deploy failed" "Deploy of $digest failed on $KAIRO_ENV before the new image started. The running version is unchanged."' ERR
 
 export API_IMAGE="$API_IMAGE_REPOSITORY@$digest"
+front_digest="$(cat "$STATE_DIR/$KAIRO_ENV.front.digest" 2>/dev/null || true)"
+if valid_digest "$front_digest" && [[ -n "${FRONT_IMAGE_REPOSITORY:-}" ]]; then
+    export FRONT_IMAGE="$FRONT_IMAGE_REPOSITORY@$front_digest"
+fi
 log "deploying $digest$($rollback && echo ' (rollback)')"
 
 compose pull api
