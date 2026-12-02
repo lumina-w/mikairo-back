@@ -9,6 +9,12 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Changed
 
+- 02-12-2026: LW-STD-IPI 1.1.0 (ADR-013): the internal API can sit behind a
+  private network to Lúmina OS production instead of Cloudflare Access
+  (`INTERNAL_COMMERCIAL_EDGE=private-network`, `INTERNAL_NETWORK`,
+  `INTERNAL_SUBNET`): the proxy serves `/internal/` on port 8081 only to that
+  subnet and Django requires its hop header. Production only; staging has no
+  internal API.
 - 02-12-2026: the internal commercial API implements contract 1.0.2
   (dev-standards `v0.7.3`): a method other than `GET` or `HEAD` answers `405`
   with code `method_not_allowed` instead of `invalid_parameter`.

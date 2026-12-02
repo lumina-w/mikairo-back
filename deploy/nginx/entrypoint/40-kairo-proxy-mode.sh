@@ -8,6 +8,10 @@
 #                only port 80 is served so the ACME challenge works.
 #   behind-edge  a shared edge proxy on the VPS terminates TLS and forwards
 #                plain HTTP to port 80 over a Docker network (20-edge.conf).
+#
+# 30-internal.conf (port 8081, /internal/ for Lúmina OS over a private network,
+# LW-STD-IPI ADR-013) is served only when INTERNAL_SUBNET is set, and only
+# behind the edge.
 set -eu
 conf="/etc/nginx/conf.d"
 
@@ -39,6 +43,22 @@ case "${PROXY_MODE:-tls}" in
         ;;
     *)
         echo "kairo: PROXY_MODE must be tls or behind-edge, got '${PROXY_MODE}'" >&2
+        exit 1
+        ;;
+esac
+
+case "${INTERNAL_SUBNET:-}" in
+    "")
+        disable 30-internal.conf
+        ;;
+    */*)
+        if [ "${PROXY_MODE:-tls}" != behind-edge ]; then
+            echo "kairo: INTERNAL_SUBNET needs PROXY_MODE=behind-edge" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "kairo: INTERNAL_SUBNET must be an IPv4 network such as 172.30.50.0/24" >&2
         exit 1
         ;;
 esac

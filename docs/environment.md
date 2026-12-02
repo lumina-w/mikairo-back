@@ -89,10 +89,11 @@ production.
 | Variable | Kind | Description |
 |---|---|---|
 | `AUDIT_HASH_KEY` | S, R | HMAC key for the IP and user agent hashes of `AuditLog` (also hashes the `jti` in `InternalAccessLog`) |
-| `INTERNAL_COMMERCIAL_API_ENABLED` | C | Serves `/internal/commercial/v1/` for Lúmina OS (mikairo-docs ADR 0015), default `false`; while off the namespace answers `404`. Production refuses to start with it on unless the four variables below are set |
+| `INTERNAL_COMMERCIAL_API_ENABLED` | C | Serves `/internal/commercial/v1/` for Lúmina OS (mikairo-docs ADR 0015), default `false`; while off the namespace answers `404`. Production refuses to start with it on unless the variables below are set (the Cloudflare Access pair only in `cloudflare-access` mode) |
 | `INTERNAL_COMMERCIAL_PUBLIC_KEYS` | C | JSON object `{"<kid>": "<PEM public key>"}` of Lúmina OS (EdDSA or ES256); keep two during a rotation, remove a `kid` to revoke it |
 | `INTERNAL_COMMERCIAL_AUDIENCE`, `INTERNAL_COMMERCIAL_ISSUER` | C | `mikairo:<env>` and `lumina-os:<env>` with `env` one of `dev`, `stg`, `prod`; distinct per environment |
-| `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | C | Cloudflare Access team domain and application audience tag of `/internal/*`; empty skips the edge check (local and tests only) |
+| `INTERNAL_COMMERCIAL_EDGE` | C | Network layer in front of the namespace: `cloudflare-access` (default) or `private-network` (the shared VPS, LW-STD-IPI ADR-013: requires the proxy hop header; set together with `INTERNAL_NETWORK` and `INTERNAL_SUBNET`) |
+| `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | C | `cloudflare-access` mode only: Cloudflare Access team domain and application audience tag of `/internal/*`; empty skips the edge check (local and tests only) |
 
 ## Sync, exports and limits
 
@@ -122,6 +123,7 @@ The application never reads them.
 | `PROXY_MODE` | C | `tls` (default: the proxy owns its ports and certificate) or `behind-edge` (see deployment.md, "Behind a shared edge proxy") |
 | `EDGE_NETWORK`, `EDGE_ALIAS` | C | `behind-edge` only: Docker network of the shared edge and this proxy's name on it |
 | `EDGE_SUBNET` | C | `behind-edge` only: IPv4 subnet of `EDGE_NETWORK`; the only source trusted for `X-Real-IP` |
+| `INTERNAL_NETWORK`, `INTERNAL_SUBNET` | C | Production behind the shared VPS edge only: the private network shared with Lúmina OS production (`luminaw-os-mikairo`, `172.30.50.0/24`, created by root) and its subnet; the proxy serves `/internal/` on port 8081 only to that subnet. Empty elsewhere (staging has no internal API) |
 | `KAIRO_COMPOSE_PROJECT` | C | Compose project name; default `kairo-<env>` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
 | `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |

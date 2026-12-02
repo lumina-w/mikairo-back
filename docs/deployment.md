@@ -173,6 +173,23 @@ refuses to run in this mode) and must, for that hostname:
   address (resolving Cloudflare itself). Requests without `X-Real-IP` get a
   400, and the admin allowlist is checked against that address.
 
+### Private network to Lúmina OS (production only)
+
+The internal commercial API is served only between production environments
+(LW-STD-IPI 1.1.0, ADR-013). In production behind the shared edge, set
+`INTERNAL_NETWORK=luminaw-os-mikairo` and `INTERNAL_SUBNET=172.30.50.0/24`
+(root creates that network with the luminaw-os `deploy-edge.sh
+--create-networks`; `deploy.sh` refuses a missing one or one on another
+subnet) and `INTERNAL_COMMERCIAL_EDGE=private-network`. `scripts/lib.sh` adds
+`compose.internal.yml`: the proxy joins that network as `EDGE_ALIAS` and serves
+`/internal/` on port 8081 (`templates/30-internal.conf.template`) only to
+`INTERNAL_SUBNET`, with `Host` set to `APP_DOMAIN` and the
+`X-Kairo-Internal-Hop` header Django requires in that mode. Lúmina OS uses the
+base URL `http://<EDGE_ALIAS>:8081/internal/commercial/v1`. The shared edge
+answers `404` to `/internal/` on the public hostname, and the public
+`location /internal/` clears the hop header, so the namespace is unreachable
+from the internet. No Cloudflare Access is needed.
+
 `KAIRO_COMPOSE_PROJECT` overrides the Compose project name (default
 `kairo-<env>`), for a VPS that names its stacks differently.
 

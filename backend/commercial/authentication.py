@@ -2,11 +2,16 @@
 
 Two independent checks, both required:
 
-1. Cloudflare Access: the edge adds `Cf-Access-Jwt-Assertion` once the Lúmina
-   OS service token is accepted; its signature is verified here, so a caller
-   that reaches the origin directly cannot skip the edge. Skipped only when
-   `CF_ACCESS_AUD` is empty (local and tests); production refuses to start
-   that way while the API is enabled.
+1. The network layer, by `INTERNAL_COMMERCIAL_EDGE`:
+   - `private-network` (the shared VPS, LW-STD-IPI ADR-013): the request must
+     carry `X-Kairo-Internal-Hop: 1`, which only the proxy's private server on
+     `INTERNAL_SUBNET` sets; every public location clears it, so a request
+     through a public hostname cannot carry it.
+   - `cloudflare-access`: the edge adds `Cf-Access-Jwt-Assertion` once the
+     Lúmina OS service token is accepted; its signature is verified here, so a
+     caller that reaches the origin directly cannot skip the edge. Skipped only
+     when `CF_ACCESS_AUD` is empty (local and tests); production refuses to
+     start that way while the API is enabled.
 2. A JWT client assertion signed by Lúmina OS, verified with the public keys
    of `INTERNAL_COMMERCIAL_PUBLIC_KEYS`, with a single-use `jti`.
 
@@ -32,6 +37,7 @@ MAX_LIFETIME_SECONDS = 60
 CLOCK_SKEW_SECONDS = 30
 JTI_TTL_SECONDS = 120
 CF_HEADER = "HTTP_CF_ACCESS_JWT_ASSERTION"
+HOP_HEADER = "HTTP_X_KAIRO_INTERNAL_HOP"
 
 
 @dataclass(frozen=True)
@@ -52,6 +58,14 @@ def _unauthenticated(code: str = "unauthenticated") -> InternalProblem:
 @lru_cache(maxsize=4)
 def _cf_jwks(team_domain: str) -> jwt.PyJWKClient:
     return jwt.PyJWKClient(f"https://{team_domain}/cdn-cgi/access/certs", cache_keys=True)
+
+
+def verify_network_layer(request: Request) -> None:
+    if settings.INTERNAL_COMMERCIAL_EDGE == "private-network":
+        if request.META.get(HOP_HEADER) != "1":
+            raise _unauthenticated()
+        return
+    verify_cloudflare_access(request)
 
 
 def verify_cloudflare_access(request: Request) -> None:
@@ -128,7 +142,7 @@ def verify_assertion(token: str) -> ServicePrincipal:
 
 class ServiceAssertionAuthentication(BaseAuthentication):
     def authenticate(self, request: Request) -> tuple[Any, ServicePrincipal]:
-        verify_cloudflare_access(request)
+        verify_network_layer(request)
         principal = verify_assertion(_bearer(request))
         return principal, principal
 

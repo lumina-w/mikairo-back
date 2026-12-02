@@ -118,6 +118,10 @@ jobs:
           KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
             docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
             -f compose.yml -f compose.edge.yml --profile tools config --quiet
+          sed -i 's/^INTERNAL_NETWORK=$/INTERNAL_NETWORK=ci-internal/; s|^INTERNAL_SUBNET=$|INTERNAL_SUBNET=172.30.98.0/24|' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml -f compose.edge.yml -f compose.internal.yml --profile tools config --quiet
           rm -f .env.stg
 
       - name: Deploy, backup and restore tests

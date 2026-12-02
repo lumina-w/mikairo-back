@@ -27,19 +27,23 @@ ADMIN_URL_PATH = env("ADMIN_URL_PATH").strip("/") + "/"
 CALENDAR_TOKEN_KEYS = env.list("CALENDAR_TOKEN_KEYS")
 
 if INTERNAL_COMMERCIAL_API_ENABLED:
+    from django.core.exceptions import ImproperlyConfigured
+
     # Fail closed: the internal API never runs without both authentication layers.
-    _missing = [
-        name
-        for name, value in (
-            ("INTERNAL_COMMERCIAL_PUBLIC_KEYS", INTERNAL_COMMERCIAL_PUBLIC_KEYS),
-            ("INTERNAL_COMMERCIAL_AUDIENCE", env("INTERNAL_COMMERCIAL_AUDIENCE", default="")),
-            ("INTERNAL_COMMERCIAL_ISSUER", env("INTERNAL_COMMERCIAL_ISSUER", default="")),
+    if INTERNAL_COMMERCIAL_EDGE not in ("cloudflare-access", "private-network"):
+        raise ImproperlyConfigured(
+            "INTERNAL_COMMERCIAL_EDGE must be cloudflare-access or private-network"
+        )
+    _required = [
+        ("INTERNAL_COMMERCIAL_PUBLIC_KEYS", INTERNAL_COMMERCIAL_PUBLIC_KEYS),
+        ("INTERNAL_COMMERCIAL_AUDIENCE", env("INTERNAL_COMMERCIAL_AUDIENCE", default="")),
+        ("INTERNAL_COMMERCIAL_ISSUER", env("INTERNAL_COMMERCIAL_ISSUER", default="")),
+    ]
+    if INTERNAL_COMMERCIAL_EDGE == "cloudflare-access":
+        _required += [
             ("CF_ACCESS_TEAM_DOMAIN", CF_ACCESS_TEAM_DOMAIN),
             ("CF_ACCESS_AUD", CF_ACCESS_AUD),
-        )
-        if not value
-    ]
+        ]
+    _missing = [name for name, value in _required if not value]
     if _missing:
-        from django.core.exceptions import ImproperlyConfigured
-
         raise ImproperlyConfigured(f"Internal commercial API enabled without {', '.join(_missing)}")

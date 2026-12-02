@@ -1,0 +1,36 @@
+# Internal commercial API for Lúmina OS over the private network
+# INTERNAL_NETWORK (LW-STD-IPI ADR-013, mikairo-docs ADR 0015). Port 8081 is
+# published nowhere and is reached only from INTERNAL_SUBNET, which is never in
+# set_real_ip_from, so $remote_addr is the caller's real container address.
+# Enabled only when INTERNAL_SUBNET is set (40-kairo-proxy-mode.sh).
+
+server {
+    listen 8081;
+    server_name _;
+
+    allow ${INTERNAL_SUBNET};
+    deny all;
+
+    client_max_body_size 1m;
+
+    location /internal/ {
+        limit_req zone=kairo_internal burst=10 nodelay;
+        limit_except GET HEAD {
+            deny all;
+        }
+        # Django answers for the public hostname. The hop never leaves the host,
+        # so the request is treated as HTTPS; otherwise SECURE_SSL_REDIRECT would
+        # send Lúmina OS to the public hostname, where /internal/ answers 404.
+        proxy_set_header Host ${APP_DOMAIN};
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Kairo-Internal-Hop 1;
+        proxy_read_timeout 60s;
+        proxy_pass http://kairo_api;
+    }
+
+    location / {
+        return 404;
+    }
+}

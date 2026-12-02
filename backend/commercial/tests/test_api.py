@@ -141,6 +141,21 @@ def test_cloudflare_access_assertion_is_required_when_configured(
     assert client.get(f"{BASE}/meta").status_code == 401
 
 
+def test_private_network_requires_the_proxy_hop_header(internal_api, make_token):
+    internal_api.INTERNAL_COMMERCIAL_EDGE = "private-network"
+    internal_api.CF_ACCESS_AUD = "aud-tag"  # ignored in this mode
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
+    assert problem_code(client.get(f"{BASE}/meta")) == "unauthenticated"
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}", HTTP_X_KAIRO_INTERNAL_HOP="0")
+    assert client.get(f"{BASE}/meta").status_code == 401
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}", HTTP_X_KAIRO_INTERNAL_HOP="1")
+    assert client.get(f"{BASE}/meta").status_code == 200
+    # The hop header never replaces the Lúmina OS assertion.
+    client.credentials(HTTP_X_KAIRO_INTERNAL_HOP="1")
+    assert client.get(f"{BASE}/meta").status_code == 401
+
+
 def test_throttle_per_key(service, monkeypatch):
     from commercial.views import InternalThrottle
 
@@ -293,4 +308,46 @@ def test_production_refuses_to_enable_the_api_without_both_layers(monkeypatch):
             importlib.reload(importlib.import_module("config.settings.production"))
     finally:
         monkeypatch.delenv("INTERNAL_COMMERCIAL_API_ENABLED")
+        importlib.reload(base)
+
+
+def _production_settings_env(monkeypatch, extra):
+    import importlib
+
+    for name, value in {
+        "ALLOWED_HOSTS": "app.example",
+        "CSRF_TRUSTED_ORIGINS": "https://app.example",
+        "CORS_ALLOWED_ORIGINS": "https://app.example",
+        "AUDIT_HASH_KEY": "k",
+        "ADMIN_URL_PATH": "admin-x",
+        "CALENDAR_TOKEN_KEYS": settings.CALENDAR_TOKEN_KEYS[0],
+        "INTERNAL_COMMERCIAL_API_ENABLED": "true",
+        "INTERNAL_COMMERCIAL_PUBLIC_KEYS": '{"k1": "pem"}',
+        "INTERNAL_COMMERCIAL_AUDIENCE": "mikairo:prod",
+        "INTERNAL_COMMERCIAL_ISSUER": "lumina-os:prod",
+        **extra,
+    }.items():
+        monkeypatch.setenv(name, value)
+    for name in ("CF_ACCESS_AUD", "CF_ACCESS_TEAM_DOMAIN"):
+        monkeypatch.delenv(name, raising=False)
+    return importlib.import_module("config.settings.base")
+
+
+def test_production_private_network_needs_no_cloudflare_access(monkeypatch):
+    import importlib
+
+    from django.core.exceptions import ImproperlyConfigured
+
+    base = _production_settings_env(monkeypatch, {"INTERNAL_COMMERCIAL_EDGE": "private-network"})
+    try:
+        importlib.reload(base)
+        production = importlib.reload(importlib.import_module("config.settings.production"))
+        assert production.INTERNAL_COMMERCIAL_EDGE == "private-network"
+        monkeypatch.setenv("INTERNAL_COMMERCIAL_EDGE", "none")
+        importlib.reload(base)
+        with pytest.raises(ImproperlyConfigured, match="INTERNAL_COMMERCIAL_EDGE"):
+            importlib.reload(importlib.import_module("config.settings.production"))
+    finally:
+        for name in ("INTERNAL_COMMERCIAL_API_ENABLED", "INTERNAL_COMMERCIAL_EDGE"):
+            monkeypatch.delenv(name, raising=False)
         importlib.reload(base)

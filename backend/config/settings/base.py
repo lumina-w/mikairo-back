@@ -354,6 +354,10 @@ INTERNAL_COMMERCIAL_PUBLIC_KEYS: dict[str, str] = env.json(
 )
 INTERNAL_COMMERCIAL_AUDIENCE = env("INTERNAL_COMMERCIAL_AUDIENCE", default="mikairo:dev")
 INTERNAL_COMMERCIAL_ISSUER = env("INTERNAL_COMMERCIAL_ISSUER", default="lumina-os:dev")
+# Network layer in front of the namespace (LW-STD-IPI ADR-013): `cloudflare-access`
+# verifies the Access assertion; `private-network` requires the hop header that only
+# the proxy's private server (deploy/nginx/templates/30-internal.conf.template) sets.
+INTERNAL_COMMERCIAL_EDGE = env("INTERNAL_COMMERCIAL_EDGE", default="cloudflare-access")
 CF_ACCESS_TEAM_DOMAIN = env("CF_ACCESS_TEAM_DOMAIN", default="")
 CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
