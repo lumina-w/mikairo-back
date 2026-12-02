@@ -38,6 +38,7 @@ class CommercialTombstone(models.Model):
     """What remains of a purged account: its random id and the erasure time."""
 
     account_id = models.UUIDField(primary_key=True)
+    account_created_at = models.DateTimeField(null=True, blank=True)
     erased_at = models.DateTimeField(db_index=True)
 
     def __str__(self) -> str:
@@ -62,3 +63,19 @@ class ActivityDaily(models.Model):
 
     def __str__(self) -> str:
         return self.date.isoformat()
+
+
+class InternalAccessLog(models.Model):
+    """One row per request to the internal API (SR-30). Never stores a token."""
+
+    kid = models.CharField(max_length=64, blank=True)
+    jti_hash = models.CharField(max_length=64, blank=True)
+    scope = models.CharField(max_length=64, blank=True)
+    path = models.CharField(max_length=200)
+    status = models.PositiveSmallIntegerField()
+    record_count = models.PositiveIntegerField(default=0)
+    latency_ms = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    def __str__(self) -> str:
+        return f"{self.created_at:%Y-%m-%d %H:%M:%S} {self.path} {self.status}"

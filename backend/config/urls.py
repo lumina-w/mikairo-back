@@ -25,6 +25,8 @@ api_v1 = [
 
 urlpatterns = [
     path("api/v1/", include(api_v1)),
+    # Internal API for Lúmina OS (mikairo-docs ADR 0015); off unless enabled.
+    path("internal/commercial/v1/", include("commercial.urls")),
     path(settings.ADMIN_URL_PATH, admin.site.urls),
 ]
 

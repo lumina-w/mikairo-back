@@ -5,6 +5,8 @@
 limit_req_zone $binary_remote_addr zone=kairo_auth:10m rate=10r/m;
 limit_req_zone $binary_remote_addr zone=kairo_sync:10m rate=60r/m;
 limit_req_zone $binary_remote_addr zone=kairo_api:10m rate=10r/s;
+# Internal commercial API for Lúmina OS (SR-29): one caller, low rate.
+limit_req_zone $binary_remote_addr zone=kairo_internal:1m rate=2r/s;
 limit_req_status 429;
 
 server_tokens off;

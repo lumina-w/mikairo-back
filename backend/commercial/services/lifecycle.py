@@ -54,4 +54,4 @@ def on_user_saved(sender: Any, instance: Any, created: bool, **_: Any) -> None:
 
 
 def on_user_deleted(sender: Any, instance: Any, **_: Any) -> None:
-    record_erasure(instance.pk)
+    record_erasure(instance.pk, account_created_at=instance.created_at)

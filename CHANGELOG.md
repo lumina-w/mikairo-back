@@ -9,6 +9,16 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Added (internal commercial integration, owner decision of 01-12-2026)
 
+- 02-12-2026: internal API `/internal/commercial/v1/` for Lúmina OS (`meta`,
+  `health`, `accounts`, `accounts/{id}`, `events`, `activity/daily`; `plans`,
+  `subscriptions` and `payments` answer `404 capability_not_supported`),
+  off unless `INTERNAL_COMMERCIAL_API_ENABLED`. Cloudflare Access assertion
+  plus a Lúmina OS JWT assertion (new dependency `PyJWT`), scopes, throttle
+  `internal` (120/min per key), `InternalAccessLog`, tombstone
+  `account_created_at` (migration `commercial 0003`), vendored contract
+  `contract/internal-commercial/v1/` (dev-standards `v0.7.2`), Nginx
+  `location /internal/` and zone `kairo_internal`, settings
+  `INTERNAL_COMMERCIAL_*` and `CF_ACCESS_*`.
 - 01-12-2026: app `commercial` (mikairo-docs ADR 0015, pilot of LW-STD-IPI
   1.0.1): append-only `CommercialEvent` outbox written from `User` signals in
   the same transaction as the change (`account.created`, `account.updated`,

@@ -15,9 +15,10 @@ API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
 live in `deploy/` and the CD workflows in `.github/workflows/cd-*.yml` and
 `deploy-vps.yml` (runbook: `docs/deployment.md`). The `commercial` app
-(MVP item 16, ADR 0015 in `mikairo-docs`) records the account lifecycle
-outbox and the daily activity counts; its internal API for Lúmina OS is
-still pending. Still open: the GitHub
+(MVP item 16, ADR 0015 in `mikairo-docs`) serves the internal API for
+Lúmina OS under `/internal/commercial/v1/` (off unless
+`INTERNAL_COMMERCIAL_API_ENABLED`), checked against
+`contract/internal-commercial/v1/openapi.yaml` (from `dev-standards`). Still open: the GitHub
 settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
