@@ -56,6 +56,7 @@ INSTALLED_APPS = [
     "notifications",
     "reports",
     "imports",
+    "commercial",
 ]
 
 MIDDLEWARE = [
@@ -332,9 +333,19 @@ CELERY_BEAT_SCHEDULE = {
         "task": "core.tasks.cleanup_expired",
         "schedule": crontab(hour=4, minute=30),
     },
+    "prune-commercial-data": {
+        "task": "commercial.tasks.prune_commercial_data",
+        "schedule": crontab(hour=4, minute=45),
+    },
+    "snapshot-daily-activity": {
+        "task": "commercial.tasks.snapshot_daily_activity",
+        "schedule": crontab(hour=5, minute=30),  # 00:30 in the reporting timezone
+    },
 }
 
 # ---------------------------------------------------------------- product settings
+# Day boundary of the commercial activity counts served to Lúmina OS (ADR 0015).
+COMMERCIAL_REPORTING_TIMEZONE = "America/Bogota"
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
 # How long the pending restore of a sign-in on an account pending deletion lasts.
 ACCOUNT_RESTORE_WINDOW_SECONDS = 600

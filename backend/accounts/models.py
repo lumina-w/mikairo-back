@@ -3,7 +3,7 @@ from typing import Any, ClassVar
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.contrib.auth.models import PermissionsMixin
-from django.db import models
+from django.db import models, transaction
 from django.db.models.functions import Lower
 
 from core.models import BaseModel
@@ -98,7 +98,9 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def save(self, *args: Any, **kwargs: Any) -> None:
         self.email = (self.email or "").strip().lower()
-        super().save(*args, **kwargs)
+        # Signal receivers (the commercial outbox) write in the same transaction.
+        with transaction.atomic():
+            super().save(*args, **kwargs)
 
 
 class ExportStatus(models.TextChoices):
