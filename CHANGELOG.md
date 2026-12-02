@@ -7,6 +7,12 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Changed
+
+- 02-12-2026: the internal commercial API implements contract 1.0.2
+  (dev-standards `v0.7.3`): a method other than `GET` or `HEAD` answers `405`
+  with code `method_not_allowed` instead of `invalid_parameter`.
+
 ### Added (internal commercial integration, owner decision of 01-12-2026)
 
 - 02-12-2026: internal API `/internal/commercial/v1/` for Lúmina OS (`meta`,

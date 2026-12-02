@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
   title: Lumina W Internal Commercial API
-  version: 1.0.1
+  version: 1.0.2
   summary: Read-only machine-to-machine contract between Lumina W products and Lumina OS.
   description: |
-    Contract v1 of the Lumina W Internal Product Integration Standard (LW-STD-IPI 1.0.1,
+    Contract v1 of the Lumina W Internal Product Integration Standard (LW-STD-IPI 1.0.2,
     `docs/internal-product-integration/standard.md` in lumina-w/dev-standards).
 
     Every product (TerraCore, OKRoot, Mikairo, and future ones) serves this contract under
@@ -41,7 +41,7 @@ tags:
   - name: events
   - name: activity
 x-standard: LW-STD-IPI
-x-standard-version: 1.0.1
+x-standard-version: 1.0.2
 
 paths:
   /meta:
@@ -389,6 +389,16 @@ components:
         application/problem+json:
           schema:
             $ref: '#/components/schemas/Problem'
+    MethodNotAllowed:
+      description: Any method other than `GET` and `HEAD` (`method_not_allowed`). Includes `Allow`.
+      headers:
+        Allow:
+          schema:
+            type: string
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
     CapabilityNotSupported:
       description: The product does not implement this optional resource (`capability_not_supported`).
       content:
@@ -441,6 +451,7 @@ components:
             - invalid_cursor
             - range_too_large
             - not_found
+            - method_not_allowed
             - capability_not_supported
             - cursor_expired
             - rate_limited

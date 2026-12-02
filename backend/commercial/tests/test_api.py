@@ -96,7 +96,9 @@ def test_missing_scope_is_forbidden(service, make_token):
 def test_only_get_and_head(internal_api, make_token):
     client = APIClient()
     client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
-    assert client.post(f"{BASE}/meta", {}).status_code == 405
+    response = client.post(f"{BASE}/meta", {})
+    assert response.status_code == 405
+    assert problem_code(response) == "method_not_allowed"
 
 
 def test_cloudflare_access_assertion_is_required_when_configured(

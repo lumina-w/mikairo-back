@@ -24,6 +24,7 @@ TITLES = {
     "invalid_cursor": "Invalid cursor",
     "range_too_large": "Range too large",
     "not_found": "Not found",
+    "method_not_allowed": "Method not allowed",
     "capability_not_supported": "Capability not supported",
     "cursor_expired": "Cursor expired",
     "rate_limited": "Rate limited",
@@ -66,7 +67,7 @@ def internal_exception_handler(exc: Exception, context: dict[str, Any]) -> Respo
         wait = int(getattr(exc, "wait", None) or 1)
         return problem(429, "rate_limited", headers={"Retry-After": str(wait)})
     if isinstance(exc, drf.MethodNotAllowed):
-        return problem(405, "invalid_parameter", "Only GET and HEAD are allowed.")
+        return problem(405, "method_not_allowed", "Only GET and HEAD are allowed.")
     if isinstance(exc, drf.NotAuthenticated | drf.AuthenticationFailed):
         return problem(401, "unauthenticated")
     if isinstance(exc, drf.PermissionDenied):
