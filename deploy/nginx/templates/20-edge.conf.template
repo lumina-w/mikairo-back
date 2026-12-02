@@ -1,0 +1,28 @@
+# PROXY_MODE=behind-edge, port 80. A shared edge proxy on the VPS terminates
+# TLS for ${APP_DOMAIN} and forwards plain HTTP here over a Docker network;
+# this proxy publishes no port on the host. The edge must set X-Real-IP to the
+# visitor address (after resolving Cloudflare itself) and X-Forwarded-Proto.
+
+# Visitor address: trust X-Real-IP only from the edge network (EDGE_SUBNET).
+set_real_ip_from ${EDGE_SUBNET};
+real_ip_header X-Real-IP;
+
+# Scheme forwarded to Django: the one the edge received.
+map $http_x_forwarded_proto $kairo_forwarded_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+server {
+    listen 80 default_server;
+    server_name ${APP_DOMAIN};
+
+    # Without X-Real-IP every request would come from the edge's private
+    # address and pass the admin allowlist: refuse anything the edge did not
+    # forward.
+    if ($http_x_real_ip = "") {
+        return 400;
+    }
+
+    include /etc/nginx/conf.d/kairo-locations.inc;
+}

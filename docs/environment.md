@@ -115,6 +115,10 @@ The application never reads them.
 | `APP_DOMAIN` | C, R | Hostname the proxy serves and the certificate covers |
 | `ACME_EMAIL` | C, R | Contact for Let's Encrypt |
 | `PROXY_HTTP_PORT`, `PROXY_HTTPS_PORT` | C | Published ports, default 80 and 443; staging uses others on the shared VPS |
+| `PROXY_MODE` | C | `tls` (default: the proxy owns its ports and certificate) or `behind-edge` (see deployment.md, "Behind a shared edge proxy") |
+| `EDGE_NETWORK`, `EDGE_ALIAS` | C | `behind-edge` only: Docker network of the shared edge and this proxy's name on it |
+| `EDGE_SUBNET` | C | `behind-edge` only: IPv4 subnet of `EDGE_NETWORK`; the only source trusted for `X-Real-IP` |
+| `KAIRO_COMPOSE_PROJECT` | C | Compose project name; default `kairo-<env>` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
 | `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |
 | `BACKUP_DIR` | C, R | Local directory of the encrypted dumps and the cron logs |

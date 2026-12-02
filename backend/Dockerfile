@@ -32,6 +32,9 @@ COPY --from=builder --chown=app:app /build /app
 RUN mkdir -p /app/var/exports && chown -R app:app /app/var
 USER app
 EXPOSE 8000
+# The request carries the first ALLOWED_HOSTS entry as Host: with the
+# production settings a bare 127.0.0.1 is a DisallowedHost (400), which kept
+# the api unhealthy and made `compose up --wait` in deploy.sh fail.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3).status == 200 else 1)"]
+    CMD ["python", "-c", "import os, sys, urllib.request; host = os.environ.get('ALLOWED_HOSTS', 'localhost').split(',')[0].strip() or 'localhost'; req = urllib.request.Request('http://127.0.0.1:8000/api/v1/health', headers={'Host': host, 'X-Forwarded-Proto': 'https'}); sys.exit(0 if urllib.request.urlopen(req, timeout=3).status == 200 else 1)"]
 CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3", "--access-logfile", "-"]
