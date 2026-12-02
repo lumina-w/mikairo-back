@@ -1,0 +1,116 @@
+name: Deploy frontend to VPS
+
+# Reusable job called by deploy-on-dispatch.yml.
+# Mirrors deploy-vps.yml: gated behind vars.VPS_DEPLOY_ENABLED == 'true' in
+# the target GitHub Environment (staging or production), connects to the VPS
+# over SSH and runs deploy/scripts/deploy-front.sh <stg|prod> <sha256:...>.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment name (staging or production)
+        type: string
+        required: true
+      target:
+        description: Target environment short name (stg or prod)
+        type: string
+        required: true
+      digest:
+        description: Image digest pushed to GHCR (sha256:...)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy frontend ${{ inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-front-${{ inputs.target }}
+      cancel-in-progress: false
+    steps:
+      - name: Gate
+        id: gate
+        env:
+          ENABLED: ${{ vars.VPS_DEPLOY_ENABLED }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          if [[ "$ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Frontend deploy to $TARGET skipped: VPS_DEPLOY_ENABLED is not true in this environment"
+          fi
+
+      - name: Validate inputs
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          TARGET: ${{ inputs.target }}
+          DIGEST: ${{ inputs.digest }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT }}
+          VPS_DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH }}
+        run: |
+          fail() { echo "::error::$1"; exit 1; }
+          [[ "$TARGET" =~ ^(stg|prod)$ ]] || fail "target must be stg or prod"
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || fail "digest must be sha256: and 64 lowercase hex characters"
+          [[ "$VPS_HOST" =~ ^[A-Za-z0-9.-]+$ ]] || fail "vars.VPS_HOST is missing or invalid"
+          [[ "$VPS_USER" =~ ^[a-z_][a-z0-9_-]*$ ]] || fail "vars.VPS_USER is missing or invalid"
+          [[ "${VPS_SSH_PORT:-22}" =~ ^[0-9]{1,5}$ ]] || fail "vars.VPS_SSH_PORT is invalid"
+          [[ "$VPS_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]] || fail "vars.VPS_DEPLOY_PATH must be an absolute path"
+
+      - name: Configure SSH
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [[ -n "$VPS_SSH_KEY" && -n "$VPS_KNOWN_HOSTS" ]] || { echo "::error::VPS_SSH_KEY and VPS_KNOWN_HOSTS are required"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          echo "SSH key fingerprint: $(ssh-keygen -lf ~/.ssh/deploy_key | awk '{print $2}')"
+
+      - name: Run deploy-front.sh on the VPS
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          TARGET: ${{ inputs.target }}
+          DIGEST: ${{ inputs.digest }}
+          VPS_HOST: ${{ vars.VPS_HOST }}
+          VPS_USER: ${{ vars.VPS_USER }}
+          VPS_SSH_PORT: ${{ vars.VPS_SSH_PORT }}
+          VPS_DEPLOY_PATH: ${{ vars.VPS_DEPLOY_PATH }}
+        run: |
+          # Every value was validated above (no quotes or shell metacharacters).
+          remote="cd '$VPS_DEPLOY_PATH' && deploy/scripts/deploy-front.sh '$TARGET' '$DIGEST'"
+          ssh -i ~/.ssh/deploy_key -p "${VPS_SSH_PORT:-22}" \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30 \
+            "$VPS_USER@$VPS_HOST" "$remote"
+
+      - name: Summary
+        if: always()
+        env:
+          TARGET: ${{ inputs.target }}
+          DIGEST: ${{ inputs.digest }}
+          STATUS: ${{ job.status }}
+          ENABLED: ${{ steps.gate.outputs.enabled }}
+        run: |
+          [[ "$ENABLED" == "true" ]] || STATUS="skipped (VPS_DEPLOY_ENABLED is not true)"
+          {
+            echo "### Deploy frontend $TARGET: $STATUS"
+            echo ""
+            echo "- Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove the SSH key
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
