@@ -2,10 +2,10 @@
 
 Last updated: 10-11-2026
 
-The rules from `kairo-docs/docs/security/security-requirements.md` (SR-n)
+The rules from `mikairo-docs/docs/security/security-requirements.md` (SR-n)
 that the backend implements, written as rules for whoever writes the code,
 and how each one is met today. Threats are in
-`kairo-docs/docs/security/threat-model.md`.
+`mikairo-docs/docs/security/threat-model.md`.
 
 ## Critical rules
 

@@ -10,6 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 
 [[ $# -eq 2 ]] || { echo "usage: $0 <stg|prod> <issue|renew>" >&2; exit 2; }
 load_env "$1"
+[[ "$PROXY_MODE" == "tls" ]] || die "PROXY_MODE=$PROXY_MODE: the shared edge owns the certificate of $APP_DOMAIN"
 require APP_DOMAIN ACME_EMAIL API_IMAGE_REPOSITORY
 digest="$(cat "$STATE_DIR/$KAIRO_ENV.digest" 2>/dev/null || true)"
 valid_digest "$digest" || die "no deployed digest recorded for $KAIRO_ENV; deploy first"

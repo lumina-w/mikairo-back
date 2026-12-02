@@ -2,8 +2,8 @@
 # Shared helpers of the deploy, backup and restore scripts. Sourced, never run.
 #
 # Every script takes the environment (`stg` or `prod`) as its first argument
-# and works on the Compose project `kairo-<env>` defined by deploy/compose.yml
-# with the values of deploy/.env.<env>.
+# and works on the Compose project `kairo-<env>` (or KAIRO_COMPOSE_PROJECT)
+# defined by deploy/compose.yml with the values of deploy/.env.<env>.
 
 DEPLOY_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck disable=SC2034  # read by the scripts that source this file
@@ -31,7 +31,18 @@ load_env() {
     mode="$(stat -c '%a' "$ENV_FILE")"
     [[ "$mode" =~ ^[0-7]00$ ]] || die "$ENV_FILE must not be readable by group or others (chmod 600)"
     read_env_file "$ENV_FILE"
-    COMPOSE_PROJECT="kairo-$KAIRO_ENV"
+    COMPOSE_PROJECT="${KAIRO_COMPOSE_PROJECT:-kairo-$KAIRO_ENV}"
+    [[ "$COMPOSE_PROJECT" =~ ^[a-z0-9][a-z0-9_-]*$ ]] || die "KAIRO_COMPOSE_PROJECT must be a valid Compose project name"
+    PROXY_MODE="${PROXY_MODE:-tls}"
+    export PROXY_MODE
+    case "$PROXY_MODE" in
+        tls) ;;
+        behind-edge)
+            require EDGE_NETWORK EDGE_ALIAS EDGE_SUBNET
+            valid_ipv4_cidr "$EDGE_SUBNET" || die "EDGE_SUBNET must be an IPv4 network such as 172.30.30.0/24"
+            ;;
+        *) die "PROXY_MODE must be tls or behind-edge" ;;
+    esac
 }
 
 # read_env_file <file>: export KEY=value lines literally, the way Compose reads
@@ -53,8 +64,39 @@ read_env_file() {
 
 # compose <args>: docker compose on this environment's project.
 compose() {
+    local files=(-f "$DEPLOY_DIR/compose.yml")
+    if [[ "$PROXY_MODE" == "behind-edge" ]]; then
+        files+=(-f "$DEPLOY_DIR/compose.edge.yml")
+    fi
     docker compose --project-name "$COMPOSE_PROJECT" --project-directory "$DEPLOY_DIR" \
-        --env-file "$ENV_FILE" -f "$DEPLOY_DIR/compose.yml" "$@"
+        --env-file "$ENV_FILE" "${files[@]}" "$@"
+}
+
+# ensure_edge_network: behind-edge mode needs the shared edge's network before
+# the proxy starts; create it (unattached) on EDGE_SUBNET when the edge is not
+# up yet. The proxy trusts X-Real-IP only from EDGE_SUBNET, so an existing
+# network on any other subnet is refused instead of silently breaking the
+# visitor address.
+ensure_edge_network() {
+    [[ "$PROXY_MODE" == "behind-edge" ]] || return 0
+    local subnets
+    if subnets="$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$EDGE_NETWORK" 2>/dev/null)"; then
+        [[ " $subnets " == *" $EDGE_SUBNET "* ]] \
+            || die "network $EDGE_NETWORK has subnet(s) '${subnets% }', expected $EDGE_SUBNET"
+    else
+        log "creating the edge network $EDGE_NETWORK ($EDGE_SUBNET)"
+        docker network create --driver bridge --subnet "$EDGE_SUBNET" "$EDGE_NETWORK" >/dev/null
+    fi
+}
+
+# valid_ipv4_cidr <value>: a.b.c.d/n with octets 0-255 and n 8-30.
+valid_ipv4_cidr() {
+    local IFS=. octet
+    [[ "${1:-}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}/([0-9]{1,2})$ ]] || return 1
+    (( BASH_REMATCH[2] >= 8 && BASH_REMATCH[2] <= 30 )) || return 1
+    for octet in ${1%/*}; do
+        (( 10#$octet <= 255 )) || return 1
+    done
 }
 
 require() {

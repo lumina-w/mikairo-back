@@ -1,4 +1,4 @@
-# Tool configuration only: kairo-back is not a distributable package.
+# Tool configuration only: mikairo-back is not a distributable package.
 # Dependencies live in backend/requirements/ (base.txt for the image,
 # dev.txt for tooling and tests).
 

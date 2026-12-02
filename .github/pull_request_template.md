@@ -22,7 +22,7 @@ the commit on dev. Example: feat(api): add habit log upsert by client id
 
 ## Checklist
 
-- [ ] MVP only; design updated in `kairo-docs` first when an endpoint, entity or rule changed
+- [ ] MVP only; design updated in `mikairo-docs` first when an endpoint, entity or rule changed
 - [ ] Every new query scoped to the user; auth and two-user isolation tests added
 - [ ] User-facing strings in `es` and `en`
 - [ ] No secrets or real values; new env vars in `docs/environment.md` and `.env.example`

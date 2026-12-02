@@ -1,4 +1,4 @@
-"""Incremental calendar sync (kairo-docs calendar-integration.md, R14)."""
+"""Incremental calendar sync (mikairo-docs calendar-integration.md, R14)."""
 
 import logging
 from datetime import UTC, datetime, timedelta
