@@ -1,4 +1,4 @@
-from django.urls import path
+from django.urls import path, re_path
 
 from . import views
 
@@ -12,4 +12,6 @@ urlpatterns = [
     path("plans", views.NotSupportedView.as_view()),
     path("subscriptions", views.NotSupportedView.as_view()),
     path("payments", views.NotSupportedView.as_view()),
+    # Last: never fall through to the public 404 handler, whose body is not an internal Problem.
+    re_path(r"^(?P<path>.*)$", views.UnknownPathView.as_view()),
 ]
