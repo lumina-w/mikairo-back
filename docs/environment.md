@@ -111,10 +111,10 @@ The application never reads them.
 | Variable | Kind | Description |
 |---|---|---|
 | `API_IMAGE_REPOSITORY` | C, R | Registry path of the backend image without tag; `deploy.sh` appends `@<digest>` |
+| `FRONT_IMAGE_REPOSITORY` | C, R | Registry path of the frontend image without tag; `deploy-front.sh` appends `@<digest>` |
 | `APP_DOMAIN` | C, R | Hostname the proxy serves and the certificate covers |
 | `ACME_EMAIL` | C, R | Contact for Let's Encrypt |
 | `PROXY_HTTP_PORT`, `PROXY_HTTPS_PORT` | C | Published ports, default 80 and 443; staging uses others on the shared VPS |
-| `FRONT_DIST_PATH` | C | Host directory with the PWA build, default `deploy/front-dist` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
 | `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |
 | `BACKUP_DIR` | C, R | Local directory of the encrypted dumps and the cron logs |

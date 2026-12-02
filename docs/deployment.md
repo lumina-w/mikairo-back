@@ -22,7 +22,8 @@ deploy/
     real-ip/             # cloudflare.conf, generated on the VPS by cloudflare-ips.sh (ignored by git)
   scripts/
     lib.sh               # env loading (never executed by the shell), compose wrapper, health check, alerts
-    deploy.sh            # deploy a digest, automatic and explicit rollback
+    deploy.sh            # deploy a backend digest, automatic and explicit rollback
+    deploy-front.sh      # deploy a frontend digest, automatic and explicit rollback
     backup-db.sh         # encrypted dump, off-VPS copy, retention, failure alert
     restore-db.sh        # restore into an empty or replaced database, row counts, ordered start
     certificate.sh       # issue and renew the Let's Encrypt certificate
