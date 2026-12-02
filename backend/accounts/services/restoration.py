@@ -8,7 +8,7 @@ for, it is single use and expires after `ACCOUNT_RESTORE_WINDOW_SECONDS`.
 Nothing of it ever reaches the client: the session cookie is `httpOnly`.
 
 `POST /auth/restore` consumes it (`restore_account`), `DELETE /auth/restore`
-drops it (`discard_restore`). Docs: kairo-docs `docs/api/README.md`
+drops it (`discard_restore`). Docs: mikairo-docs `docs/api/README.md`
 ("Authentication") and `docs/security/security-requirements.md` (SR-16).
 """
 

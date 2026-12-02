@@ -1,6 +1,6 @@
 # Architecture Decision Records
 
-ADRs are written and numbered only in `kairo-docs/docs/adr/`, so the four
+ADRs are written and numbered only in `mikairo-docs/docs/adr/`, so the four
 repositories share one sequence. This index lists the ones that affect this
 repository.
 
@@ -17,5 +17,5 @@ repository.
 | 0010 | Session authentication with httpOnly cookies and CSRF (django-allauth) |
 | 0011 | Four repositories mirroring the TerraCore layout and the Lúmina W shared standards |
 
-Source: [`kairo-docs/docs/adr/`](https://github.com/lumina-w/kairo-docs/tree/main/docs/adr).
+Source: [`mikairo-docs/docs/adr/`](https://github.com/lumina-w/mikairo-docs/tree/main/docs/adr).
 A decision that only affects this repository still gets its ADR there.

@@ -1,14 +1,14 @@
-# Kairo API contract (OpenAPI 3.1). Single source of truth for kairo-back and kairo-front.
-# Approved contract: kairo-back's schema test compares the drf-spectacular schema with this file.
+# Mikairo API contract (OpenAPI 3.1). Single source of truth for mikairo-back and mikairo-front.
+# Approved contract: mikairo-back's schema test compares the drf-spectacular schema with this file.
 # Conventions: docs/api/README.md. Readable reference: docs/api/endpoints.md.
 # Domains are declared in docs/VARIABLES.md.
 openapi: 3.1.0
 info:
-  title: Kairo API
+  title: Mikairo API
   version: 1.0.0-contract
-  summary: 'MVP REST API of Kairo: the contract kairo-back implements and kairo-front consumes.'
+  summary: 'MVP REST API of Mikairo: the contract mikairo-back implements and mikairo-front consumes.'
   description: |-
-    Contract-first specification of the Kairo MVP API (single source of truth). Conventions: `README.md`; readable reference: `endpoints.md`.
+    Contract-first specification of the Mikairo MVP API (single source of truth). Conventions: `README.md`; readable reference: `endpoints.md`.
 
     - Base path `/api/v1/`, JSON, snake_case, UUID ids, RFC 3339 UTC instants, `YYYY-MM-DD` local dates.
     - Session cookie (`httpOnly`, `Secure`, `SameSite=Lax`) plus `X-CSRFToken` on unsafe methods.
@@ -579,7 +579,7 @@ paths:
       operationId: getAccountRestore
       summary: Pending restore of an account pending deletion
       description: |-
-        Kairo view. Answers the pending restore that a sign-in (email and password, or Google) on an account inside its deletion grace period left in this session: the date the account will be purged. The pending restore lives only in the server session (`httpOnly` cookie), never in a token the client handles.
+        Mikairo view. Answers the pending restore that a sign-in (email and password, or Google) on an account inside its deletion grace period left in this session: the date the account will be purged. The pending restore lives only in the server session (`httpOnly` cookie), never in a token the client handles.
 
         **Permission:** Public; needs the pending restore of this session.
 
@@ -9057,5 +9057,5 @@ components:
       type: object
       description: 'django-allauth headless response envelope (`status`, `data`, `meta`) or error envelope (`status`,
         `errors[]` with `message`, `code`, `param`). Exact shapes: the allauth headless OpenAPI specification of
-        the version pinned in kairo-back.'
+        the version pinned in mikairo-back.'
       additionalProperties: true

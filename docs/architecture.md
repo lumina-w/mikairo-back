@@ -2,19 +2,19 @@
 
 Last updated: 10-11-2026
 
-Backend view of the Kairo architecture. The canonical documents are in
-`kairo-docs`: `docs/architecture/backend-modules.md` (apps and
+Backend view of the Mikairo architecture. The canonical documents are in
+`mikairo-docs`: `docs/architecture/backend-modules.md` (apps and
 responsibilities), `docs/architecture/overview.md`,
 `docs/architecture/background-jobs.md`, `docs/architecture/offline-sync.md`,
 `docs/architecture/calendar-integration.md`,
 `docs/architecture/sessions-module.md`, `docs/data-model/erd.md` and ADR 0012.
 This file adds the repository layout and the coding conventions; when the two
-disagree, `kairo-docs` wins and this file is fixed.
+disagree, `mikairo-docs` wins and this file is fixed.
 
 ## Repository layout
 
 ```
-kairo-back/
+mikairo-back/
   contract/            # byte-identical copy of the approved OpenAPI contract (docs/api.md)
   docker-compose.yml   # local stack: api, worker, beat, postgres, redis
   deploy/              # VPS stack (compose, nginx), deploy, backup, restore, certificate scripts (docs/deployment.md)
@@ -135,7 +135,7 @@ flowchart LR
 
 An archived habit with `keep_logging = false` is not evaluated and refuses
 new logs and sessions (`422 habit_logging_off`, also per item in
-`/sync/push`). The kairo-docs ERD leaves the storage to this repository:
+`/sync/push`). The mikairo-docs ERD leaves the storage to this repository:
 
 - `habits.HabitPause` keeps one row per paused range of a habit:
   `starts_on` (the local day the habit became archived with logging off) and
@@ -198,4 +198,4 @@ new logs and sessions (`422 habit_logging_off`, also per item in
 ## What is not built here in the MVP
 
 Server push, PDF reports, any calendar write, Microsoft Calendar, Google Fit,
-billing and plans. They are listed only in `kairo-docs/docs/ROADMAP.md`.
+billing and plans. They are listed only in `mikairo-docs/docs/ROADMAP.md`.

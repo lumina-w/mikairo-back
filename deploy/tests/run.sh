@@ -63,11 +63,11 @@ recipient="$(age-keygen -y "$work/identity.txt")"
 [[ -e "$deploy/.env.stg" ]] && { echo "deploy/.env.stg exists; refusing to overwrite it" >&2; exit 1; }
 umask 077
 cat >"$deploy/.env.stg" <<EOF
-APP_NAME=Kairo
+APP_NAME=Mikairo
 APP_DOMAIN=app.example.test
 ADMIN_URL_PATH=ops/
-API_IMAGE_REPOSITORY=registry.example.test/kairo-back
-FRONT_IMAGE_REPOSITORY=registry.example.test/kairo-front
+API_IMAGE_REPOSITORY=registry.example.test/mikairo-back
+FRONT_IMAGE_REPOSITORY=registry.example.test/mikairo-front
 POSTGRES_DB=$db
 POSTGRES_USER=$PGUSER
 POSTGRES_PASSWORD="not used by the fake"

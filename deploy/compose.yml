@@ -1,4 +1,4 @@
-# Staging and production stack on the VPS (kairo-docs/docs/deployment/vps-hostinger.md).
+# Staging and production stack on the VPS (mikairo-docs/docs/deployment/vps-hostinger.md).
 # One Compose project per environment: `kairo-stg` and `kairo-prod`. The VPS
 # never builds application images: `api`, `worker`, `beat` and `migrate` run
 # the image CI pushed, pinned by digest in API_IMAGE (scripts/deploy.sh sets it).

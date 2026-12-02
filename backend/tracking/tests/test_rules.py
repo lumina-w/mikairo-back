@@ -1,4 +1,4 @@
-"""Business rules R2 to R9 (kairo-docs/docs/product/business-rules.md)."""
+"""Business rules R2 to R9 (mikairo-docs/docs/product/business-rules.md)."""
 
 from datetime import date, timedelta
 from decimal import Decimal

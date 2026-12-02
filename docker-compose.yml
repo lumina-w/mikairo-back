@@ -5,7 +5,7 @@
 x-app: &app
   build:
     context: ./backend
-  image: kairo-back:local
+  image: mikairo-back:local
   env_file:
     - path: .env
       required: false

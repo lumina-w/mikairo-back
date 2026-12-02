@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# kairo-back image: one image for api, worker and beat (docker-compose.yml).
+# mikairo-back image: one image for api, worker and beat (docker-compose.yml).
 
 FROM python:3.12-slim AS builder
 ENV PIP_NO_CACHE_DIR=1 \
