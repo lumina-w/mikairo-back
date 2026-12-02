@@ -1,0 +1,17 @@
+# Added by scripts/lib.sh on top of compose.yml and compose.edge.yml when
+# INTERNAL_NETWORK is set (production only, LW-STD-IPI ADR-013): the proxy
+# joins the private network that Lúmina OS production shares with this product,
+# under EDGE_ALIAS, and serves /internal/ there on port 8081
+# (nginx/templates/30-internal.conf.template). Root creates the network.
+
+services:
+  proxy:
+    networks:
+      internal:
+        aliases:
+          - ${EDGE_ALIAS:?set EDGE_ALIAS}
+
+networks:
+  internal:
+    external: true
+    name: ${INTERNAL_NETWORK:?set INTERNAL_NETWORK}

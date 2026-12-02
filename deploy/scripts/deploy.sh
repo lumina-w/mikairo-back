@@ -72,6 +72,7 @@ log "deploying $digest$($rollback && echo ' (rollback)')"
 
 compose pull api
 ensure_edge_network
+ensure_internal_network
 compose up -d --wait db redis
 
 if [[ "${KAIRO_SKIP_BACKUP:-0}" != "1" ]]; then

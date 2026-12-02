@@ -43,6 +43,11 @@ load_env() {
             ;;
         *) die "PROXY_MODE must be tls or behind-edge" ;;
     esac
+    if [[ -n "${INTERNAL_NETWORK:-}${INTERNAL_SUBNET:-}" ]]; then
+        [[ "$PROXY_MODE" == "behind-edge" ]] || die "INTERNAL_NETWORK needs PROXY_MODE=behind-edge"
+        require INTERNAL_NETWORK INTERNAL_SUBNET
+        valid_ipv4_cidr "$INTERNAL_SUBNET" || die "INTERNAL_SUBNET must be an IPv4 network such as 172.30.50.0/24"
+    fi
 }
 
 # read_env_file <file>: export KEY=value lines literally, the way Compose reads
@@ -68,6 +73,9 @@ compose() {
     if [[ "$PROXY_MODE" == "behind-edge" ]]; then
         files+=(-f "$DEPLOY_DIR/compose.edge.yml")
     fi
+    if [[ -n "${INTERNAL_NETWORK:-}" ]]; then
+        files+=(-f "$DEPLOY_DIR/compose.internal.yml")
+    fi
     docker compose --project-name "$COMPOSE_PROJECT" --project-directory "$DEPLOY_DIR" \
         --env-file "$ENV_FILE" "${files[@]}" "$@"
 }
@@ -87,6 +95,18 @@ ensure_edge_network() {
         log "creating the edge network $EDGE_NETWORK ($EDGE_SUBNET)"
         docker network create --driver bridge --subnet "$EDGE_SUBNET" "$EDGE_NETWORK" >/dev/null
     fi
+}
+
+# ensure_internal_network: the private network to Lúmina OS (LW-STD-IPI
+# ADR-013), created by root on the VPS with its fixed subnet. Refused on any
+# other subnet: the proxy allows /internal/ only from INTERNAL_SUBNET.
+ensure_internal_network() {
+    [[ -n "${INTERNAL_NETWORK:-}" ]] || return 0
+    local subnets
+    subnets="$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$INTERNAL_NETWORK" 2>/dev/null)" \
+        || die "network $INTERNAL_NETWORK is missing: root creates it with luminaw-os deploy/scripts/deploy-edge.sh --create-networks"
+    [[ " $subnets " == *" $INTERNAL_SUBNET "* ]] \
+        || die "network $INTERNAL_NETWORK has subnet(s) '${subnets% }', expected $INTERNAL_SUBNET"
 }
 
 # valid_ipv4_cidr <value>: a.b.c.d/n with octets 0-255 and n 8-30.
