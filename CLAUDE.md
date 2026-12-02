@@ -1,14 +1,14 @@
 # CLAUDE.md
 
-Guidance for Claude Code when working in `kairo-back`, the Django API of
-Kairo by Lúmina W. `AGENTS.md` carries the same rules in a
+Guidance for Claude Code when working in `mikairo-back`, the Django API of
+Mikairo by Lúmina W. `AGENTS.md` carries the same rules in a
 generic form for other agents; the two never contradict each other. This file
 wins over `~/.claude/CLAUDE.md` where they overlap.
 
 ## Status
 
 Build phase, opened by the owner on 09-11-2026 with the approved API contract
-(`contract/openapi.yaml`, ADR 0012 in `kairo-docs`). Every MVP module of the
+(`contract/openapi.yaml`, ADR 0012 in `mikairo-docs`). Every MVP module of the
 API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 `integrations`, `focus`, `gamification`, `notifications`, `reports`,
 `imports`) and every contract operation is served; CI runs the contract test
@@ -19,14 +19,14 @@ settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
-1. `kairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
-2. `kairo-docs/docs/product/mvp-scope.md` and
-   `kairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
-3. `kairo-docs/docs/architecture/backend-modules.md`,
-   `kairo-docs/docs/data-model/erd.md`, `kairo-docs/docs/api/README.md` and
-   `kairo-docs/docs/api/openapi.yaml`.
-4. `kairo-docs/docs/security/security-requirements.md` (SR-1 to SR-26) and
-   `kairo-docs/docs/security/threat-model.md`.
+1. `mikairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
+2. `mikairo-docs/docs/product/mvp-scope.md` and
+   `mikairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
+3. `mikairo-docs/docs/architecture/backend-modules.md`,
+   `mikairo-docs/docs/data-model/erd.md`, `mikairo-docs/docs/api/README.md` and
+   `mikairo-docs/docs/api/openapi.yaml`.
+4. `mikairo-docs/docs/security/security-requirements.md` (SR-1 to SR-26) and
+   `mikairo-docs/docs/security/threat-model.md`.
 5. This repository's `docs/architecture.md`, `docs/environment.md`,
    `docs/security.md` and the latest `docs/checkpoints/` file.
 
@@ -35,11 +35,11 @@ settings listed in `docs/ROADMAP.md`.
 - Django project, apps, Celery tasks, the implementation of the OpenAPI design,
   Docker files of the API stack, deploy scripts.
 - Never: frontend assets, landing content, product-wide documentation (that is
-  `kairo-docs`).
+  `mikairo-docs`).
 
 ## Rules
 
-- **MVP only.** Nothing outside `kairo-docs/docs/product/mvp-scope.md`. No
+- **MVP only.** Nothing outside `mikairo-docs/docs/product/mvp-scope.md`. No
   Phase 2 work (push from server, PDF reports, garden, AI chatbot, Google Fit,
   Microsoft Calendar, `.xlsx` import, projects and tasks) and no placeholder
   code for it.
@@ -52,7 +52,7 @@ settings listed in `docs/ROADMAP.md`.
   and never serialized or logged. No secret in code; environment variables
   only.
 - **Design before code.** A new or changed endpoint updates
-  `kairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
+  `mikairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
   `contract/` (byte-identical, `SHA256SUMS`). `core/tests/test_contract.py`
   fails when the served schema differs from it.
 - **Layers.** Business rules in each app's `services/` package, read queries
@@ -65,7 +65,7 @@ settings listed in `docs/ROADMAP.md`.
   uses them instead of its own versions.
 - **Errors** are RFC 9457 problem details through one exception handler.
 - **The product name** comes from the `APP_NAME` setting; never hardcode
-  "Kairo".
+  "Mikairo".
 - **Conventional Commits** with a mandatory scope; no em dashes; dates
   `DD-MM-YYYY` in documentation.
 
@@ -109,7 +109,7 @@ start Phase 2 work; copy TerraCore code or content.
 
 ## Done criteria
 
-`kairo-docs/docs/quality/definition-of-done.md`, "For application code": the
+`mikairo-docs/docs/quality/definition-of-done.md`, "For application code": the
 commands above green locally (tests, coverage gate, ruff, black, mypy, check,
 migrations, bandit), the contract test green, and this file, `docs/` and
 `.env.example` updated when the change touches dependencies, models,

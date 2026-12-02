@@ -1,6 +1,6 @@
 """Product-wide enumerations returned as stable codes (GET /meta/enums).
 
-The values are the contract's (docs/api/openapi.yaml in kairo-docs); the
+The values are the contract's (docs/api/openapi.yaml in mikairo-docs); the
 frontend translates labels, so the labels here are only for the Django
 admin.
 """

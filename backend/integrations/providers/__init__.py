@@ -1,4 +1,4 @@
-"""Calendar providers behind one interface (kairo-docs calendar-integration.md).
+"""Calendar providers behind one interface (mikairo-docs calendar-integration.md).
 
 The core only knows the models; it never imports a provider module.
 """

@@ -1,4 +1,4 @@
-# Roadmap (kairo-back)
+# Roadmap (mikairo-back)
 
 Last updated: 10-11-2026
 
@@ -6,7 +6,7 @@ Last updated: 10-11-2026
 
 Backend part of the roadmap. The full roadmap, with Phase 2, Phase 3+ and the
 backlog of ideas, is
-[`kairo-docs/docs/ROADMAP.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/ROADMAP.md);
+[`mikairo-docs/docs/ROADMAP.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/ROADMAP.md);
 this file only lists what changes in this repository and never adds items of
 its own.
 
@@ -24,7 +24,7 @@ its own.
 - [x] `gamification`, `notifications`, `reports`, `imports` (items 8, 9, 13, 14)
 - [x] `dashboard` selectors (item 12)
 - [x] Security hardening, final documentation, checkpoint
-- [x] Celery tasks and schedule of `kairo-docs/docs/architecture/background-jobs.md`
+- [x] Celery tasks and schedule of `mikairo-docs/docs/architecture/background-jobs.md`
 - [x] Translations `es` and `en` complete
 - [x] Deployment scripts, backups and restore for the VPS (`deploy/`, `docs/deployment.md`)
 - [x] CD workflows: image publish to GHCR and the deploy job (`cd-staging.yml`, `cd-production.yml`, `deploy-vps.yml`)

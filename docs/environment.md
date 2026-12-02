@@ -6,7 +6,7 @@ Variables the backend will read. Names and descriptions only: values live in
 the VPS `.env` files and the CI secret stores, never in a repository. When the
 project exists, `.env.example` carries the same names with placeholder values,
 and every change here updates it in the same PR. Deployment view:
-`kairo-docs/docs/deployment/vps-hostinger.md`.
+`mikairo-docs/docs/deployment/vps-hostinger.md`.
 
 Legend: **S** secret, **C** configuration (not secret), **R** required in
 production.

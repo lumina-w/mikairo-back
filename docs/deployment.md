@@ -4,8 +4,8 @@ Last updated: 10-11-2026
 
 How the API stack is deployed, backed up and restored on the Hostinger VPS.
 The plan and its decisions are in
-[`kairo-docs/docs/deployment/vps-hostinger.md`](https://github.com/lumina-w/kairo-docs/blob/dev/docs/deployment/vps-hostinger.md)
-(SR-23 to SR-25 in `kairo-docs/docs/security/security-requirements.md`);
+[`mikairo-docs/docs/deployment/vps-hostinger.md`](https://github.com/lumina-w/mikairo-docs/blob/dev/docs/deployment/vps-hostinger.md)
+(SR-23 to SR-25 in `mikairo-docs/docs/security/security-requirements.md`);
 this file is the operator view of what `deploy/` implements. No hostname, IP
 or account identifier appears here on purpose.
 

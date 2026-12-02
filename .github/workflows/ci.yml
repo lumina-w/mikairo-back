@@ -110,8 +110,8 @@ jobs:
         run: |
           install -m 600 env.example .env.stg
           sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci-only/' .env.stg
-          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
-            FRONT_IMAGE="example.invalid/kairo-front@sha256:$(printf '0%.0s' {1..64})" \
+          KAIRO_ENV=stg API_IMAGE="example.invalid/mikairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            FRONT_IMAGE="example.invalid/mikairo-front@sha256:$(printf '0%.0s' {1..64})" \
             docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
             -f compose.yml --profile tools config --quiet
           sed -i 's/^PROXY_MODE=tls$/PROXY_MODE=behind-edge/; s/^EDGE_NETWORK=$/EDGE_NETWORK=ci-edge/; s/^EDGE_ALIAS=$/EDGE_ALIAS=ci-proxy/; s|^EDGE_SUBNET=$|EDGE_SUBNET=172.30.99.0/24|' .env.stg
