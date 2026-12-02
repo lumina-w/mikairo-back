@@ -1,4 +1,4 @@
-"""Account facts in the shape of the internal commercial contract (LW-STD-IPI 1.0.1).
+"""Account facts in the shape of the internal commercial contract (LW-STD-IPI 1.0.2).
 
 Only allowlisted fields: never email, name, timezone, locale, consent or any
 habit data (SR-28).

@@ -29,8 +29,8 @@ from .selectors.api import account_detail, account_page, activity_rows, event_pa
 from .services.activity import EVENT_RETENTION_DAYS
 from .services.outbox import committed_watermark
 
-CONTRACT_VERSION = "1.0.1"
-STANDARD_VERSION = "1.0.1"
+CONTRACT_VERSION = "1.0.2"
+STANDARD_VERSION = "1.0.2"
 CAPABILITIES = ["accounts", "events", "activity"]
 STATEMENT_TIMEOUT_MS = 5000
 MAX_LIMIT = 500

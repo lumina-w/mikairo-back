@@ -1,4 +1,4 @@
-"""Authentication of the internal commercial API (SR-27, LW-STD-IPI 1.0.1 section 5).
+"""Authentication of the internal commercial API (SR-27, LW-STD-IPI 1.0.2 section 5).
 
 Two independent checks, both required:
 
