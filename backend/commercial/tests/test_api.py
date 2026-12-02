@@ -1,0 +1,294 @@
+import time
+import uuid
+from datetime import date, timedelta
+
+import pytest
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from django.conf import settings
+from django.core.cache import cache
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from accounts.services.deletion import purge_due_accounts
+from accounts.tests.factories import UserFactory
+from commercial.models import ActivityDaily, CommercialEvent, InternalAccessLog
+
+from .conftest import BASE
+
+pytestmark = pytest.mark.django_db
+
+
+def problem_code(response):
+    assert response["Content-Type"] == "application/problem+json"
+    return response.json()["code"]
+
+
+# --------------------------------------------------------------- switch and auth
+
+
+def test_namespace_answers_404_while_disabled(settings, make_token, internal_api):
+    settings.INTERNAL_COMMERCIAL_API_ENABLED = False
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
+    response = client.get(f"{BASE}/meta")
+    assert response.status_code == 404
+    assert not InternalAccessLog.objects.exists()
+
+
+@pytest.mark.parametrize(
+    ("overrides", "code"),
+    [
+        ({"exp": int(time.time()) - 120, "iat": int(time.time()) - 180}, "token_expired"),
+        ({"aud": "mikairo:prod"}, "invalid_audience"),
+        ({"iss": "someone-else"}, "invalid_audience"),
+        ({"_kid": "unknown"}, "unknown_key"),
+        ({"jti": None}, "unauthenticated"),
+        ({"exp": int(time.time()) + 600}, "token_expired"),
+    ],
+)
+def test_bad_assertions_are_refused(internal_api, make_token, overrides, code):
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token(**overrides)}")
+    response = client.get(f"{BASE}/meta")
+    assert response.status_code == 401
+    assert problem_code(response) == code
+
+
+def test_assertion_signed_by_another_key_is_refused(internal_api, make_token):
+    token = make_token(_key=Ed25519PrivateKey.generate())
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+    assert client.get(f"{BASE}/meta").status_code == 401
+
+
+def test_missing_token_and_user_session_are_refused(internal_api, api_client, user):
+    assert problem_code(api_client.get(f"{BASE}/meta")) == "unauthenticated"
+    api_client.force_login(user)
+    response = api_client.get(f"{BASE}/meta")
+    assert response.status_code == 401
+
+
+def test_replayed_assertion_is_refused(service, make_token):
+    token = make_token()
+    assert service("/meta", token=token).status_code == 200
+    response = service("/meta", token=token)
+    assert response.status_code == 401
+    assert problem_code(response) == "replayed_token"
+
+
+def test_replay_cache_down_fails_closed(service, monkeypatch):
+    def broken(*args, **kwargs):
+        raise ConnectionError
+
+    monkeypatch.setattr(cache, "add", broken)
+    response = service("/meta")
+    assert response.status_code == 503
+    assert problem_code(response) == "unavailable"
+
+
+def test_missing_scope_is_forbidden(service, make_token):
+    token = make_token(scope="commercial.meta:read")
+    response = service("/accounts", token=token)
+    assert response.status_code == 403
+    assert problem_code(response) == "insufficient_scope"
+
+
+def test_only_get_and_head(internal_api, make_token):
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
+    assert client.post(f"{BASE}/meta", {}).status_code == 405
+
+
+def test_cloudflare_access_assertion_is_required_when_configured(
+    internal_api, make_token, monkeypatch
+):
+    internal_api.CF_ACCESS_AUD = "aud-tag"
+    internal_api.CF_ACCESS_TEAM_DOMAIN = "team.example"
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Bearer {make_token()}")
+    assert problem_code(client.get(f"{BASE}/meta")) == "unauthenticated"
+
+    import jwt as real_jwt
+
+    original_decode = real_jwt.decode
+    verified = []
+
+    class FakeJwks:
+        def get_signing_key_from_jwt(self, token):
+            return type("Key", (), {"key": "edge-key"})()
+
+    def decode(token, key=None, *args, **kwargs):
+        if token == "cf-token":
+            verified.append((key, kwargs["audience"], kwargs["issuer"]))
+            return {}
+        if token == "forged-cf-token":
+            raise real_jwt.InvalidSignatureError
+        return original_decode(token, key, *args, **kwargs)
+
+    monkeypatch.setattr("commercial.authentication._cf_jwks", lambda team: FakeJwks())
+    monkeypatch.setattr("commercial.authentication.jwt.decode", decode)
+    client.credentials(
+        HTTP_AUTHORIZATION=f"Bearer {make_token()}", HTTP_CF_ACCESS_JWT_ASSERTION="cf-token"
+    )
+    assert client.get(f"{BASE}/meta").status_code == 200
+    assert verified == [("edge-key", "aud-tag", "https://team.example")]
+    client.credentials(
+        HTTP_AUTHORIZATION=f"Bearer {make_token()}",
+        HTTP_CF_ACCESS_JWT_ASSERTION="forged-cf-token",
+    )
+    assert client.get(f"{BASE}/meta").status_code == 401
+
+
+def test_throttle_per_key(service, monkeypatch):
+    from commercial.views import InternalThrottle
+
+    monkeypatch.setattr(InternalThrottle, "THROTTLE_RATES", {"internal": "2/min"})
+    assert service("/meta").status_code == 200
+    assert service("/meta").status_code == 200
+    response = service("/meta")
+    assert response.status_code == 429
+    assert problem_code(response) == "rate_limited"
+    assert response["Retry-After"]
+
+
+# --------------------------------------------------------------- resources
+
+
+def test_meta_and_health(service):
+    UserFactory()
+    meta = service("/meta").json()
+    assert meta["product"] == "mikairo"
+    assert meta["environment"] == "dev"
+    assert meta["capabilities"] == ["accounts", "events", "activity"]
+    assert meta["reporting_timezone"] == "America/Bogota"
+    health = service("/health").json()
+    assert health["status"] == "ok"
+    assert (
+        int(health["latest_event_sequence"]) == CommercialEvent.objects.latest("sequence").sequence
+    )
+
+
+def test_billing_resources_are_not_supported(service):
+    for path in ("/plans", "/subscriptions", "/payments"):
+        response = service(path)
+        assert response.status_code == 404
+        assert problem_code(response) == "capability_not_supported"
+
+
+def test_accounts_page_with_cursor_and_filters(service):
+    users = [UserFactory() for _ in range(3)]
+    pending = users[2]
+    pending.deleted_at = timezone.now()
+    pending.is_active = False
+    pending.save()
+    first = service("/accounts", limit=1).json()
+    assert len(first["data"]) == 1 and first["page"]["has_more"] is True
+    second = service("/accounts", limit=5, cursor=first["page"]["next_cursor"]).json()
+    ids = {a["id"] for a in first["data"] + second["data"]}
+    assert ids == {str(users[0].pk), str(users[1].pk)}
+    assert second["page"]["has_more"] is False
+    deleted = service("/accounts", status="deleted").json()["data"]
+    assert [a["id"] for a in deleted] == [str(pending.pk)]
+    assert len(service("/accounts", include_deleted="true").json()["data"]) == 3
+    assert problem_code(service("/accounts", cursor="garbage")) == "invalid_cursor"
+    assert problem_code(service("/accounts", limit=501)) == "invalid_parameter"
+    assert problem_code(service("/accounts", updated_since="yesterday")) == "invalid_parameter"
+
+
+def test_account_detail_and_tombstone(service):
+    user = UserFactory()
+    assert service(f"/accounts/{user.pk}").json()["status"] == "active"
+    user.purge_after = timezone.now() - timedelta(seconds=1)
+    user.deleted_at = timezone.now()
+    user.is_active = False
+    user.save()
+    purge_due_accounts()
+    tombstone = service(f"/accounts/{user.pk}").json()
+    assert tombstone["erased"] is True and tombstone["status"] == "deleted"
+    assert tombstone["created_at"]
+    assert problem_code(service(f"/accounts/{uuid.uuid4()}")) == "not_found"
+    assert problem_code(service("/accounts/not-a-uuid")) == "not_found"
+
+
+def test_events_are_paged_up_to_the_watermark_and_expired_cursors_are_gone(service):
+    users = [UserFactory() for _ in range(3)]
+    page = service("/events", limit=2).json()
+    assert [e["type"] for e in page["data"]] == ["account.created"] * 2
+    assert page["page"]["has_more"] is True
+    rest = service("/events", after=page["page"]["next_cursor"]).json()
+    assert [e["account_id"] for e in rest["data"]] == [str(users[2].pk)]
+    idle = service("/events", after=rest["page"]["next_cursor"]).json()
+    assert idle["data"] == [] and idle["page"]["next_cursor"] == rest["page"]["next_cursor"]
+    filtered = service("/events", types="account.deleted").json()
+    assert filtered["data"] == []
+    first_sequence = page["data"][0]["sequence"]
+    CommercialEvent.objects.filter(sequence=int(first_sequence)).delete()
+    response = service("/events", after=first_sequence)
+    assert response.status_code == 410
+    assert problem_code(response) == "cursor_expired"
+    assert problem_code(service("/events", after="x1")) == "invalid_cursor"
+    assert problem_code(service("/events", types="user.created")) == "invalid_parameter"
+
+
+def test_activity_rows_and_range_limits(service):
+    day = date(2026, 11, 20)
+    ActivityDaily.objects.create(
+        date=day,
+        registered_users=4,
+        new_users=1,
+        active_users_1d=1,
+        active_users_7d=2,
+        active_users_30d=3,
+        active_accounts_30d=3,
+        features=[{"key": "habits", "active_accounts_30d": 2, "events_1d": 1}],
+        computed_at=timezone.now(),
+    )
+    rows = service("/activity/daily", **{"from": "2026-11-01", "to": "2026-11-30"}).json()["data"]
+    assert rows[0]["date"] == "2026-11-20" and rows[0]["registered_users"] == 4
+    too_long = service("/activity/daily", **{"from": "2026-01-01", "to": "2026-12-31"})
+    assert problem_code(too_long) == "range_too_large"
+    assert problem_code(service("/activity/daily", **{"from": "2026-11-02", "to": "2026-11-01"}))
+    assert problem_code(service("/activity/daily")) == "invalid_parameter"
+
+
+def test_every_request_is_logged_without_the_token(service, make_token):
+    token = make_token()
+    service("/meta", token=token)
+    service("/accounts", token=make_token(scope="commercial.meta:read"))
+    rows = list(InternalAccessLog.objects.order_by("id"))
+    assert [(r.path, r.status, r.kid) for r in rows] == [
+        (f"{BASE}/meta", 200, "k1"),
+        (f"{BASE}/accounts", 403, "k1"),
+    ]
+    assert all(token not in r.jti_hash and len(r.jti_hash) == 64 for r in rows)
+
+
+def test_responses_are_not_cached(service):
+    assert service("/meta")["Cache-Control"] == "no-store"
+
+
+def test_production_refuses_to_enable_the_api_without_both_layers(monkeypatch):
+    import importlib
+
+    from django.core.exceptions import ImproperlyConfigured
+
+    for name, value in {
+        "ALLOWED_HOSTS": "app.example",
+        "CSRF_TRUSTED_ORIGINS": "https://app.example",
+        "CORS_ALLOWED_ORIGINS": "https://app.example",
+        "AUDIT_HASH_KEY": "k",
+        "ADMIN_URL_PATH": "admin-x",
+        "CALENDAR_TOKEN_KEYS": settings.CALENDAR_TOKEN_KEYS[0],
+        "INTERNAL_COMMERCIAL_API_ENABLED": "true",
+    }.items():
+        monkeypatch.setenv(name, value)
+    for name in ("INTERNAL_COMMERCIAL_PUBLIC_KEYS", "CF_ACCESS_AUD", "CF_ACCESS_TEAM_DOMAIN"):
+        monkeypatch.delenv(name, raising=False)
+    base = importlib.import_module("config.settings.base")
+    try:
+        importlib.reload(base)
+        with pytest.raises(ImproperlyConfigured, match="CF_ACCESS_AUD"):
+            importlib.reload(importlib.import_module("config.settings.production"))
+    finally:
+        monkeypatch.delenv("INTERNAL_COMMERCIAL_API_ENABLED")
+        importlib.reload(base)

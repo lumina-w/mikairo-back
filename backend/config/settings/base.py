@@ -260,6 +260,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
+        "internal": "120/min",
         "user": "600/min",
         "sync": "60/min",
         "calendar_sync": "1/min",
@@ -346,6 +347,15 @@ CELERY_BEAT_SCHEDULE = {
 # ---------------------------------------------------------------- product settings
 # Day boundary of the commercial activity counts served to Lúmina OS (ADR 0015).
 COMMERCIAL_REPORTING_TIMEZONE = "America/Bogota"
+# Internal commercial API (SR-27 to SR-30). Off by default; production checks below.
+INTERNAL_COMMERCIAL_API_ENABLED = env.bool("INTERNAL_COMMERCIAL_API_ENABLED", default=False)
+INTERNAL_COMMERCIAL_PUBLIC_KEYS: dict[str, str] = env.json(
+    "INTERNAL_COMMERCIAL_PUBLIC_KEYS", default={}
+)
+INTERNAL_COMMERCIAL_AUDIENCE = env("INTERNAL_COMMERCIAL_AUDIENCE", default="mikairo:dev")
+INTERNAL_COMMERCIAL_ISSUER = env("INTERNAL_COMMERCIAL_ISSUER", default="lumina-os:dev")
+CF_ACCESS_TEAM_DOMAIN = env("CF_ACCESS_TEAM_DOMAIN", default="")
+CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
 # How long the pending restore of a sign-in on an account pending deletion lasts.
 ACCOUNT_RESTORE_WINDOW_SECONDS = 600

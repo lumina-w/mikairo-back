@@ -7,12 +7,13 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.utils import timezone
 
-from ..models import ActivityDaily, CommercialEvent, CommercialTombstone
+from ..models import ActivityDaily, CommercialEvent, CommercialTombstone, InternalAccessLog
 from ..selectors.activity import activity_counts
 
 EVENT_RETENTION_DAYS = 180
 TOMBSTONE_RETENTION_DAYS = 730
 ACTIVITY_RETENTION_DAYS = 760
+ACCESS_LOG_RETENTION_DAYS = 365
 
 
 def reporting_today(now: datetime | None = None) -> date:
@@ -40,4 +41,12 @@ def prune(now: datetime | None = None) -> dict[str, Any]:
     activity, _ = ActivityDaily.objects.filter(
         date__lt=reporting_today(now) - timedelta(days=ACTIVITY_RETENTION_DAYS)
     ).delete()
-    return {"events": events, "tombstones": tombstones, "activity": activity}
+    access_log, _ = InternalAccessLog.objects.filter(
+        created_at__lt=now - timedelta(days=ACCESS_LOG_RETENTION_DAYS)
+    ).delete()
+    return {
+        "events": events,
+        "tombstones": tombstones,
+        "activity": activity,
+        "access_log": access_log,
+    }
