@@ -13,12 +13,14 @@ from datetime import date, datetime
 from typing import Any
 
 from django.contrib.auth import get_user_model
+from django.db.models import Q
 from django.utils.dateparse import parse_datetime
 
 from ..models import ActivityDaily, CommercialEvent, CommercialTombstone
 from ..problems import InternalProblem
 from ..services.outbox import committed_watermark
 from .accounts import ACTIVE, DELETED, SUSPENDED, account_snapshot, iso
+from .consent import consenting_users, shared_tombstones
 
 MAX_ACTIVITY_DAYS = 92
 
@@ -80,10 +82,11 @@ def account_detail(account_id: str) -> dict[str, Any] | None:
         pk = uuid.UUID(account_id)
     except ValueError:
         return None
-    user = get_user_model().objects.filter(pk=pk).first()
-    if user is not None:
-        return account_snapshot(user)
-    tombstone = CommercialTombstone.objects.filter(account_id=pk).first()
+    if get_user_model().objects.filter(pk=pk).exists():
+        # A live account without consent answers like an unknown one.
+        user = consenting_users().filter(pk=pk).first()
+        return account_snapshot(user) if user is not None else None
+    tombstone = shared_tombstones().filter(account_id=pk).first()
     return tombstone_snapshot(tombstone) if tombstone else None
 
 
@@ -96,7 +99,7 @@ def account_page(
     include_deleted: bool,
 ) -> tuple[list[dict[str, Any]], str | None, bool]:
     """Live accounts ordered by (updated_at, id). Erased ones only via detail and events."""
-    users = get_user_model().objects.all()
+    users = consenting_users()
     if status == ACTIVE:
         users = users.filter(is_active=True, deleted_at__isnull=True)
     elif status == SUSPENDED:
@@ -155,7 +158,10 @@ def event_page(
         if start and not CommercialEvent.objects.filter(sequence=start).exists():
             raise InternalProblem(410, "cursor_expired", "Run a full reconciliation.")
     watermark = committed_watermark()
-    events = CommercialEvent.objects.filter(sequence__gt=start, sequence__lte=watermark)
+    events = CommercialEvent.objects.filter(sequence__gt=start, sequence__lte=watermark).filter(
+        Q(account_id__in=consenting_users().values("pk"))
+        | Q(account_id__in=shared_tombstones().values("account_id"))
+    )
     if types:
         events = events.filter(type__in=types)
     rows = list(events.order_by("sequence")[: limit + 1])
