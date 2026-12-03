@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     "reports",
     "imports",
     "commercial",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -360,6 +361,16 @@ INTERNAL_COMMERCIAL_ISSUER = env("INTERNAL_COMMERCIAL_ISSUER", default="lumina-o
 INTERNAL_COMMERCIAL_EDGE = env("INTERNAL_COMMERCIAL_EDGE", default="cloudflare-access")
 CF_ACCESS_TEAM_DOMAIN = env("CF_ACCESS_TEAM_DOMAIN", default="")
 CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
+# Public product catalog API & internal Lúmina OS management (ADR 0016).
+INTERNAL_CATALOG_API_ENABLED = env.bool("INTERNAL_CATALOG_API_ENABLED", default=False)
+CATALOG_PRODUCT_SLUG = env("CATALOG_PRODUCT_SLUG", default="mikairo")
+CATALOG_DOCS_URL = env("CATALOG_DOCS_URL", default="https://docs.kairo.co")
+CATALOG_PUBLIC_CACHE_CONTROL = env(
+    "CATALOG_PUBLIC_CACHE_CONTROL",
+    default="public, max-age=300, stale-while-revalidate=600",
+)
+CATALOG_REBUILD_WEBHOOK_URLS = env.list("CATALOG_REBUILD_WEBHOOK_URLS", default=[])
+CATALOG_REBUILD_DEBOUNCE_SECONDS = env.int("CATALOG_REBUILD_DEBOUNCE_SECONDS", default=15)
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
 # How long the pending restore of a sign-in on an account pending deletion lasts.
 ACCOUNT_RESTORE_WINDOW_SECONDS = 600

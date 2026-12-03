@@ -8,10 +8,27 @@ server {
     listen 8081;
     server_name _;
 
+    # The bridge gateway is the VPS host itself and sits inside the subnet; only
+    # containers on the network may call (IPI-SEC-10).
+    deny ${INTERNAL_GATEWAY};
     allow ${INTERNAL_SUBNET};
     deny all;
 
     client_max_body_size 1m;
+
+    location /internal/catalog/ {
+        limit_req zone=kairo_internal burst=10 nodelay;
+        limit_except GET HEAD POST PATCH DELETE {
+            deny all;
+        }
+        proxy_set_header Host ${APP_DOMAIN};
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Kairo-Internal-Hop 1;
+        proxy_read_timeout 60s;
+        proxy_pass http://kairo_api;
+    }
 
     location /internal/ {
         limit_req zone=kairo_internal burst=10 nodelay;

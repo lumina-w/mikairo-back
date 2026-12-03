@@ -194,6 +194,8 @@ check "public /internal/ never reaches the PWA" bash -c "! grep -q kairo_front '
 check "public /internal/ allows only GET and HEAD" bash -c "grep -A1 'limit_except GET HEAD' '$pub' | grep -q 'deny all;'"
 check "public locations clear the internal hop header" grep -qx 'proxy_set_header X-Kairo-Internal-Hop "";' "$deploy/nginx/common.conf"
 check "private server allows only INTERNAL_SUBNET" bash -c "grep -A1 -F 'allow \${INTERNAL_SUBNET};' '$priv' | grep -q 'deny all;' && [[ \$(grep -c '^ *allow ' '$priv') == 1 ]]"
+check "private server denies the bridge gateway before the subnet" bash -c "grep -A1 -F 'deny \${INTERNAL_GATEWAY};' '$priv' | grep -qF 'allow \${INTERNAL_SUBNET};'"
+check "the gateway reaches the template" grep -q 'INTERNAL_GATEWAY)\$\$' "$deploy/compose.yml"
 check "private server is published on no host port" bash -c "grep -q '^ *listen 8081;' '$priv' && ! grep -q '8081:' '$deploy'/compose*.yml"
 check "private server answers 404 outside /internal/" grep -q 'return 404;' "$work/private-root.conf"
 check "private server sets the hop header" grep -q 'proxy_set_header X-Kairo-Internal-Hop 1;' "$priv"
@@ -209,7 +211,9 @@ proxy_mode() {
 edge=(PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24)
 check "no INTERNAL_SUBNET disables the private server" proxy_mode "${edge[@]}"
 check "the private server is not loaded without INTERNAL_SUBNET" test ! -e "$proxy_conf/30-internal.conf"
-check "INTERNAL_SUBNET behind the edge keeps the private server" proxy_mode "${edge[@]}" INTERNAL_SUBNET=172.30.50.0/24
+check "INTERNAL_SUBNET without INTERNAL_GATEWAY is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
+check "an INTERNAL_GATEWAY that is a network is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
+check "INTERNAL_SUBNET behind the edge keeps the private server" proxy_mode "${edge[@]}" INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.1
 check "the private server is loaded with INTERNAL_SUBNET" test -e "$proxy_conf/30-internal.conf"
 check "INTERNAL_SUBNET without the edge is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=tls INTERNAL_SUBNET=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
 check "an INTERNAL_SUBNET that is not a network is refused" bash -c "! env -i PATH='$PATH' PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.1 sh '$work/proxy-mode.sh' 2>/dev/null"

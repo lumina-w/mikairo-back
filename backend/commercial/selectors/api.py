@@ -7,12 +7,12 @@ allowlisted dicts built by `account_snapshot`, never model instances.
 import base64
 import binascii
 import json
+import re
 import uuid
 from datetime import date, datetime
 from typing import Any
 
 from django.contrib.auth import get_user_model
-from django.db.models import Q
 from django.utils.dateparse import parse_datetime
 
 from ..models import ActivityDaily, CommercialEvent, CommercialTombstone
@@ -42,6 +42,17 @@ def _decode(cursor: str) -> list[str]:
     ):
         raise _invalid("invalid_cursor", "Unreadable cursor.")
     return values
+
+
+def parse_aware_datetime(raw: str) -> datetime | None:
+    """An RFC 3339 instant with its offset; None for anything else."""
+    try:
+        value = parse_datetime(raw)
+    except ValueError:  # well formed but impossible, such as February 30
+        return None
+    if value is None or value.tzinfo is None:
+        return None
+    return value
 
 
 def tombstone_snapshot(tombstone: CommercialTombstone) -> dict[str, Any]:
@@ -97,11 +108,17 @@ def account_page(
     if updated_since is not None:
         users = users.filter(updated_at__gte=updated_since)
     if cursor:
-        after_at, after_id = _decode(cursor)
-        moment = parse_datetime(after_at)
+        after_at, raw_id = _decode(cursor)
+        moment = parse_aware_datetime(after_at)
+        try:
+            after_id = uuid.UUID(raw_id)
+        except ValueError:
+            moment = None
         if moment is None:
             raise _invalid("invalid_cursor", "Unreadable cursor.")
-        users = users.filter(Q(updated_at__gt=moment) | Q(updated_at=moment, id__gt=after_id))
+        # `>=` plus an exclusion, not `>` OR `=`: PostgreSQL can range-scan the
+        # (updated_at, id) index for this form; the OR form filters every row.
+        users = users.filter(updated_at__gte=moment).exclude(updated_at=moment, id__lte=after_id)
     rows = list(users.order_by("updated_at", "id")[: limit + 1])
     has_more = len(rows) > limit
     rows = rows[:limit]
@@ -131,7 +148,8 @@ def event_page(
     """
     start = 0
     if after:
-        if not after.isdigit():
+        # [0-9] only (isdigit() accepts "²"), and within PostgreSQL's bigint.
+        if not re.fullmatch(r"[0-9]{1,18}", after):
             raise _invalid("invalid_cursor", "The cursor is a sequence number.")
         start = int(after)
         if start and not CommercialEvent.objects.filter(sequence=start).exists():

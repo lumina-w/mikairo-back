@@ -26,7 +26,7 @@ AUDIT_HASH_KEY = env("AUDIT_HASH_KEY")
 ADMIN_URL_PATH = env("ADMIN_URL_PATH").strip("/") + "/"
 CALENDAR_TOKEN_KEYS = env.list("CALENDAR_TOKEN_KEYS")
 
-if INTERNAL_COMMERCIAL_API_ENABLED:
+if INTERNAL_COMMERCIAL_API_ENABLED or INTERNAL_CATALOG_API_ENABLED:
     from django.core.exceptions import ImproperlyConfigured
 
     # Fail closed: the internal API never runs without both authentication layers.
@@ -46,4 +46,4 @@ if INTERNAL_COMMERCIAL_API_ENABLED:
         ]
     _missing = [name for name, value in _required if not value]
     if _missing:
-        raise ImproperlyConfigured(f"Internal commercial API enabled without {', '.join(_missing)}")
+        raise ImproperlyConfigured(f"Internal API enabled without {', '.join(_missing)}")

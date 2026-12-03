@@ -9,6 +9,13 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Changed
 
+- 02-12-2026: LW-STD-IPI Phase 4 hardening of the internal API. `/meta`
+  reports standard 1.2.0. `/accounts` pages on a new `(updated_at, id)` index
+  (`accounts` migration `0003`, built `CONCURRENTLY`) with a range-scan cursor
+  predicate. Malformed `limit`, cursors, instants and dates answer `400`
+  instead of `500`. The private server on port 8081 denies the bridge gateway
+  (the VPS host) through the new required `INTERNAL_GATEWAY`. New command
+  `internal_api_report` summarizes the access log and exits 1 on an anomaly.
 - 02-12-2026: LW-STD-IPI 1.1.0 (ADR-013): the internal API can sit behind a
   private network to Lúmina OS production instead of Cloudflare Access
   (`INTERNAL_COMMERCIAL_EDGE=private-network`, `INTERNAL_NETWORK`,
