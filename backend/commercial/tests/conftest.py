@@ -24,6 +24,16 @@ def _public_pem(key: Ed25519PrivateKey) -> str:
     )
 
 
+@pytest.fixture(autouse=True)
+def consent_covers_factory_users(settings):
+    """The factory signs users up on policy 1: let it cover the purpose here.
+
+    `test_consent.py` overrides this to test the gate itself.
+    """
+    settings.PRIVACY_POLICY_VERSION = "1"
+    settings.INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION = 1
+
+
 @pytest.fixture
 def signing_key() -> Ed25519PrivateKey:
     return Ed25519PrivateKey.generate()

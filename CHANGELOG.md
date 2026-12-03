@@ -9,6 +9,11 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Changed
 
+- 03-12-2026: the internal commercial API serves accounts, events and
+  tombstones only for accounts that accepted a privacy policy version from
+  `INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION` (default `2`) to the current
+  one (Law 1581, Decree 1377 art. 5). Tombstones record that consent
+  (`commercial` migration `0005`). Daily activity counts are unchanged.
 - 02-12-2026: the product domain is `mikairo.co` (owner): the contract's
   servers, the problem `type` base URI (`https://mikairo.co/problems/`), the
   catalog contract and the `CATALOG_DOCS_URL` default (`docs.mikairo.co`)
