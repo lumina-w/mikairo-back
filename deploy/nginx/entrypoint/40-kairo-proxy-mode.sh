@@ -11,7 +11,8 @@
 #
 # 30-internal.conf (port 8081, /internal/ for Lúmina OS over a private network,
 # LW-STD-IPI ADR-013) is served only when INTERNAL_SUBNET is set, and only
-# behind the edge.
+# behind the edge; INTERNAL_GATEWAY (the bridge gateway, i.e. the host) is then
+# required so the server can deny it.
 set -eu
 conf="/etc/nginx/conf.d"
 
@@ -56,6 +57,14 @@ case "${INTERNAL_SUBNET:-}" in
             echo "kairo: INTERNAL_SUBNET needs PROXY_MODE=behind-edge" >&2
             exit 1
         fi
+        # The bridge gateway is the host; 30-internal.conf denies it before
+        # allowing the subnet, so it must be a single IPv4 address.
+        case "${INTERNAL_GATEWAY:-}" in
+            "" | */* | *[!0-9.]*)
+                echo "kairo: INTERNAL_SUBNET needs INTERNAL_GATEWAY, the network's gateway address (e.g. 172.30.50.1)" >&2
+                exit 1
+                ;;
+        esac
         ;;
     *)
         echo "kairo: INTERNAL_SUBNET must be an IPv4 network such as 172.30.50.0/24" >&2

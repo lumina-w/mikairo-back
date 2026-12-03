@@ -8,6 +8,9 @@ server {
     listen 8081;
     server_name _;
 
+    # The bridge gateway is the VPS host itself and sits inside the subnet; only
+    # containers on the network may call (IPI-SEC-10).
+    deny ${INTERNAL_GATEWAY};
     allow ${INTERNAL_SUBNET};
     deny all;
 

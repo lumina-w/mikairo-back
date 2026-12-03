@@ -54,7 +54,8 @@ services:
       # Empty unless Lúmina OS reaches /internal/ over a private network
       # (compose.internal.yml); 30-internal.conf is disabled then.
       INTERNAL_SUBNET: ${INTERNAL_SUBNET:-}
-      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH|EDGE_SUBNET|INTERNAL_SUBNET)$$"
+      INTERNAL_GATEWAY: ${INTERNAL_GATEWAY:-}
+      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH|EDGE_SUBNET|INTERNAL_SUBNET|INTERNAL_GATEWAY)$$"
       PROXY_MODE: ${PROXY_MODE:-tls}
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro

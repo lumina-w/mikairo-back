@@ -43,10 +43,11 @@ load_env() {
             ;;
         *) die "PROXY_MODE must be tls or behind-edge" ;;
     esac
-    if [[ -n "${INTERNAL_NETWORK:-}${INTERNAL_SUBNET:-}" ]]; then
+    if [[ -n "${INTERNAL_NETWORK:-}${INTERNAL_SUBNET:-}${INTERNAL_GATEWAY:-}" ]]; then
         [[ "$PROXY_MODE" == "behind-edge" ]] || die "INTERNAL_NETWORK needs PROXY_MODE=behind-edge"
-        require INTERNAL_NETWORK INTERNAL_SUBNET
+        require INTERNAL_NETWORK INTERNAL_SUBNET INTERNAL_GATEWAY
         valid_ipv4_cidr "$INTERNAL_SUBNET" || die "INTERNAL_SUBNET must be an IPv4 network such as 172.30.50.0/24"
+        valid_ipv4_cidr "$INTERNAL_GATEWAY/32" || die "INTERNAL_GATEWAY must be an IPv4 address such as 172.30.50.1"
     fi
 }
 
@@ -99,14 +100,18 @@ ensure_edge_network() {
 
 # ensure_internal_network: the private network to Lúmina OS (LW-STD-IPI
 # ADR-013), created by root on the VPS with its fixed subnet. Refused on any
-# other subnet: the proxy allows /internal/ only from INTERNAL_SUBNET.
+# other subnet or gateway: the proxy allows /internal/ only from INTERNAL_SUBNET
+# and denies INTERNAL_GATEWAY, the host's address on that network.
 ensure_internal_network() {
     [[ -n "${INTERNAL_NETWORK:-}" ]] || return 0
-    local subnets
+    local subnets gateways
     subnets="$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$INTERNAL_NETWORK" 2>/dev/null)" \
         || die "network $INTERNAL_NETWORK is missing: root creates it with luminaw-os deploy/scripts/deploy-edge.sh --create-networks"
     [[ " $subnets " == *" $INTERNAL_SUBNET "* ]] \
         || die "network $INTERNAL_NETWORK has subnet(s) '${subnets% }', expected $INTERNAL_SUBNET"
+    gateways="$(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' "$INTERNAL_NETWORK")"
+    [[ " $gateways " == *" $INTERNAL_GATEWAY "* ]] \
+        || die "network $INTERNAL_NETWORK has gateway(s) '${gateways% }', expected INTERNAL_GATEWAY=$INTERNAL_GATEWAY"
 }
 
 # valid_ipv4_cidr <value>: a.b.c.d/n with octets 0-255 and n 8-30.
