@@ -15,7 +15,7 @@ from .errors import TITLES, ApiError, ErrorCode
 logger = logging.getLogger(__name__)
 
 PROBLEM_CONTENT_TYPE = "application/problem+json"
-PROBLEM_BASE_URI = "https://kairo.co/problems/"
+PROBLEM_BASE_URI = "https://mikairo.co/problems/"
 
 _STATUS_CODES = {
     400: ErrorCode.VALIDATION_ERROR,

@@ -16,6 +16,7 @@ repository.
 | 0009 | No Phase 2 work before the MVP is complete |
 | 0010 | Session authentication with httpOnly cookies and CSRF (django-allauth) |
 | 0011 | Four repositories mirroring the TerraCore layout and the Lúmina W shared standards |
+| 0016 | [Public product catalog API with internal Lúmina OS management](0016-public-product-catalog-api.md) |
 
-Source: [`mikairo-docs/docs/adr/`](https://github.com/lumina-w/mikairo-docs/tree/main/docs/adr).
-A decision that only affects this repository still gets its ADR there.
+Source for 0001 to 0015: [`mikairo-docs/docs/adr/`](https://github.com/lumina-w/mikairo-docs/tree/main/docs/adr).
+Backend-owned decisions from 0016 onward live directly in this folder.

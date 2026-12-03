@@ -122,7 +122,7 @@ def test_prune_respects_each_retention():
     keep = CommercialTombstone.objects.create(
         account_id=uuid.uuid4(), erased_at=day_start(reporting_today())
     )
-    assert prune() == {"events": 1, "tombstones": 1, "activity": 1}
+    assert prune() == {"events": 1, "tombstones": 1, "activity": 1, "access_log": 0}
     assert list(CommercialTombstone.objects.all()) == [keep]
 
 
@@ -132,4 +132,9 @@ def test_tasks_snapshot_yesterday_and_prune():
     yesterday = reporting_today() - timedelta(days=1)
     assert snapshot_daily_activity() == yesterday.isoformat()
     assert ActivityDaily.objects.filter(date=yesterday).exists()
-    assert prune_commercial_data() == {"events": 0, "tombstones": 0, "activity": 0}
+    assert prune_commercial_data() == {
+        "events": 0,
+        "tombstones": 0,
+        "activity": 0,
+        "access_log": 0,
+    }

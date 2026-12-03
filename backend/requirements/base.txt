@@ -9,6 +9,7 @@ argon2-cffi==25.1.0
 django-cors-headers==4.9.0
 django-filter==26.2
 cryptography==50.0.2
+PyJWT==2.15.1
 celery[redis]==5.7.0
 django-celery-beat==2.9.0
 psycopg[binary]==3.3.8
