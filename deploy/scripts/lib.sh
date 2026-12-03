@@ -47,7 +47,7 @@ load_env() {
         [[ "$PROXY_MODE" == "behind-edge" ]] || die "INTERNAL_NETWORK needs PROXY_MODE=behind-edge"
         require INTERNAL_NETWORK INTERNAL_SUBNET INTERNAL_GATEWAY
         valid_ipv4_cidr "$INTERNAL_SUBNET" || die "INTERNAL_SUBNET must be an IPv4 network such as 172.30.50.0/24"
-        valid_ipv4_cidr "$INTERNAL_GATEWAY/32" || die "INTERNAL_GATEWAY must be an IPv4 address such as 172.30.50.1"
+        valid_ipv4 "$INTERNAL_GATEWAY" || die "INTERNAL_GATEWAY must be an IPv4 address such as 172.30.50.1"
     fi
 }
 
@@ -112,6 +112,15 @@ ensure_internal_network() {
     gateways="$(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' "$INTERNAL_NETWORK")"
     [[ " $gateways " == *" $INTERNAL_GATEWAY "* ]] \
         || die "network $INTERNAL_NETWORK has gateway(s) '${gateways% }', expected INTERNAL_GATEWAY=$INTERNAL_GATEWAY"
+}
+
+# valid_ipv4 <value>: a.b.c.d with octets 0-255.
+valid_ipv4() {
+    local IFS=. octet
+    [[ "${1:-}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+    for octet in $1; do
+        (( 10#$octet <= 255 )) || return 1
+    done
 }
 
 # valid_ipv4_cidr <value>: a.b.c.d/n with octets 0-255 and n 8-30.
