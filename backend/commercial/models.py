@@ -40,6 +40,9 @@ class CommercialTombstone(models.Model):
     account_id = models.UUIDField(primary_key=True)
     account_created_at = models.DateTimeField(null=True, blank=True)
     erased_at = models.DateTimeField(db_index=True)
+    # Whether the account had accepted the internal analytics purpose; the API
+    # serves only the tombstones of accounts it was allowed to serve alive.
+    consented = models.BooleanField(default=False)
 
     def __str__(self) -> str:
         return str(self.account_id)

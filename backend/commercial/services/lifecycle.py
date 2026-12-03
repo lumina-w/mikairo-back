@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from ..models import CommercialEventType
 from ..selectors.accounts import DELETED, account_snapshot, account_status
+from ..selectors.consent import has_consented
 from .outbox import record_erasure, record_event
 
 # Fields whose change can move the account status; saves that touch none of
@@ -54,4 +55,6 @@ def on_user_saved(sender: Any, instance: Any, created: bool, **_: Any) -> None:
 
 
 def on_user_deleted(sender: Any, instance: Any, **_: Any) -> None:
-    record_erasure(instance.pk, account_created_at=instance.created_at)
+    record_erasure(
+        instance.pk, account_created_at=instance.created_at, consented=has_consented(instance)
+    )
