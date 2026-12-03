@@ -61,6 +61,7 @@ def record_erasure(
     account_id: uuid.UUID | str,
     account_created_at: datetime | None = None,
     erased_at: datetime | None = None,
+    consented: bool = False,
 ) -> None:
     """`account.erased` plus the tombstone, in the purge transaction."""
     erased_at = erased_at or timezone.now()
@@ -68,5 +69,9 @@ def record_erasure(
         record_event(CommercialEventType.ACCOUNT_ERASED, account_id, {}, erased_at)
         CommercialTombstone.objects.update_or_create(
             account_id=account_id,
-            defaults={"erased_at": erased_at, "account_created_at": account_created_at},
+            defaults={
+                "erased_at": erased_at,
+                "account_created_at": account_created_at,
+                "consented": consented,
+            },
         )

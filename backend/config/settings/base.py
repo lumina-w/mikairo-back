@@ -355,6 +355,11 @@ INTERNAL_COMMERCIAL_PUBLIC_KEYS: dict[str, str] = env.json(
 )
 INTERNAL_COMMERCIAL_AUDIENCE = env("INTERNAL_COMMERCIAL_AUDIENCE", default="mikairo:dev")
 INTERNAL_COMMERCIAL_ISSUER = env("INTERNAL_COMMERCIAL_ISSUER", default="lumina-os:dev")
+# First privacy policy version that names the internal analytics purpose (Law 1581,
+# Decree 1377 art. 5): only accounts that accepted it, or a later one, leave Mikairo.
+INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION = env.int(
+    "INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION", default=2
+)
 # Network layer in front of the namespace (LW-STD-IPI ADR-013): `cloudflare-access`
 # verifies the Access assertion; `private-network` requires the hop header that only
 # the proxy's private server (deploy/nginx/templates/30-internal.conf.template) sets.
