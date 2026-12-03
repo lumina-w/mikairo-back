@@ -103,8 +103,8 @@ class ProductProfile(BaseModel):
         default=ProductAvailability.WAITLIST,
     )
     waitlist_url = models.URLField(null=True, blank=True)
-    docs_url = models.URLField(default="https://docs.kairo.co")
-    support_email = models.EmailField(default="support@kairo.co")
+    docs_url = models.URLField(default="https://docs.mikairo.co")
+    support_email = models.EmailField(default="contact@luminaw.co")
     contact_whatsapp = models.CharField(
         max_length=15, null=True, blank=True, validators=[WHATSAPP_VALIDATOR]
     )

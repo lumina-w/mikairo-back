@@ -9,6 +9,11 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Changed
 
+- 02-12-2026: the product domain is `mikairo.co` (owner): the contract's
+  servers, the problem `type` base URI (`https://mikairo.co/problems/`), the
+  catalog contract and the `CATALOG_DOCS_URL` default (`docs.mikairo.co`)
+  move from `kairo.co`; the catalog's support email default is
+  `contact@luminaw.co`, the support mailbox in `VARIABLES.md`.
 - 02-12-2026: LW-STD-IPI Phase 4 hardening of the internal API. `/meta`
   reports standard 1.2.0. `/accounts` pages on a new `(updated_at, id)` index
   (`accounts` migration `0003`, built `CONCURRENTLY`) with a range-scan cursor

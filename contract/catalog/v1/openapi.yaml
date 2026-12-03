@@ -16,7 +16,7 @@ servers:
     description: Public origin (serves /api/v1/public/* only; /internal/* returns 404)
     variables:
       app_domain:
-        default: app.kairo.co
+        default: app.mikairo.co
   - url: http://{edge_alias}:8081
     description: Private internal network for Lúmina OS (serves /internal/catalog/v1/*)
     variables:

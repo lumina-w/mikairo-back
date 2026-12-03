@@ -69,7 +69,7 @@ production.
 |---|---|---|
 | `BREVO_API_KEY` | S, R | Brevo transactional API key (django-anymail) |
 | `EMAIL_BACKEND` | C | Console by default outside production; production uses the anymail Brevo backend |
-| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`kairo.co`) |
+| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`mikairo.co`) |
 | `EMAIL_FROM_NAME` | C | Sender name (defaults to `APP_NAME`) |
 | `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails (`contact@luminaw.co` for now) |
 
@@ -96,7 +96,7 @@ production.
 | `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | C | `cloudflare-access` mode only: Cloudflare Access team domain and application audience tag of `/internal/*`; empty skips the edge check (local and tests only) |
 | `INTERNAL_CATALOG_API_ENABLED` | C | Serves `/internal/catalog/v1/` for Lúmina OS catalog writes (ADR 0016), default `false`; while off the namespace answers `404`. Shares the Lúmina OS key/edge checks above in production |
 | `CATALOG_PRODUCT_SLUG` | C | Stable snake_case product identifier served in `/api/v1/public/product`, default `mikairo` |
-| `CATALOG_DOCS_URL` | C | Public documentation site URL served in `/api/v1/public/product`, default `https://docs.kairo.co` |
+| `CATALOG_DOCS_URL` | C | Public documentation site URL served in `/api/v1/public/product`, default `https://docs.mikairo.co` |
 | `CATALOG_PUBLIC_CACHE_CONTROL` | C | `Cache-Control` header on `/api/v1/public/*` responses, default `public, max-age=300, stale-while-revalidate=600` |
 | `CATALOG_REBUILD_WEBHOOK_URLS` | S | Comma-separated HTTPS deploy hook URLs (e.g. Vercel) triggered by Celery after catalog writes |
 | `CATALOG_REBUILD_DEBOUNCE_SECONDS` | C | Debounce window in seconds before firing `CATALOG_REBUILD_WEBHOOK_URLS`, default `15` |
