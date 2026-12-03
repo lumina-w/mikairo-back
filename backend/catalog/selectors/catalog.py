@@ -179,8 +179,8 @@ def get_or_create_product_profile() -> ProductProfile:
         singleton_key="default",
         defaults={
             "slug": getattr(settings, "CATALOG_PRODUCT_SLUG", "mikairo"),
-            "docs_url": getattr(settings, "CATALOG_DOCS_URL", "https://docs.kairo.co"),
-            "support_email": settings.SUPPORT_EMAIL or "support@kairo.co",
+            "docs_url": getattr(settings, "CATALOG_DOCS_URL", "https://docs.mikairo.co"),
+            "support_email": settings.SUPPORT_EMAIL or "contact@luminaw.co",
             "tagline": {"es": settings.APP_NAME, "en": settings.APP_NAME},
             "summary": {"es": settings.APP_NAME, "en": settings.APP_NAME},
             "value_proposition": {

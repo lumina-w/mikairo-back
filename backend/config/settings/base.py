@@ -364,7 +364,7 @@ CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
 # Public product catalog API & internal Lúmina OS management (ADR 0016).
 INTERNAL_CATALOG_API_ENABLED = env.bool("INTERNAL_CATALOG_API_ENABLED", default=False)
 CATALOG_PRODUCT_SLUG = env("CATALOG_PRODUCT_SLUG", default="mikairo")
-CATALOG_DOCS_URL = env("CATALOG_DOCS_URL", default="https://docs.kairo.co")
+CATALOG_DOCS_URL = env("CATALOG_DOCS_URL", default="https://docs.mikairo.co")
 CATALOG_PUBLIC_CACHE_CONTROL = env(
     "CATALOG_PUBLIC_CACHE_CONTROL",
     default="public, max-age=300, stale-while-revalidate=600",

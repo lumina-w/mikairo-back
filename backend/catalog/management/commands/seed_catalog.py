@@ -33,7 +33,7 @@ def _initial_profile_defaults(app_name: str) -> dict[str, Any]:
         "availability": ProductAvailability.OPEN,
         "waitlist_url": None,
         "docs_url": settings.CATALOG_DOCS_URL,
-        "support_email": settings.SUPPORT_EMAIL or "support@kairo.co",
+        "support_email": settings.SUPPORT_EMAIL or "contact@luminaw.co",
         "contact_whatsapp": None,
         "supported_locales": ["es", "en"],
         "tagline": {
