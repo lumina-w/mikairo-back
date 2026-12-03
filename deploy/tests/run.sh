@@ -217,6 +217,15 @@ check "INTERNAL_SUBNET behind the edge keeps the private server" proxy_mode "${e
 check "the private server is loaded with INTERNAL_SUBNET" test -e "$proxy_conf/30-internal.conf"
 check "INTERNAL_SUBNET without the edge is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=tls INTERNAL_SUBNET=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
 check "an INTERNAL_SUBNET that is not a network is refused" bash -c "! env -i PATH='$PATH' PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.1 sh '$work/proxy-mode.sh' 2>/dev/null"
+lib_ok() { bash -c "source '$scripts/lib.sh'; $1"; }
+check "lib accepts a gateway address" lib_ok "valid_ipv4 172.30.50.1"
+check "lib refuses a gateway that is a network" bash -c "! $(declare -f lib_ok); lib_ok 'valid_ipv4 172.30.50.0/24'"
+check "lib refuses a gateway octet over 255" bash -c "! $(declare -f lib_ok); lib_ok 'valid_ipv4 172.30.50.256'"
+check "lib load_env accepts INTERNAL_GATEWAY behind the edge" bash -c "
+    printf '%s\\n' PROXY_MODE=behind-edge EDGE_NETWORK=e EDGE_ALIAS=a EDGE_SUBNET=172.30.30.0/24 \\
+        INTERNAL_NETWORK=i INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.1 > '$deploy/.env.stg'
+    chmod 600 '$deploy/.env.stg'
+    source '$scripts/lib.sh'; load_env stg"
 
 echo "$passed passed, $failed failed"
 [[ "$failed" -eq 0 ]]
