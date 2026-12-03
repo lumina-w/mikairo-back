@@ -92,6 +92,11 @@ class User(AbstractBaseUser, PermissionsMixin):
                 name="user_week_start_day_range",
             ),
         ]
+        # The internal commercial API pages accounts by (updated_at, id)
+        # (LW-STD-IPI IPI-API-08); without it every page sorts the whole table.
+        indexes = [
+            models.Index(fields=["updated_at", "id"], name="user_updated_at_id_idx"),
+        ]
 
     def __str__(self) -> str:
         return self.email
