@@ -14,7 +14,16 @@ API is built (`core`, `accounts`, `categories`, `habits`, `tracking`,
 `imports`) and every contract operation is served; CI runs the contract test
 with `CONTRACT_REQUIRE_COMPLETE=1`. Deployment, backup and restore scripts
 live in `deploy/` and the CD workflows in `.github/workflows/cd-*.yml` and
-`deploy-vps.yml` (runbook: `docs/deployment.md`). Still open: the GitHub
+`deploy-vps.yml` (runbook: `docs/deployment.md`). The `commercial` app
+(MVP item 16, ADR 0015 in `mikairo-docs`) serves the internal API for
+Lúmina OS under `/internal/commercial/v1/` (off unless
+`INTERNAL_COMMERCIAL_API_ENABLED`), checked against
+`contract/internal-commercial/v1/openapi.yaml` (from `dev-standards`). The
+`catalog` app (ADR 0016) serves the public product catalog under
+`/api/v1/public/*` and the internal Lúmina OS management API under
+`/internal/catalog/v1/` (off unless `INTERNAL_CATALOG_API_ENABLED`), checked
+against `contract/catalog/v1/openapi.yaml` (initial data via
+`python manage.py seed_catalog`). Still open: the GitHub
 settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting

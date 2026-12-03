@@ -56,6 +56,8 @@ INSTALLED_APPS = [
     "notifications",
     "reports",
     "imports",
+    "commercial",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -259,6 +261,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/min",
+        "internal": "120/min",
         "user": "600/min",
         "sync": "60/min",
         "calendar_sync": "1/min",
@@ -332,9 +335,42 @@ CELERY_BEAT_SCHEDULE = {
         "task": "core.tasks.cleanup_expired",
         "schedule": crontab(hour=4, minute=30),
     },
+    "prune-commercial-data": {
+        "task": "commercial.tasks.prune_commercial_data",
+        "schedule": crontab(hour=4, minute=45),
+    },
+    "snapshot-daily-activity": {
+        "task": "commercial.tasks.snapshot_daily_activity",
+        "schedule": crontab(hour=5, minute=30),  # 00:30 in the reporting timezone
+    },
 }
 
 # ---------------------------------------------------------------- product settings
+# Day boundary of the commercial activity counts served to Lúmina OS (ADR 0015).
+COMMERCIAL_REPORTING_TIMEZONE = "America/Bogota"
+# Internal commercial API (SR-27 to SR-30). Off by default; production checks below.
+INTERNAL_COMMERCIAL_API_ENABLED = env.bool("INTERNAL_COMMERCIAL_API_ENABLED", default=False)
+INTERNAL_COMMERCIAL_PUBLIC_KEYS: dict[str, str] = env.json(
+    "INTERNAL_COMMERCIAL_PUBLIC_KEYS", default={}
+)
+INTERNAL_COMMERCIAL_AUDIENCE = env("INTERNAL_COMMERCIAL_AUDIENCE", default="mikairo:dev")
+INTERNAL_COMMERCIAL_ISSUER = env("INTERNAL_COMMERCIAL_ISSUER", default="lumina-os:dev")
+# Network layer in front of the namespace (LW-STD-IPI ADR-013): `cloudflare-access`
+# verifies the Access assertion; `private-network` requires the hop header that only
+# the proxy's private server (deploy/nginx/templates/30-internal.conf.template) sets.
+INTERNAL_COMMERCIAL_EDGE = env("INTERNAL_COMMERCIAL_EDGE", default="cloudflare-access")
+CF_ACCESS_TEAM_DOMAIN = env("CF_ACCESS_TEAM_DOMAIN", default="")
+CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
+# Public product catalog API & internal Lúmina OS management (ADR 0016).
+INTERNAL_CATALOG_API_ENABLED = env.bool("INTERNAL_CATALOG_API_ENABLED", default=False)
+CATALOG_PRODUCT_SLUG = env("CATALOG_PRODUCT_SLUG", default="mikairo")
+CATALOG_DOCS_URL = env("CATALOG_DOCS_URL", default="https://docs.mikairo.co")
+CATALOG_PUBLIC_CACHE_CONTROL = env(
+    "CATALOG_PUBLIC_CACHE_CONTROL",
+    default="public, max-age=300, stale-while-revalidate=600",
+)
+CATALOG_REBUILD_WEBHOOK_URLS = env.list("CATALOG_REBUILD_WEBHOOK_URLS", default=[])
+CATALOG_REBUILD_DEBOUNCE_SECONDS = env.int("CATALOG_REBUILD_DEBOUNCE_SECONDS", default=15)
 ACCOUNT_DELETION_GRACE_DAYS = env.int("ACCOUNT_DELETION_GRACE_DAYS", default=7)
 # How long the pending restore of a sign-in on an account pending deletion lasts.
 ACCOUNT_RESTORE_WINDOW_SECONDS = 600

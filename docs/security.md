@@ -1,6 +1,6 @@
 # Backend security rules
 
-Last updated: 10-11-2026
+Last updated: 02-12-2026
 
 The rules from `mikairo-docs/docs/security/security-requirements.md` (SR-n)
 that the backend implements, written as rules for whoever writes the code,
@@ -67,12 +67,35 @@ and how each one is met today. Threats are in
 | HSTS, nosniff, Referrer-Policy, admin CSP | `production.py` HSTS with preload; `SecurityHeadersMiddleware` | `test_security.py::test_security_headers` |
 | `DEBUG` off and explicit `ALLOWED_HOSTS` in production | `production.py` fails closed | `test_security.py::test_production_settings_fail_closed`, `manage.py check --deploy` |
 | Structured logs without personal data or tokens | `core/logging.py` | `test_security.py::test_logs_scrub_secrets_and_emails` |
+| Internal commercial API for Lúmina OS (SR-27 to SR-30) | `commercial/authentication.py` (network layer by `INTERNAL_COMMERCIAL_EDGE`: `private-network` requires the `X-Kairo-Internal-Hop` header that only the private proxy server on `INTERNAL_SUBNET` sets and every public location clears, LW-STD-IPI ADR-013; `cloudflare-access` verifies the Access assertion; then a Lúmina OS JWT assertion: `kid`, audience, issuer, 60 s lifetime, single-use `jti` in the cache, fail closed if the cache is down), `commercial/views.py` (scopes, `internal` throttle per key, 5 s statement timeout, `GET`/`HEAD` only, `schema = None`, `no-store`, `InternalAccessLog` per request with its `request_id`; an unknown path or an unexpected error is still an internal problem), `commercial/problems.py` (`X-Request-ID` accepted only as a canonical UUID, otherwise a UUID4 is generated; echoed as `request_id` in every problem and as the `X-Request-ID` header; a `5xx` carries no `detail`), `commercial/selectors/` (allowlisted dicts, counts only), `production.py` fails closed, Nginx `location /internal/` and `templates/30-internal.conf.template` (port 8081, `deny INTERNAL_GATEWAY; allow INTERNAL_SUBNET; deny all`), parameters parsed strictly (ASCII digits, impossible dates and malformed cursors answer `400`, never `500`), `internal_api_report` (volume, error rate, `401`/`403`/`429`, p50 and p95 latency, slow requests, per-key counts, anomalies; exit 1 on an anomaly) | `commercial/tests/` (map below), `deploy/tests/run.sh` (proxy configuration) |
 | AuditLog for sensitive actions | allauth signals and services call `core.audit.record` | `test_auth_flows.py` (login, failed login, logout, password change and reset), `test_me.py` (account delete), `test_restore.py` (account restore), `test_export.py` (data export) |
 | Account deletion with reauthentication and confirmation | `accounts/services/deletion.py` | `test_me.py::TestDeleteMe` |
 | Cancelling a deletion only after verified credentials, inside the grace period (SR-16) | `accounts/adapters.py::AccountAdapter.pre_login`; `accounts/services/restoration.py`: pending restore kept in the server session only, session key rotated when it is stored, bound to the user id and the `deleted_at` it was issued for, single use (popped before it is checked), 10 minutes (`ACCOUNT_RESTORE_WINDOW_SECONDS`), the user row locked while restoring, sign-in with a new session key; CSRF on `POST` and `DELETE /auth/restore`; throttle scope `account_restore`; `AuditLog` `account_restore` | `test_restore.py` (happy path, wrong password, expired, reused, other session, tampered, earlier deletion, purged, past `purge_after`, CSRF, rate limit, rotation) |
 | Rate limits for login, signup, recovery, import, sync, general | allauth `ACCOUNT_RATE_LIMITS`; DRF scopes in `REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]` | `test_export.py::test_export_rate_limit` |
 | `Idempotency-Key` for operations with a cost | `core/idempotency.py` | `test_export.py` (required, replay, reused) |
 | pip-audit and bandit in CI | `audit` job (shared-security-audit-python, both blocking) | CI |
+
+## LW-STD-IPI conformance tests (section 17)
+
+Where each check of the internal product integration standard runs. Tests
+are under `backend/commercial/tests/`; `deploy/tests/run.sh` runs in the CI
+`deploy-scripts` job.
+
+| Check | Covered by |
+|---|---|
+| IPI-TEST-01 negative authentication matrix | `test_conformance.py`, on every endpoint and an unknown path: no token and user session (`test_no_token_and_user_session_are_refused_on_every_endpoint`), expired, wrong `aud`, wrong `iss`, unknown `kid`, tampered signature, foreign key, user-style JWT (`test_bad_assertions_are_refused_on_every_endpoint`), replayed `jti` (`test_replayed_jti_is_refused_on_every_endpoint`), revoked `kid` (`test_revoked_kid_is_refused_on_every_endpoint`), missing scope (`test_missing_scope_is_forbidden_on_every_scoped_endpoint`), `stg` assertion against the `prod` audience (`test_staging_assertion_is_refused_by_production`); edge layer in `test_api.py` (`test_private_network_requires_the_proxy_hop_header`, `test_cloudflare_access_assertion_is_required_when_configured`). Users have no JWT (session only, `HEADLESS_CLIENTS = ("browser",)`): the user JWT case is a token signed with `SECRET_KEY` |
+| IPI-TEST-02 exact key sets | `test_contract.py::test_responses_match_the_contract`, `test_event_data_is_an_account_snapshot`, `test_problems_match_the_contract` |
+| IPI-TEST-03 no `/internal/` in public schema or docs | `test_contract.py::test_internal_paths_are_not_in_the_public_schema` |
+| IPI-TEST-04 `405` with `Allow`, valid `Problem` bodies | `test_conformance.py::test_only_get_and_head_are_allowed_on_every_endpoint`, `test_contract.py::test_problems_match_the_contract` |
+| IPI-TEST-05 network | `deploy/tests/run.sh`, "internal API network layer": public `/internal/` answers `404` without the Access assertion and never reaches the PWA, the hop header is cleared on public locations, the private server denies `INTERNAL_GATEWAY` before allowing only `INTERNAL_SUBNET`, publishes no host port and answers `404` outside `/internal/`, and the entrypoint loads it only with `INTERNAL_SUBNET` and `INTERNAL_GATEWAY` behind the edge. The shared edge's `404` on other public hostnames lives in the edge repository |
+| IPI-TEST-06 pagination, `updated_since`, `cursor_expired` | `test_conformance.py::test_accounts_follow_updated_at_then_id_and_updated_since`, `test_api.py::test_accounts_page_with_cursor_and_filters`, `test_events_are_paged_up_to_the_watermark_and_expired_cursors_are_gone`, `test_activity.py::test_prune_respects_each_retention`; `test_pagination.py` (identical `updated_at` across page boundaries, a 60-account walk with no duplicate or omission, updates and inserts during a walk, `updated_since`, query count independent of the page size) |
+| Parameter manipulation and minimization | `test_parameters.py` (malformed cursors, limits, instants and dates answer `400`; unknown parameters change nothing; restricted fields such as email never appear) |
+| Access report | `test_access_report.py` (no traffic reports unknown rates, counts, percentiles, anomalies, no `jti` or request id in the output) |
+| IPI-TEST-07 Lúmina OS roles and MFA | Not applicable: Lúmina OS side |
+| IPI-TEST-08 outbox | `test_outbox.py` (one event per transition, rollback leaves none, `test_watermark_waits_for_a_concurrent_writer_and_sequences_commit_in_order`) |
+| IPI-TEST-09 erasure | `test_outbox.py::test_purge_writes_erased_event_and_tombstone_and_nothing_personal`, `test_api.py::test_account_detail_and_tombstone`; payments not applicable (no billing, `capability_not_supported`) |
+| IPI-TEST-10 contract checksum | `test_contract.py::test_contract_file_matches_its_checksum` |
+| IPI-OBS-05 request correlation | `test_request_id.py` |
 
 ## Tests every endpoint needs
 

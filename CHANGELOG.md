@@ -7,6 +7,54 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Changed
+
+- 02-12-2026: the product domain is `mikairo.co` (owner): the contract's
+  servers, the problem `type` base URI (`https://mikairo.co/problems/`), the
+  catalog contract and the `CATALOG_DOCS_URL` default (`docs.mikairo.co`)
+  move from `kairo.co`; the catalog's support email default is
+  `contact@luminaw.co`, the support mailbox in `VARIABLES.md`.
+- 02-12-2026: LW-STD-IPI Phase 4 hardening of the internal API. `/meta`
+  reports standard 1.2.0. `/accounts` pages on a new `(updated_at, id)` index
+  (`accounts` migration `0003`, built `CONCURRENTLY`) with a range-scan cursor
+  predicate. Malformed `limit`, cursors, instants and dates answer `400`
+  instead of `500`. The private server on port 8081 denies the bridge gateway
+  (the VPS host) through the new required `INTERNAL_GATEWAY`. New command
+  `internal_api_report` summarizes the access log and exits 1 on an anomaly.
+- 02-12-2026: LW-STD-IPI 1.1.0 (ADR-013): the internal API can sit behind a
+  private network to Lúmina OS production instead of Cloudflare Access
+  (`INTERNAL_COMMERCIAL_EDGE=private-network`, `INTERNAL_NETWORK`,
+  `INTERNAL_SUBNET`): the proxy serves `/internal/` on port 8081 only to that
+  subnet and Django requires its hop header. Production only; staging has no
+  internal API.
+- 02-12-2026: the internal commercial API implements contract 1.0.2
+  (dev-standards `v0.7.3`): a method other than `GET` or `HEAD` answers `405`
+  with code `method_not_allowed` instead of `invalid_parameter`.
+
+### Added (internal commercial integration, owner decision of 01-12-2026)
+
+- 02-12-2026: internal API `/internal/commercial/v1/` for Lúmina OS (`meta`,
+  `health`, `accounts`, `accounts/{id}`, `events`, `activity/daily`; `plans`,
+  `subscriptions` and `payments` answer `404 capability_not_supported`),
+  off unless `INTERNAL_COMMERCIAL_API_ENABLED`. Cloudflare Access assertion
+  plus a Lúmina OS JWT assertion (new dependency `PyJWT`), scopes, throttle
+  `internal` (120/min per key), `InternalAccessLog`, tombstone
+  `account_created_at` (migration `commercial 0003`), vendored contract
+  `contract/internal-commercial/v1/` (dev-standards `v0.7.2`), Nginx
+  `location /internal/` and zone `kairo_internal`, settings
+  `INTERNAL_COMMERCIAL_*` and `CF_ACCESS_*`.
+- 01-12-2026: app `commercial` (mikairo-docs ADR 0015, pilot of LW-STD-IPI
+  1.0.1): append-only `CommercialEvent` outbox written from `User` signals in
+  the same transaction as the change (`account.created`, `account.updated`,
+  `account.deleted`, `account.erased`), gap-free `sequence` from
+  `commercial_event_seq` under its own advisory lock, `CommercialTombstone`
+  on purge, daily `ActivityDaily` counts cut at `America/Bogota`
+  (`COMMERCIAL_REPORTING_TIMEZONE`), beat tasks `snapshot-daily-activity`
+  (05:30 UTC) and `prune-commercial-data` (04:45 UTC), and migration
+  `commercial 0002_synthetic_account_events` (one synthetic
+  `account.created` per existing account). `User.save()` now runs inside a
+  transaction. No endpoint yet.
+
 ### Added (deletion cancel, owner decision of 10-11-2026)
 
 - 10-11-2026: a sign-in with valid credentials on an account pending deletion

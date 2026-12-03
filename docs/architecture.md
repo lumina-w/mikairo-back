@@ -35,6 +35,8 @@ mikairo-back/
     notifications/     # Notification; milestone, consolidation, calendar and report notices
     reports/           # WeeklyReport (R11) and the dashboard selectors
     imports/           # ImportJob; CSV template, validation, preview and confirm (R20)
+    commercial/        # Internal commercial API for Lúmina OS (/internal/commercial/v1/)
+    catalog/           # Public product catalog (/api/v1/public/*) and internal Lúmina OS management (/internal/catalog/v1/)
     locale/            # es, en (.po and compiled .mo)
     conftest.py        # shared pytest fixtures
   docs/
@@ -58,6 +60,8 @@ Every MVP app is built.
 | `notifications` | `Notification` | | Built |
 | `reports` | `WeeklyReport`, dashboard selectors | R10, R11, R17 | Built |
 | `imports` | `ImportJob` | R20 | Built |
+| `commercial` | `CommercialEvent`, `CommercialTombstone`, `ActivityDaily`, `InternalAccessLog`; account lifecycle outbox from `User` signals, daily activity counts and the internal API `/internal/commercial/v1/` for Lúmina OS (contract in `contract/internal-commercial/`) | mikairo-docs ADR 0015 | Built, off by default |
+| `catalog` | `ProductProfile`, `CatalogFeature`, `CatalogPlan`, `CatalogPlanPrice`, `CatalogPlanFeature`, `CatalogFaq`, `CatalogIdempotencyRecord`, `CatalogChangeLog`; public read API `/api/v1/public/*` (ETag, bilingual) and internal Lúmina OS management `/internal/catalog/v1/` with debounced deploy-hook webhooks (`contract/catalog/v1/`) | ADR 0016 | Built (internal write off by default) |
 
 ## Layers
 
