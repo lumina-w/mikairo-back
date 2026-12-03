@@ -6,6 +6,7 @@ codes, throttle, statement timeout and access log (SR-27 to SR-30).
 """
 
 import logging
+import re
 import time
 from datetime import date, datetime
 from typing import Any
@@ -14,7 +15,7 @@ from django.conf import settings
 from django.db import connection, transaction
 from django.http import Http404
 from django.utils import timezone
-from django.utils.dateparse import parse_date, parse_datetime
+from django.utils.dateparse import parse_date
 from rest_framework.permissions import BasePermission
 from rest_framework.renderers import JSONRenderer
 from rest_framework.request import Request
@@ -32,12 +33,18 @@ from .problems import (
     resolve_request_id,
 )
 from .selectors.accounts import ACTIVE, DELETED, SUSPENDED
-from .selectors.api import account_detail, account_page, activity_rows, event_page
+from .selectors.api import (
+    account_detail,
+    account_page,
+    activity_rows,
+    event_page,
+    parse_aware_datetime,
+)
 from .services.activity import EVENT_RETENTION_DAYS
 from .services.outbox import committed_watermark
 
 CONTRACT_VERSION = "1.0.2"
-STANDARD_VERSION = "1.0.2"
+STANDARD_VERSION = "1.2.0"
 CAPABILITIES = ["accounts", "events", "activity"]
 STATEMENT_TIMEOUT_MS = 5000
 MAX_LIMIT = 500
@@ -70,7 +77,9 @@ class InternalThrottle(SimpleRateThrottle):
 
 def _limit(request: Request) -> int:
     raw = request.query_params.get("limit", "100")
-    if not raw.isdigit() or not 1 <= int(raw) <= MAX_LIMIT:
+    # fullmatch on [0-9]: str.isdigit() also accepts characters such as "²"
+    # that int() refuses.
+    if not re.fullmatch(r"[0-9]{1,4}", raw) or not 1 <= int(raw) <= MAX_LIMIT:
         raise InternalProblem(400, "invalid_parameter", f"`limit` is 1 to {MAX_LIMIT}.")
     return int(raw)
 
@@ -79,14 +88,17 @@ def _datetime(request: Request, name: str) -> datetime | None:
     raw = request.query_params.get(name)
     if raw is None:
         return None
-    value = parse_datetime(raw)
-    if value is None or timezone.is_naive(value):
+    value = parse_aware_datetime(raw)
+    if value is None:
         raise InternalProblem(400, "invalid_parameter", f"`{name}` is an RFC 3339 instant.")
     return value
 
 
 def _date(request: Request, name: str) -> date:
-    value = parse_date(request.query_params.get(name, ""))
+    try:
+        value = parse_date(request.query_params.get(name, ""))
+    except ValueError:  # well formed but impossible, such as 2026-02-30
+        value = None
     if value is None:
         raise InternalProblem(400, "invalid_parameter", f"`{name}` is a required date.")
     return value
