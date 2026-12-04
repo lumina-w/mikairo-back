@@ -95,6 +95,7 @@ def test_responses_match_the_contract(contract, service):
     checks = [
         ("/meta", {}, page_schema(contract, "/meta")),
         ("/health", {}, page_schema(contract, "/health")),
+        ("/profile", {}, page_schema(contract, "/profile")),
         ("/accounts", {"include_deleted": "true"}, page_schema(contract, "/accounts")),
         (f"/accounts/{live.pk}", {}, page_schema(contract, "/accounts/{account_id}")),
         (f"/accounts/{gone.pk}", {}, page_schema(contract, "/accounts/{account_id}")),

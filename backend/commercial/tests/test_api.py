@@ -176,7 +176,7 @@ def test_meta_and_health(service):
     meta = service("/meta").json()
     assert meta["product"] == "mikairo"
     assert meta["environment"] == "dev"
-    assert meta["capabilities"] == ["accounts", "events", "activity"]
+    assert meta["capabilities"] == ["accounts", "events", "activity", "profile"]
     assert meta["reporting_timezone"] == "America/Bogota"
     health = service("/health").json()
     assert health["status"] == "ok"
