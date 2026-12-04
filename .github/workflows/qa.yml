@@ -1,0 +1,42 @@
+name: QA agent
+
+# Thin caller. The QA agent lives once in lumina-w/agents (qa-agent.yml); here only
+# what is specific to this repo, taken from its CLAUDE.md and CI. It runs when an issue
+# gets the testing-qa-ready label (by a person, or by the Lumina OS virtual office after
+# a developer's pull request is merged) and validates what is already on dev.
+on:
+  issues:
+    types: [labeled]
+
+jobs:
+  qa:
+    if: github.event.label.name == 'testing-qa-ready'
+    uses: lumina-w/agents/.github/workflows/qa-agent.yml@v4
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      packages: read
+      id-token: write
+      actions: read
+    secrets: inherit
+    with:
+      docs_repo: mikairo-docs
+      toolchain: python
+      python_version: "3.12"
+      python_cache_path: backend/requirements/dev.txt
+      install_command: pip install -r backend/requirements/dev.txt
+      postgres: true
+      redis: true
+      env_vars: |
+        DJANGO_SETTINGS_MODULE=config.settings.test
+        DATABASE_URL=postgres://test_user:test_pass@localhost:5432/test_db
+        REDIS_URL=redis://localhost:6379/0
+        CONTRACT_REQUIRE_COMPLETE=1
+      verify_commands: |
+        python -m pytest -q
+        ruff check .
+        black --check .
+        mypy backend
+        cd backend && python manage.py check
+        cd backend && python manage.py makemigrations --check --dry-run
