@@ -125,6 +125,7 @@ def test_internal_responses_match_contract(contract, internal_client):
     call_command("seed_catalog")
     checks = [
         ("/internal/catalog/v1/product", "/product"),
+        ("/internal/catalog/v1/technical", "/technical"),
         ("/internal/catalog/v1/features", "/features"),
         ("/internal/catalog/v1/plans", "/plans"),
         ("/internal/catalog/v1/faqs", "/faqs"),
@@ -138,3 +139,29 @@ def test_internal_responses_match_contract(contract, internal_client):
             response.json(),
             f"GET {contract_path}",
         )
+
+
+def test_populated_technical_profile_matches_contract(contract, internal_client):
+    from catalog.tests.test_technical import REPOSITORY, STACK, SURFACE
+
+    response = internal_client(
+        "PATCH",
+        "/technical",
+        data={
+            "commercial_status": "beta",
+            "in_production": True,
+            "launched_on": "2026-11-30",
+            "repositories": [REPOSITORY],
+            "surfaces": [SURFACE, {**SURFACE, "code": "local_app", "environment": "local"}],
+            "stack": [STACK],
+            "clients": [{"name": "Client A"}],
+            "links": [{"kind": "design", "label": "Design", "url": "https://design.test"}],
+        },
+    )
+    assert response.status_code == 200, response.json()
+    _assert_matches(
+        contract,
+        _resp_schema(contract, "/internal/catalog/v1/technical", method="patch"),
+        response.json(),
+        "PATCH /internal/catalog/v1/technical",
+    )

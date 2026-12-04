@@ -23,7 +23,9 @@ Lúmina OS under `/internal/commercial/v1/` (off unless
 `/api/v1/public/*` and the internal Lúmina OS management API under
 `/internal/catalog/v1/` (off unless `INTERNAL_CATALOG_API_ENABLED`), checked
 against `contract/catalog/v1/openapi.yaml` (initial data via
-`python manage.py seed_catalog`). Still open: the GitHub
+`python manage.py seed_catalog`). Its `/technical` resource (ADR 0017) holds
+the commercial status and technical map Lúmina OS edits, and
+`/internal/commercial/v1/profile` is built from it, never from env vars. Still open: the GitHub
 settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
