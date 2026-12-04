@@ -7,6 +7,14 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ## [Unreleased]
 
+### Added
+
+- 04-12-2026: the OpenAPI reference for Lúmina W developers on the app
+  domain of every environment: `/api/v1/schema/` (the approved contract,
+  servers set to the current host, no `/internal/` path), `/api/v1/docs/`
+  (Swagger UI) and `/api/v1/redoc/`, `is_staff` sessions only. Assets are
+  self-hosted with `drf-spectacular-sidecar` (new dependency).
+
 ### Changed
 
 - 03-12-2026: the internal commercial API serves accounts, events and

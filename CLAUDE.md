@@ -62,8 +62,13 @@ settings listed in `docs/ROADMAP.md`.
   only.
 - **Design before code.** A new or changed endpoint updates
   `mikairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
-  `contract/` (byte-identical, `SHA256SUMS`). `core/tests/test_contract.py`
+  `contract/` (byte-identical, `SHA256SUMS`) and its twin
+  `backend/core/reference/openapi.yaml`. `core/tests/test_contract.py`
   fails when the served schema differs from it.
+- **API reference.** `/api/v1/schema/`, `/api/v1/docs/` (Swagger UI) and
+  `/api/v1/redoc/` serve that contract to `is_staff` sessions only, assets
+  self-hosted by `drf-spectacular-sidecar`, never an `/internal/` path
+  (`docs/api.md`).
 - **Layers.** Business rules in each app's `services/` package, read queries
   beyond a filtered queryset in `selectors/`; views and serializers stay thin;
   Celery tasks call services. UUID primary keys, descriptive migration names.
