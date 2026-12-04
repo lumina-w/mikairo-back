@@ -1,16 +1,25 @@
 from django.conf import settings
 from django.http import HttpRequest, JsonResponse
 from django.utils.translation import gettext as _
+from drf_spectacular.renderers import (
+    OpenApiJsonRenderer,
+    OpenApiJsonRenderer2,
+    OpenApiYamlRenderer,
+    OpenApiYamlRenderer2,
+)
 from drf_spectacular.utils import extend_schema
-from rest_framework.permissions import AllowAny
+from drf_spectacular.views import SpectacularRedocView, SpectacularSwaggerSplitView
+from rest_framework.permissions import AllowAny, IsAdminUser
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from . import enums
+from .authentication import SessionAuthentication
 from .errors import TITLES, ErrorCode
 from .exceptions import PROBLEM_BASE_URI, PROBLEM_CONTENT_TYPE
 from .serializers import EnumsSerializer, HealthSerializer
+from .services.api_reference import build_reference
 
 
 class HealthView(APIView):
@@ -57,6 +66,44 @@ class EnumsView(APIView):
         response = Response(data)
         response["Cache-Control"] = "public, max-age=3600"
         return response
+
+
+# OpenAPI reference for Lúmina W developers: each view pins a staff
+# (`is_staff`) Django session, whatever the API default becomes. Anonymous
+# answers 401, an authenticated non-staff user 403.
+
+
+class ApiReferenceSchemaView(APIView):
+    """The approved contract as YAML (default) or JSON (`Accept: application/json`)."""
+
+    schema = None
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAdminUser]
+    renderer_classes = [
+        OpenApiYamlRenderer,
+        OpenApiYamlRenderer2,
+        OpenApiJsonRenderer,
+        OpenApiJsonRenderer2,
+    ]
+
+    def get(self, request: Request) -> Response:
+        return Response(build_reference(request.build_absolute_uri("/api/v1")))
+
+
+class ApiReferenceSwaggerView(SpectacularSwaggerSplitView):
+    """Swagger UI; the init script is a separate request, so no inline script."""
+
+    url_name = "api-schema"
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAdminUser]
+
+
+class ApiReferenceRedocView(SpectacularRedocView):
+    url_name = "api-schema"
+    # drf-spectacular's own template loads Google Fonts; this one loads nothing remote.
+    template_name = "core/redoc.html"
+    authentication_classes = [SessionAuthentication]
+    permission_classes = [IsAdminUser]
 
 
 def _problem(request: HttpRequest, status: int, code: str) -> JsonResponse:

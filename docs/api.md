@@ -31,7 +31,34 @@ drf-spectacular and compares it with the copy (`backend/core/contract.py`):
   `CONTRACT_REQUIRE_COMPLETE=1` they fail, which the last MVP module turns on
   in CI.
 
-The generated schema is never published: there is no schema or docs route.
+## Served reference (Lúmina W developers only)
+
+The approved contract is served as the API reference on the app domain of
+every environment (`stg` included, never on a landing):
+
+| Route | What |
+|---|---|
+| `/api/v1/schema/` | The contract as YAML (`Accept: application/json` for JSON) |
+| `/api/v1/docs/` | Swagger UI |
+| `/api/v1/redoc/` | ReDoc |
+
+- Access: a Django session of an `is_staff` user (`IsAdminUser`, session
+  authentication set on the views). Anonymous answers `401`, a non-staff user
+  `403`. A developer signs in to the PWA with a staff account (or through the
+  admin over the SSH tunnel) and opens the route on the same host.
+- Source: `backend/core/reference/openapi.yaml`, a byte-identical copy of
+  `contract/openapi.yaml` (the image is built from `backend/`, so `contract/`
+  is not in it; `core/tests/test_api_reference.py` fails when the two
+  differ). The contract is served instead of the drf-spectacular output
+  because it is the approved, complete reference, the allauth headless
+  endpoints included. `core/services/api_reference.py` replaces `servers`
+  with the current host (so "Try it out" never leaves the environment) and
+  drops any `/internal/` path.
+- Swagger UI and ReDoc assets come from `drf-spectacular-sidecar` under
+  `/static/`; no CDN and no remote font. Swagger UI loads its init script
+  from a separate request (no inline script).
+- The generated drf-spectacular schema is still never published; it only
+  feeds the contract test.
 
 ## Rules for this repository
 

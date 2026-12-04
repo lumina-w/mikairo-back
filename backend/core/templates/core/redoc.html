@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>{{ title|default:"Redoc" }}</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {% comment %}
+    Same page as drf_spectacular/redoc.html without the Google Fonts links:
+    every asset is served from this host (drf-spectacular-sidecar).
+    {% endcomment %}
+  </head>
+  <body style="margin: 0; padding: 0;">
+    <redoc spec-url="{{ schema_url }}"></redoc>
+    <script src="{{ redoc_standalone }}"></script>
+  </body>
+</html>

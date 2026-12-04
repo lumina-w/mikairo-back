@@ -104,6 +104,7 @@ flowchart LR
 | `middleware` | Account locale, `Cache-Control: no-store`, admin CSP |
 | `schema` | drf-spectacular extensions and shared header parameters |
 | `contract` | Shape comparison used by the contract test |
+| `services.api_reference` | The served OpenAPI reference (`/api/v1/schema/`, `/docs/`, `/redoc/`, staff only) built from `reference/openapi.yaml` |
 | `enums` | Product-wide enumerations served by `/meta/enums` |
 | `periods` | Period math (R2, R12): bounds, cut periods, week number, due days |
 | `converters` | `isodate` URL converter (registered once in `config/urls.py`) |
