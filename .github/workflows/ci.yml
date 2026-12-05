@@ -124,8 +124,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install age and shellcheck
-        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck
+      - name: Install test tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck postgresql-client
 
       - name: shellcheck
         run: shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker deploy/nginx/entrypoint/*.sh deploy/runner/mikairo-deploy deploy/tests/runner/*.sh
