@@ -106,12 +106,18 @@ def test_public_plans_only_active_and_currency_filter():
     res = client.get(f"{PUBLIC_BASE}/plans", {"currency": "COP"})
     assert res.status_code == 200
     items = res.json()["items"]
-    assert [p["code"] for p in items] == ["free"]
+    assert [p["code"] for p in items] == ["free", "pro"]
     assert all(price["currency"] == "COP" for price in items[0]["prices"])
     assert items[0]["prices"][0]["amount"] == "0.00"
+    pro_prices = {price["interval"]: price for price in items[1]["prices"]}
+    assert pro_prices["month"]["amount"] == "19900.00"
+    assert pro_prices["month"]["launch_amount"] == "12900.00"
+    assert pro_prices["year"]["amount"] == "169900.00"
+    assert pro_prices["year"]["launch_amount"] == "99900.00"
 
     assert client.get(f"{PUBLIC_BASE}/plans/secret_draft").status_code == 404
     assert client.get(f"{PUBLIC_BASE}/plans/free").status_code == 200
+    assert client.get(f"{PUBLIC_BASE}/plans/pro").status_code == 200
     assert client.get(f"{PUBLIC_BASE}/plans", {"currency": "EUR"}).status_code == 400
 
 
