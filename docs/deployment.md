@@ -48,6 +48,10 @@ otherwise). Variables: `docs/environment.md`, "Deployment, proxy and backups".
   (SR-24).
 - The Django admin answers only from the VPS and private networks: reach it
   through an SSH tunnel.
+- The API reference (`/api/v1/docs/`, `/api/v1/redoc/`, `/api/v1/schema/`)
+  goes through the public `location /api/` and Django answers it only to an
+  `is_staff` session; sign in to the PWA of that environment with a staff
+  account first.
 - Never run these scripts against an environment from a laptop or from CI by
   hand; they run on the VPS, by the operator or by the CD job.
 

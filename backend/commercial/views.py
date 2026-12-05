@@ -42,10 +42,11 @@ from .selectors.api import (
 )
 from .services.activity import EVENT_RETENTION_DAYS
 from .services.outbox import committed_watermark
+from .services.profile import ProfileConfigurationError, build_profile, product_slug
 
-CONTRACT_VERSION = "1.0.2"
-STANDARD_VERSION = "1.2.0"
-CAPABILITIES = ["accounts", "events", "activity"]
+CONTRACT_VERSION = "1.1.0"
+STANDARD_VERSION = "1.3.0"
+CAPABILITIES = ["accounts", "events", "activity", "profile"]
 STATEMENT_TIMEOUT_MS = 5000
 MAX_LIMIT = 500
 
@@ -167,7 +168,7 @@ class MetaView(InternalView):
     def get(self, request: Request) -> Response:
         return Response(
             {
-                "product": "mikairo",
+                "product": product_slug(),
                 "environment": settings.INTERNAL_COMMERCIAL_AUDIENCE.rsplit(":", 1)[-1],
                 "contract_version": CONTRACT_VERSION,
                 "standard_version": STANDARD_VERSION,
@@ -188,6 +189,19 @@ class HealthView(InternalView):
                 "checked_at": timezone.now().isoformat().replace("+00:00", "Z"),
             }
         )
+
+
+class ProfileView(InternalView):
+    """Commercial profile from deployment configuration (contract 1.1.0)."""
+
+    def get(self, request: Request) -> Response:
+        try:
+            body = build_profile()
+        except ProfileConfigurationError:
+            logger.exception("product profile misconfigured", extra={"request_id": self.request_id})
+            raise InternalProblem(503, "unavailable") from None
+        self.record_count = 1
+        return Response(body)
 
 
 class AccountListView(InternalView):

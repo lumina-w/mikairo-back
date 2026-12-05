@@ -3,6 +3,7 @@ Django==5.2.19
 djangorestframework==3.18.3
 django-allauth[socialaccount]==65.21.1
 drf-spectacular==0.30.0
+drf-spectacular-sidecar==2026.10.1
 django-environ==0.14.0
 django-anymail[brevo]==15.2
 argon2-cffi==25.1.0

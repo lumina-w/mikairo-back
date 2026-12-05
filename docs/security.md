@@ -44,6 +44,10 @@ and how each one is met today. Threats are in
     `AUDIT_HASH_KEY`, `ADMIN_URL_PATH` and `CALENDAR_TOKEN_KEYS`.
 12. **Admin.** Django Admin at `ADMIN_URL_PATH`, `is_staff` only, network
     restricted by the proxy, strict CSP, `X-Frame-Options: DENY`.
+    The OpenAPI reference (`/api/v1/schema/`, `/api/v1/docs/`,
+    `/api/v1/redoc/`) is `is_staff` only too (session; `401` anonymous, `403`
+    non-staff), publishes no `/internal/` path and loads no asset from a CDN
+    (`docs/api.md`).
 13. **Dependencies and secrets (SR-20, SR-21).** Pinned requirements,
     pip-audit and bandit blocking in CI, gitleaks on every PR, `.env` never
     committed.
@@ -85,7 +89,7 @@ are under `backend/commercial/tests/`; `deploy/tests/run.sh` runs in the CI
 |---|---|
 | IPI-TEST-01 negative authentication matrix | `test_conformance.py`, on every endpoint and an unknown path: no token and user session (`test_no_token_and_user_session_are_refused_on_every_endpoint`), expired, wrong `aud`, wrong `iss`, unknown `kid`, tampered signature, foreign key, user-style JWT (`test_bad_assertions_are_refused_on_every_endpoint`), replayed `jti` (`test_replayed_jti_is_refused_on_every_endpoint`), revoked `kid` (`test_revoked_kid_is_refused_on_every_endpoint`), missing scope (`test_missing_scope_is_forbidden_on_every_scoped_endpoint`), `stg` assertion against the `prod` audience (`test_staging_assertion_is_refused_by_production`); edge layer in `test_api.py` (`test_private_network_requires_the_proxy_hop_header`, `test_cloudflare_access_assertion_is_required_when_configured`). Users have no JWT (session only, `HEADLESS_CLIENTS = ("browser",)`): the user JWT case is a token signed with `SECRET_KEY` |
 | IPI-TEST-02 exact key sets | `test_contract.py::test_responses_match_the_contract`, `test_event_data_is_an_account_snapshot`, `test_problems_match_the_contract` |
-| IPI-TEST-03 no `/internal/` in public schema or docs | `test_contract.py::test_internal_paths_are_not_in_the_public_schema` |
+| IPI-TEST-03 no `/internal/` in public schema or docs | `test_contract.py::test_internal_paths_are_not_in_the_public_schema`; served reference: `core/tests/test_api_reference.py::test_no_internal_path_is_published`, `test_internal_paths_are_dropped_even_if_the_contract_gains_one` |
 | IPI-TEST-04 `405` with `Allow`, valid `Problem` bodies | `test_conformance.py::test_only_get_and_head_are_allowed_on_every_endpoint`, `test_contract.py::test_problems_match_the_contract` |
 | IPI-TEST-05 network | `deploy/tests/run.sh`, "internal API network layer": public `/internal/` answers `404` without the Access assertion and never reaches the PWA, the hop header is cleared on public locations, the private server denies `INTERNAL_GATEWAY` before allowing only `INTERNAL_SUBNET`, publishes no host port and answers `404` outside `/internal/`, and the entrypoint loads it only with `INTERNAL_SUBNET` and `INTERNAL_GATEWAY` behind the edge. The shared edge's `404` on other public hostnames lives in the edge repository |
 | IPI-TEST-06 pagination, `updated_since`, `cursor_expired` | `test_conformance.py::test_accounts_follow_updated_at_then_id_and_updated_since`, `test_api.py::test_accounts_page_with_cursor_and_filters`, `test_events_are_paged_up_to_the_watermark_and_expired_cursors_are_gone`, `test_activity.py::test_prune_respects_each_retention`; `test_pagination.py` (identical `updated_at` across page boundaries, a 60-account walk with no duplicate or omission, updates and inserts during a walk, `updated_since`, query count independent of the page size) |
