@@ -193,7 +193,10 @@ INITIAL_FEATURES: list[dict[str, Any]] = [
         "status": FeatureStatus.AVAILABLE,
         "is_highlighted": True,
         "sort_order": 40,
-        "name": {"es": "Google Calendar (planeado vs. realizado)", "en": "Google Calendar (planned vs. actual)"},
+        "name": {
+            "es": "Google Calendar (planeado vs. realizado)",
+            "en": "Google Calendar (planned vs. actual)",
+        },
         "summary": {
             "es": "Conecta tu calendario en solo lectura para comparar tus bloques contra lo cumplido.",
             "en": "Connect your calendar read-only to compare scheduled blocks against actual execution.",
@@ -262,7 +265,10 @@ INITIAL_FEATURES: list[dict[str, Any]] = [
         "status": FeatureStatus.AVAILABLE,
         "is_highlighted": False,
         "sort_order": 70,
-        "name": {"es": "Rachas, hitos, monedas y protectores", "en": "Streaks, milestones, coins and freezes"},
+        "name": {
+            "es": "Rachas, hitos, monedas y protectores",
+            "en": "Streaks, milestones, coins and freezes",
+        },
         "summary": {
             "es": "Gana monedas al cumplir tus metas y protege rachas en días imprevistos.",
             "en": "Earn coins for meeting goals and protect streaks on unexpected days.",
@@ -285,7 +291,10 @@ INITIAL_FEATURES: list[dict[str, Any]] = [
         "status": FeatureStatus.AVAILABLE,
         "is_highlighted": False,
         "sort_order": 80,
-        "name": {"es": "Importación CSV, exportación y privacidad", "en": "CSV import, export and privacy"},
+        "name": {
+            "es": "Importación CSV, exportación y privacidad",
+            "en": "CSV import, export and privacy",
+        },
         "summary": {
             "es": "Importa tu historial, exporta todos tus datos o elimina tu cuenta cuando quieras.",
             "en": "Import history, export all your data or delete your account anytime.",
@@ -308,7 +317,10 @@ INITIAL_FEATURES: list[dict[str, Any]] = [
         "status": FeatureStatus.COMING_SOON,
         "is_highlighted": False,
         "sort_order": 90,
-        "name": {"es": "Proyectos y tareas en el calendario", "en": "Projects and tasks on your calendar"},
+        "name": {
+            "es": "Proyectos y tareas en el calendario",
+            "en": "Projects and tasks on your calendar",
+        },
         "summary": {
             "es": "Conecta tareas concretas a tus bloques del calendario y sesiones de enfoque.",
             "en": "Attach concrete tasks to your calendar blocks and focus sessions.",
@@ -377,19 +389,28 @@ INITIAL_PLANS: list[dict[str, Any]] = [
                 "key": "history_days",
                 "value": 30,
                 "value_type": LimitValueType.INTEGER,
-                "label": {"es": "Historial de los últimos 30 días", "en": "Last 30 days of history"},
+                "label": {
+                    "es": "Historial de los últimos 30 días",
+                    "en": "Last 30 days of history",
+                },
             },
             {
                 "key": "offline_sync",
                 "value": True,
                 "value_type": LimitValueType.BOOLEAN,
-                "label": {"es": "Modo offline y PWA instalable", "en": "Offline mode and installable PWA"},
+                "label": {
+                    "es": "Modo offline y PWA instalable",
+                    "en": "Offline mode and installable PWA",
+                },
             },
             {
                 "key": "google_calendar_sync",
                 "value": False,
                 "value_type": LimitValueType.BOOLEAN,
-                "label": {"es": "Integración con Google Calendar", "en": "Google Calendar integration"},
+                "label": {
+                    "es": "Integración con Google Calendar",
+                    "en": "Google Calendar integration",
+                },
             },
             {
                 "key": "csv_import",
@@ -457,13 +478,19 @@ INITIAL_PLANS: list[dict[str, Any]] = [
                 "key": "history_days",
                 "value": None,
                 "value_type": LimitValueType.INTEGER,
-                "label": {"es": "Historial completo y reporte semanal", "en": "Full history and weekly report"},
+                "label": {
+                    "es": "Historial completo y reporte semanal",
+                    "en": "Full history and weekly report",
+                },
             },
             {
                 "key": "offline_sync",
                 "value": True,
                 "value_type": LimitValueType.BOOLEAN,
-                "label": {"es": "Modo offline y PWA instalable", "en": "Offline mode and installable PWA"},
+                "label": {
+                    "es": "Modo offline y PWA instalable",
+                    "en": "Offline mode and installable PWA",
+                },
             },
             {
                 "key": "google_calendar_sync",
@@ -680,9 +707,7 @@ class Command(BaseCommand):
             code = item["code"]
             defaults = {k: v for k, v in item.items() if k != "code"}
             if sync:
-                _, faq_created = CatalogFaq.objects.update_or_create(
-                    code=code, defaults=defaults
-                )
+                _, faq_created = CatalogFaq.objects.update_or_create(code=code, defaults=defaults)
                 if not faq_created:
                     updated_faqs += 1
             else:
