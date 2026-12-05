@@ -10,10 +10,12 @@ from catalog.views import (
     InternalPlanDetailView,
     InternalPlanListView,
     InternalProductView,
+    InternalTechnicalView,
 )
 
 urlpatterns = [
     path("product", InternalProductView.as_view(), name="internal-catalog-product"),
+    path("technical", InternalTechnicalView.as_view(), name="internal-catalog-technical"),
     path("features", InternalFeatureListView.as_view(), name="internal-catalog-features"),
     path(
         "features/<str:code>",

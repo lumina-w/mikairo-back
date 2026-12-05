@@ -9,6 +9,8 @@ import os
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key-not-used-anywhere-else")
 os.environ.setdefault("APP_NAME", "TestApp")
 os.environ.setdefault("APP_URL", "http://app.testserver")
+os.environ.setdefault("CATALOG_PRODUCT_SLUG", "mikairo")
+os.environ.setdefault("CATALOG_DOCS_URL", "https://docs.testserver")
 
 from .base import *
 

@@ -18,8 +18,12 @@ from catalog.models import (
     CatalogPlanFeature,
     CatalogPlanPrice,
     ProductProfile,
+    ProductTechnicalProfile,
 )
-from catalog.selectors.catalog import get_or_create_product_profile
+from catalog.selectors.catalog import (
+    get_or_create_product_profile,
+    get_or_create_technical_profile,
+)
 from catalog.services.rebuild import schedule_catalog_rebuild
 from core.errors import ApiError, ErrorCode
 
@@ -108,6 +112,65 @@ def update_product_profile(
         request_id=request_id,
     )
     schedule_catalog_rebuild()
+    return profile
+
+
+TECHNICAL_FIELDS = (
+    "commercial_status",
+    "in_production",
+    "launched_on",
+    "surfaces",
+    "repositories",
+    "stack",
+    "clients",
+    "links",
+)
+
+
+def _check_repository_references(profile: ProductTechnicalProfile) -> None:
+    known = {repo["code"] for repo in profile.repositories}
+    errors: dict[str, list[dict[str, str]]] = {}
+    for field in ("surfaces", "stack"):
+        for index, item in enumerate(getattr(profile, field)):
+            ref = item.get("repository")
+            if ref is not None and ref not in known:
+                errors[f"{field}[{index}].repository"] = [
+                    {"code": "unknown_repository", "message": f"No repository {ref!r}."}
+                ]
+    if errors:
+        raise ApiError(
+            400, ErrorCode.VALIDATION_ERROR, "Unknown repository reference.", errors=errors
+        )
+
+
+@transaction.atomic
+def update_technical_profile(
+    data: dict[str, Any],
+    *,
+    if_unmodified_since: str | None = None,
+    actor_type: str = CatalogChangeLog.ActorType.LUMINA_OS,
+    actor_ref: str = "",
+    request_id: str | None = None,
+) -> ProductTechnicalProfile:
+    profile = get_or_create_technical_profile()
+    profile = ProductTechnicalProfile.objects.select_for_update().get(pk=profile.pk)
+    check_unmodified_since(profile, if_unmodified_since)
+    for field in TECHNICAL_FIELDS:
+        if field in data:
+            value = data[field]
+            if isinstance(value, list):
+                value = [dict(item) for item in value]
+            setattr(profile, field, value)
+    _check_repository_references(profile)
+    profile.save()
+    _log_change(
+        actor_type=actor_type,
+        actor_ref=actor_ref,
+        resource_type="technical",
+        resource_code=profile.singleton_key,
+        action=CatalogChangeLog.Action.UPDATE,
+        request_id=request_id,
+    )
     return profile
 
 

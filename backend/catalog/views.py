@@ -32,6 +32,7 @@ from catalog.selectors.catalog import (
     VALID_LANGS,
     compute_etag,
     get_or_create_product_profile,
+    get_or_create_technical_profile,
     get_public_faq,
     get_public_feature,
     get_public_parameters,
@@ -47,6 +48,7 @@ from catalog.selectors.catalog import (
     serialize_feature,
     serialize_plan,
     serialize_product,
+    serialize_technical,
 )
 from catalog.serializers import (
     InternalFaqPatchSerializer,
@@ -56,6 +58,7 @@ from catalog.serializers import (
     InternalPlanPatchSerializer,
     InternalPlanWriteSerializer,
     InternalProductPatchSerializer,
+    InternalTechnicalPatchSerializer,
 )
 from catalog.services.catalog import (
     create_faq,
@@ -68,6 +71,7 @@ from catalog.services.catalog import (
     update_feature,
     update_plan,
     update_product_profile,
+    update_technical_profile,
 )
 from commercial.authentication import ServiceAssertionAuthentication, ServicePrincipal
 from commercial.models import InternalAccessLog
@@ -456,6 +460,29 @@ class InternalProductView(InternalCatalogView):
         )
         self.record_count = 1
         return Response(serialize_product(profile))
+
+
+class InternalTechnicalView(InternalCatalogView):
+    """Commercial status and technical map of the product (ADR 0017)."""
+
+    http_method_names = ["get", "head", "patch"]
+
+    def get(self, request: Request) -> Response:
+        self.record_count = 1
+        return Response(serialize_technical(get_or_create_technical_profile()))
+
+    def patch(self, request: Request) -> Response:
+        serializer = InternalTechnicalPatchSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        profile = update_technical_profile(
+            serializer.validated_data,
+            if_unmodified_since=request.META.get("HTTP_IF_UNMODIFIED_SINCE"),
+            actor_type=CatalogChangeLog.ActorType.LUMINA_OS,
+            actor_ref=self._actor_ref(request),
+            request_id=self.request_id,
+        )
+        self.record_count = 1
+        return Response(serialize_technical(profile))
 
 
 class InternalFeatureListView(InternalCatalogView):

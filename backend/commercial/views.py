@@ -42,7 +42,7 @@ from .selectors.api import (
 )
 from .services.activity import EVENT_RETENTION_DAYS
 from .services.outbox import committed_watermark
-from .services.profile import ProfileConfigurationError, build_profile, product_slug
+from .services.profile import build_profile, product_slug
 
 CONTRACT_VERSION = "1.1.0"
 STANDARD_VERSION = "1.3.0"
@@ -192,14 +192,10 @@ class HealthView(InternalView):
 
 
 class ProfileView(InternalView):
-    """Commercial profile from deployment configuration (contract 1.1.0)."""
+    """Commercial profile from the catalog records Lúmina OS edits (contract 1.1.0, ADR 0017)."""
 
     def get(self, request: Request) -> Response:
-        try:
-            body = build_profile()
-        except ProfileConfigurationError:
-            logger.exception("product profile misconfigured", extra={"request_id": self.request_id})
-            raise InternalProblem(503, "unavailable") from None
+        body = build_profile()
         self.record_count = 1
         return Response(body)
 

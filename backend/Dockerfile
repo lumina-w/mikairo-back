@@ -16,6 +16,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     DATABASE_URL=postgres://build@localhost/build ALLOWED_HOSTS=build.invalid \
     CSRF_TRUSTED_ORIGINS=https://build.invalid CORS_ALLOWED_ORIGINS=https://build.invalid \
     AUDIT_HASH_KEY=build ADMIN_URL_PATH=build CALENDAR_TOKEN_KEYS=build \
+    CATALOG_PRODUCT_SLUG=build CATALOG_DOCS_URL=https://build.invalid \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
 FROM python:3.12-slim AS runtime
