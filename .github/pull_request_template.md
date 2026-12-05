@@ -1,7 +1,7 @@
 <!--
 PR title: Conventional Commits with a mandatory scope, in English, at most 72
-characters, no em dash. PRs into dev are squash-merged, so the title becomes
-the commit on dev. Example: feat(api): add habit log upsert by client id
+characters, no em dash. PRs into dev are merged with a merge commit that
+carries the title. Example: feat(api): add habit log upsert by client id
 -->
 
 ## What

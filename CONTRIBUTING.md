@@ -37,7 +37,7 @@ single line the TerraCore repositories carry.
 ## Pull requests
 
 - Base `dev`, not a draft when ready, title in the commit format above (the PR
-  is squash-merged, so the title is the commit that lands on `dev`).
+  is merged with a merge commit whose message carries the title).
 - Body in English with `## What`, `## Why`, `## Test plan` and
   `## Not verified` (`.github/pull_request_template.md`). Tick only what was
   actually run.
