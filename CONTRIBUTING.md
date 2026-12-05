@@ -95,8 +95,9 @@ Pending, in GitHub settings (needs admin rights):
 4. Secrets: `PROMOTE_TOKEN` (organization), `DEV_STANDARDS_DEPLOY_KEY` (a
    read-only deploy key of `dev-standards`, in the Actions and Dependabot
    stores), `GITLEAKS_LICENSE` (Actions and Dependabot stores).
-5. Give this repository access to the organization's self-hosted runner group
-   (`["self-hosted", "build", "lumina-w"]`).
+5. Give this repository access to the runner group `mikairo-build`, which
+   holds the build runners (`["self-hosted", "build", "mikairo"]`) and the
+   image runners (`["self-hosted", "image", "mikairo"]`).
 
 Done with the application code (09-11-2026): `ci.yml` calls
 `shared-ci-django.yml` (`ci`) and `shared-security-audit-python.yml`
