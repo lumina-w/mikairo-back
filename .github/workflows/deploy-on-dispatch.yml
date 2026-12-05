@@ -27,7 +27,7 @@ permissions:
 jobs:
   validate:
     name: Validate dispatch payload
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, build, mikairo]
     timeout-minutes: 2
     outputs:
       environment: ${{ steps.check.outputs.environment }}

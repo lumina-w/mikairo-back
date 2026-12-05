@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Entry point of the deploy jobs on the mikairo-vps runner.
+#
+# The runner user (mikairo-runner) has no Docker access and cannot read the
+# checkouts or their .env files. A sudoers rule (deploy/runner/sudoers) lets it
+# run only this script, as deploy:
+#   sudo -n -u deploy /usr/local/sbin/mikairo-deploy back <stg|prod> <commit sha> <sha256:digest>
+#   sudo -n -u deploy /usr/local/sbin/mikairo-deploy front <stg|prod> <sha256:digest>
+# back checks out the commit in the environment's clone and runs
+# deploy/scripts/deploy.sh there; it refuses a commit that is not on the
+# environment's branch (stg or main). front runs deploy/scripts/deploy-front.sh.
+#
+# Installed by root (docs/deployment.md, "Deploy runner"). MIKAIRO_ROOT is for
+# tests only; sudo resets the environment, so it cannot be set from a job.
+set -euo pipefail
+
+usage="usage: mikairo-deploy back <stg|prod> <40-hex sha> <sha256:digest> | mikairo-deploy front <stg|prod> <sha256:digest>"
+COMPONENT="${1:-}" TARGET="${2:-}"
+case "$COMPONENT" in
+  back) [ $# -eq 4 ] || { echo "$usage" >&2; exit 2; }; SHA="$3" DIGEST="$4"
+        [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "$usage" >&2; exit 2; } ;;
+  front) [ $# -eq 3 ] || { echo "$usage" >&2; exit 2; }; DIGEST="$3" ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
+case "$TARGET" in
+  stg) LONG=staging BRANCH=stg ;;
+  prod) LONG=production BRANCH=main ;;
+  *) echo "$usage" >&2; exit 2 ;;
+esac
+[[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "$usage" >&2; exit 2; }
+
+cd "${MIKAIRO_ROOT:-/opt/mikairo}/$LONG/mikairo-back"
+if [ "$COMPONENT" = back ]; then
+  git fetch --quiet origin "$BRANCH"
+  git merge-base --is-ancestor "$SHA" "origin/$BRANCH" \
+    || { echo "commit $SHA is not on origin/$BRANCH" >&2; exit 1; }
+  git checkout --quiet --detach "$SHA"
+  exec deploy/scripts/deploy.sh "$TARGET" "$DIGEST"
+fi
+exec deploy/scripts/deploy-front.sh "$TARGET" "$DIGEST"
