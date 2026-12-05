@@ -22,7 +22,7 @@ mikairo-back/
   backend/
     Dockerfile         # multi-stage, non-root (uid 10001), healthcheck on /api/v1/health
     manage.py
-    requirements/      # base.txt (image), dev.txt (tooling and tests)
+    requirements/      # base.in/dev.in (direct pins) compiled to hashed base.txt/dev.txt
     config/            # settings (base, local, test, ci alias, production), urls, celery, wsgi, asgi
     core/              # shared building blocks (below), AuditLog, IdempotencyRecord, /health, /meta/enums
     accounts/          # User, DataExport, allauth adapters and signup form, /me, export, deletion
@@ -198,7 +198,7 @@ new logs and sessions (`422 habit_logging_off`, also per item in
 - Every user-facing string through `gettext`; machine values untranslated.
 - Settings from the environment only (`docs/environment.md`); the product name
   from `APP_NAME`.
-- Dependencies pinned in `backend/requirements/base.txt` and `dev.txt`.
+- Dependencies: direct pins in `backend/requirements/base.in` and `dev.in`, compiled by pip-tools into fully pinned, hashed `base.txt` and `dev.txt`. They install only when the image is built (`deps` and `dev` stages of `backend/Dockerfile`), never at container start.
 
 ## What is not built here in the MVP
 
