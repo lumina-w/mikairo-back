@@ -124,8 +124,7 @@ and Redis services and the coverage gate, inside the same `dev` image), `deploy-
 `docker compose config`, deploy, backup and restore tests), `audit`
 (pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
 to `stg`) and `cd-production.yml` (push to `main`) publish the image through
-`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml` on the
-`mikairo-vps` runner (`docs/deployment.md`, "Deploy runner").
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml` on the `mikairo-vps` runner (`docs/deployment.md`, "Deploy runner"). The repo is private, so no job uses GitHub-hosted runners: jobs that need Docker (`ci` image jobs, `quality`, `deploy-scripts`, the image publish, and the dev and QA agents) run on the Mikairo image runner `[self-hosted, image, mikairo]`, everything else on the build runner `[self-hosted, build, mikairo]` (`docs/runner-standard.md` in `lumina-w/engineering-standards`).
 `qa.yml` runs the QA agent (`lumina-w/agents` `qa-agent.yml`) when an issue gets `testing-qa-ready`: it validates what is on `dev`, closes the issue when it passes and files a `bug` + `dev-ft-ready` issue when it fails. `claude.yml` runs the dev agent (`lumina-w/agents` `dev-agent.yml`): an issue labeled `dev-ft-ready` or `dev-ft-small` becomes a PR against `dev`, `@claude` on a PR asks it to iterate, and a failed CI on its own PR (label `dev-agent`) triggers up to two fix rounds. It may only run the done-criteria commands of this file.
 
 ## Working here
