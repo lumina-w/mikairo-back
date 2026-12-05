@@ -1,0 +1,54 @@
+name: Claude Code
+
+# Thin caller. The dev agent lives once in lumina-w/agents (dev-agent.yml);
+# here only what is specific to this repo, taken from its CLAUDE.md and CI.
+# Modes: issue labeled dev-ft-ready / dev-ft-small, @claude on a PR, failed CI on an agent PR.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+jobs:
+  claude:
+    if: >-
+      (github.event_name == 'issues' && (github.event.label.name == 'dev-ft-ready' || github.event.label.name == 'dev-ft-small')) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request && contains(github.event.comment.body, '@claude')) ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'failure')
+    uses: lumina-w/agents/.github/workflows/dev-agent.yml@v4
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      packages: read
+      id-token: write
+      actions: read
+    secrets: inherit
+    with:
+      docs_repo: mikairo-docs
+      toolchain: python
+      python_version: "3.12"
+      python_cache_path: backend/requirements/dev.txt
+      install_command: pip install -r backend/requirements/dev.txt
+      postgres: true
+      redis: true
+      env_vars: |
+        DJANGO_SETTINGS_MODULE=config.settings.test
+        DATABASE_URL=postgres://test_user:test_pass@localhost:5432/test_db
+        REDIS_URL=redis://localhost:6379/0
+        CONTRACT_REQUIRE_COMPLETE=1
+      verify_commands: |
+        python -m pytest -q
+        ruff check .
+        black --check .
+        mypy backend
+        cd backend && python manage.py check
+        cd backend && python manage.py makemigrations --check --dry-run
+      extra_allowed_tools: |
+        Bash(black .)
+        Bash(ruff check --fix:*)
+        Bash(python -m pytest:*)
+        Bash(cd backend && python manage.py makemigrations:*)
