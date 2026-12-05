@@ -87,9 +87,20 @@ settings listed in `docs/ROADMAP.md`.
 
 ## Commands
 
-From the repository root with the virtualenv active
-(`pip install -r backend/requirements/dev.txt`), PostgreSQL in
-`DATABASE_URL` (tests need PostgreSQL) and `DJANGO_SETTINGS_MODULE` as noted.
+Dependencies are installed once, when the image is built (container
+dependencies standard): the `dev` stage of `backend/Dockerfile` holds every
+runtime dependency and tool. Run the commands below inside it from the repo
+root, `docker compose run --rm -w /workspace api <command>`, which is the
+image CI uses. Without Docker, a virtualenv with
+`pip install --require-hashes -r backend/requirements/dev.txt` works the same.
+Tests need PostgreSQL in `DATABASE_URL` and `DJANGO_SETTINGS_MODULE` as noted.
+
+Dependencies: edit the direct pins in `backend/requirements/base.in` (runtime)
+or `dev.in` (tooling), then regenerate the hashed lockfiles with pip-tools on
+Python 3.12, `pip-compile --generate-hashes --allow-unsafe --strip-extras
+-o base.txt base.in` and `pip-compile --generate-hashes --allow-unsafe
+--strip-extras -c base.txt -o dev.txt dev.in` (from `backend/requirements/`).
+Commit both `.in` and `.txt` files. Dependabot regenerates them the same way.
 
 | What | Command |
 |---|---|
@@ -102,12 +113,14 @@ From the repository root with the virtualenv active
 | Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
 | Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
 | Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
-| Local stack | `cp .env.example .env && docker compose up --build` (api on `127.0.0.1:8000`) |
+| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and `runserver` on `127.0.0.1:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
 | Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
 
-CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
-migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
-PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
+CI (`.github/workflows/ci.yml`), with nothing installed on the runner: `ci`
+(shared-ci-django with `test-image-target: dev`: ruff, black, check and
+migrations inside the `dev` image, a build of the runtime image from
+`docker-compose.yml`, `ci / gate`), `quality` (mypy, pytest with PostgreSQL
+and Redis services and the coverage gate, inside the same `dev` image), `deploy-scripts` (shellcheck,
 `docker compose config`, deploy, backup and restore tests), `audit`
 (pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
 to `stg`) and `cd-production.yml` (push to `main`) publish the image through
