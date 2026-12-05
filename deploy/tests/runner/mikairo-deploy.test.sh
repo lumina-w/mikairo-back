@@ -17,6 +17,7 @@ git init -q -b stg "$T/origin"
 mkdir -p "$T/origin/deploy/scripts"
 # shellcheck disable=SC2016 # $1, $2 and $(...) belong to the stub script, not to this shell
 printf '#!/bin/sh\necho "back $1 $2 at $(git rev-parse HEAD)" > "%s/ran"\n' "$T" > "$T/origin/deploy/scripts/deploy.sh"
+# shellcheck disable=SC2016 # $1 and $2 belong to the stub script
 printf '#!/bin/sh\necho "front $1 $2" > "%s/ran"\n' "$T" > "$T/origin/deploy/scripts/deploy-front.sh"
 chmod +x "$T/origin/deploy/scripts/"*.sh
 git -C "$T/origin" add -A && git -C "$T/origin" commit -q -m stg
