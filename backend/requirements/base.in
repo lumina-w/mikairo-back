@@ -1,18 +1,18 @@
 # Runtime dependencies (direct). Compile to base.txt: see the header of base.txt.
-Django==5.2.19
+Django==6.0.11
 djangorestframework==3.18.3
-django-allauth[socialaccount]==65.21.1
+django-allauth[socialaccount]==65.23.0
 drf-spectacular==0.30.0
 drf-spectacular-sidecar==2026.10.1
 django-environ==0.14.0
-django-anymail[brevo]==15.2
+django-anymail[brevo]==15.3
 argon2-cffi==25.1.0
 django-cors-headers==4.9.0
 django-filter==26.2
-cryptography==50.0.2
+cryptography==51.0.0
 PyJWT==2.15.1
 celery[redis]==5.7.0
 django-celery-beat==2.9.0
-psycopg[binary]==3.3.8
-gunicorn==26.2.0
+psycopg[binary]==3.3.9
+gunicorn==27.0.1
 whitenoise==6.12.0
