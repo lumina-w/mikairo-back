@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: lumina-w/agents/.github/workflows/shared-ci-django.yml@v4
+    uses: lumina-w/agents/.github/workflows/shared-ci-django.yml@520a0adc682924d03c1af8d42b9664d27555c7aa
     with:
       python-version: '3.12'
       requirements-file: backend/requirements/dev.txt
