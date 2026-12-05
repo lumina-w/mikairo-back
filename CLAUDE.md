@@ -111,7 +111,8 @@ PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
 `docker compose config`, deploy, backup and restore tests), `audit`
 (pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
 to `stg`) and `cd-production.yml` (push to `main`) publish the image through
-`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`.
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml` on the
+`mikairo-vps` runner (`docs/deployment.md`, "Deploy runner").
 `qa.yml` runs the QA agent (`lumina-w/agents` `qa-agent.yml`) when an issue gets `testing-qa-ready`: it validates what is on `dev`, closes the issue when it passes and files a `bug` + `dev-ft-ready` issue when it fails.
 
 ## Working here
