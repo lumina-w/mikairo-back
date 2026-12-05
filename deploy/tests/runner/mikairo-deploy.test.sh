@@ -15,6 +15,7 @@ fail() { echo "FAIL: $*" >&2; exit 1; }
 
 git init -q -b stg "$T/origin"
 mkdir -p "$T/origin/deploy/scripts"
+# shellcheck disable=SC2016 # $1, $2 and $(...) belong to the stub script, not to this shell
 printf '#!/bin/sh\necho "back $1 $2 at $(git rev-parse HEAD)" > "%s/ran"\n' "$T" > "$T/origin/deploy/scripts/deploy.sh"
 printf '#!/bin/sh\necho "front $1 $2" > "%s/ran"\n' "$T" > "$T/origin/deploy/scripts/deploy-front.sh"
 chmod +x "$T/origin/deploy/scripts/"*.sh
