@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "django_filters",
     "drf_spectacular",
+    "drf_spectacular_sidecar",
     "corsheaders",
     "django_celery_beat",
     "anymail",
@@ -288,6 +289,11 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_PATCH": False,  # PATCH bodies are declared with optional fields
     "SERVE_INCLUDE_SCHEMA": False,
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAdminUser"],
+    # Swagger UI and ReDoc assets come from drf-spectacular-sidecar through
+    # /static/, never from a CDN.
+    "SWAGGER_UI_DIST": "SIDECAR",
+    "SWAGGER_UI_FAVICON_HREF": "SIDECAR",
+    "REDOC_DIST": "SIDECAR",
     "ENUM_NAME_OVERRIDES": {
         "Locale": "accounts.models.Locale",
         "Theme": "accounts.models.Theme",
@@ -366,27 +372,10 @@ INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION = env.int(
 INTERNAL_COMMERCIAL_EDGE = env("INTERNAL_COMMERCIAL_EDGE", default="cloudflare-access")
 CF_ACCESS_TEAM_DOMAIN = env("CF_ACCESS_TEAM_DOMAIN", default="")
 CF_ACCESS_AUD = env("CF_ACCESS_AUD", default="")
-# Commercial profile served on /internal/commercial/v1/profile (contract 1.1.0).
-# Deployment configuration only: an unset variable is served as null or an empty
-# list, never as a value written here. `docs/environment.md` lists the variables.
-PRODUCT_PROFILE_SUMMARY = env("PRODUCT_PROFILE_SUMMARY", default=None)
-PRODUCT_PROFILE_VALUE_PROPOSITION = env("PRODUCT_PROFILE_VALUE_PROPOSITION", default=None)
-PRODUCT_PROFILE_COMMERCIAL_STATUS = env("PRODUCT_PROFILE_COMMERCIAL_STATUS", default=None)
-PRODUCT_PROFILE_IN_PRODUCTION = env("PRODUCT_PROFILE_IN_PRODUCTION", default=None)
-PRODUCT_PROFILE_LAUNCHED_ON = env("PRODUCT_PROFILE_LAUNCHED_ON", default=None)
-PRODUCT_PROFILE_ENVIRONMENTS: dict[str, dict[str, str | None]] = {
-    name: {
-        kind: env(f"PRODUCT_PROFILE_{name.upper()}_{kind.upper()}", default=None)
-        for kind in ("app_url", "docs_url", "api_url")
-    }
-    for name in ("prod", "stg", "dev", "local")
-}
-PRODUCT_PROFILE_CLIENTS = env("PRODUCT_PROFILE_CLIENTS", default=None)
-PRODUCT_PROFILE_LINKS = env("PRODUCT_PROFILE_LINKS", default=None)
 # Public product catalog API & internal Lúmina OS management (ADR 0016).
 INTERNAL_CATALOG_API_ENABLED = env.bool("INTERNAL_CATALOG_API_ENABLED", default=False)
-CATALOG_PRODUCT_SLUG = env("CATALOG_PRODUCT_SLUG", default="mikairo")
-CATALOG_DOCS_URL = env("CATALOG_DOCS_URL", default="https://docs.mikairo.co")
+CATALOG_PRODUCT_SLUG = env("CATALOG_PRODUCT_SLUG")
+CATALOG_DOCS_URL = env("CATALOG_DOCS_URL")
 CATALOG_PUBLIC_CACHE_CONTROL = env(
     "CATALOG_PUBLIC_CACHE_CONTROL",
     default="public, max-age=300, stale-while-revalidate=600",

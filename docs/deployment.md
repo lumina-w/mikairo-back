@@ -48,6 +48,10 @@ otherwise). Variables: `docs/environment.md`, "Deployment, proxy and backups".
   (SR-24).
 - The Django admin answers only from the VPS and private networks: reach it
   through an SSH tunnel.
+- The API reference (`/api/v1/docs/`, `/api/v1/redoc/`, `/api/v1/schema/`)
+  goes through the public `location /api/` and Django answers it only to an
+  `is_staff` session; sign in to the PWA of that environment with a staff
+  account first.
 - Never run these scripts against an environment from a laptop or from CI by
   hand; they run on the VPS, by the operator or by the CD job.
 
@@ -265,7 +269,8 @@ the server image. CI runs it in the `deploy-scripts` job with shellcheck and
 |---|---|---|
 | `cd-staging.yml` | push to `stg` (the daily promotion), or by hand | Builds, scans (Trivy, fails on a fixable CRITICAL) and pushes `stg-<sha>` to GHCR with `shared-cd-docker-publish.yml` of `lumina-w/agents`, then deploys that digest to `kairo-stg` |
 | `cd-production.yml` | push to `main` (merged by the owner by hand), or by hand | Same with `main-<sha>`, deployed to `kairo-prod` |
-| `deploy-vps.yml` | called by both | SSH to the VPS, `git checkout --detach <sha>` of the commit that built the image, `deploy/scripts/deploy.sh <env> <digest>` |
+| `deploy-vps.yml` | called by both | On the `mikairo-vps` runner: `mikairo-deploy back <env> <sha> <digest>` as `deploy`, which checks out the commit that built the image (refused if it is not on `stg` or `main`) and runs `deploy/scripts/deploy.sh <env> <digest>` |
+| `deploy-front-vps.yml` | called by `deploy-on-dispatch.yml` | On the `mikairo-vps` runner: `mikairo-deploy front <env> <digest>` as `deploy`, which runs `deploy/scripts/deploy-front.sh <env> <digest>` |
 
 - A manual run with the `digest` input redeploys an image already in GHCR
   without building (the way to go back to an earlier image from GitHub;
@@ -275,26 +280,48 @@ the server image. CI runs it in the `deploy-scripts` job with shellcheck and
   approval. One deploy per environment runs at a time; a newer one waits.
 - Until `VPS_DEPLOY_ENABLED` is `true` in the environment the deploy job only
   writes a notice, so pushes publish images while the VPS is not ready.
-- Every value is validated before it reaches the remote command (digest,
-  full commit sha, host, user, port, path), the host key is pinned
-  (`StrictHostKeyChecking=yes`) and the key file is removed at the end.
+- The entry point validates every value (component, environment, full commit
+  sha, digest) before it runs anything.
 
 Settings of each GitHub Environment (names only; values never in the
 repository):
 
 | Name | Kind | Description |
 |---|---|---|
-| `VPS_SSH_KEY` | secret | Private key of the deploy user on the VPS (only for this purpose) |
-| `VPS_KNOWN_HOSTS` | secret | `known_hosts` lines of the VPS host key, checked by hand once |
-| `VPS_HOST` | variable | Hostname or address of the VPS |
-| `VPS_USER` | variable | Deploy user (member of the `docker` group, owner of the clone) |
-| `VPS_SSH_PORT` | variable | SSH port, default 22 |
-| `VPS_DEPLOY_PATH` | variable | Absolute path of the repository clone on the VPS |
 | `VPS_DEPLOY_ENABLED` | variable | `true` to deploy; anything else skips |
+
+The old `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`, `VPS_HOST`, `VPS_USER`,
+`VPS_SSH_PORT` and `VPS_DEPLOY_PATH` are unused: delete them, and the
+matching key from `~deploy/.ssh/authorized_keys`, once this workflow is on
+`stg` and `main`.
 
 On the VPS the deploy user needs: the clone with read access to the
 repository (a read-only deploy key), `docker login ghcr.io` with a read-only
 packages token, and the setup of "First setup of an environment".
+
+### Deploy runner
+
+`mikairo-vps` is a persistent self-hosted runner on the VPS, registered at the
+organization level in the runner group `mikairo-deploy`
+(`docs/runner-standard.md` in `lumina-w/engineering-standards`). The group
+admits only this repository and only the deploy workflows on their branches,
+so no pull request reaches it. It runs as the system user `mikairo-runner`,
+which is not in the `docker` group and cannot read the clones: the only thing
+it may run is `/usr/local/sbin/mikairo-deploy`, as `deploy`. The clones are
+fixed at `/opt/mikairo/staging/mikairo-back` and
+`/opt/mikairo/production/mikairo-back`.
+
+Setup, as root on the VPS:
+
+1. Register the runner: `bash register-deploy-runner.sh --product mikairo`
+   (the script of `runners/` in `lumina-w/engineering-standards`; it reads
+   the registration token without echoing it).
+2. `install -o root -g root -m 0755 deploy/runner/mikairo-deploy /usr/local/sbin/mikairo-deploy`.
+3. `visudo -cf deploy/runner/sudoers && install -o root -g root -m 0440 deploy/runner/sudoers /etc/sudoers.d/mikairo-deploy`.
+4. Check: `sudo -u mikairo-runner sudo -n -l` lists only
+   `/usr/local/sbin/mikairo-deploy` as `deploy`.
+
+Reinstall the entry point after any change to `deploy/runner/`.
 
 ## Not covered yet
 
