@@ -113,7 +113,7 @@ Commit both `.in` and `.txt` files. Dependabot regenerates them the same way.
 | Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
 | Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
 | Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
-| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and `runserver` on `127.0.0.1:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
+| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and API at `http://mikairo-back.localhost:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
 | Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
 
 CI (`.github/workflows/ci.yml`), with nothing installed on the runner: `ci`
