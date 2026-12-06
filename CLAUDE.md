@@ -100,7 +100,7 @@ or `dev.in` (tooling), then regenerate the hashed lockfiles with pip-tools on
 Python 3.12, `pip-compile --generate-hashes --allow-unsafe --strip-extras
 -o base.txt base.in` and `pip-compile --generate-hashes --allow-unsafe
 --strip-extras -c base.txt -o dev.txt dev.in` (from `backend/requirements/`).
-Commit both `.in` and `.txt` files. Dependabot regenerates them the same way.
+Commit both `.in` and `.txt` files.
 
 | What | Command |
 |---|---|
