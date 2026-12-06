@@ -23,7 +23,9 @@ Lúmina OS under `/internal/commercial/v1/` (off unless
 `/api/v1/public/*` and the internal Lúmina OS management API under
 `/internal/catalog/v1/` (off unless `INTERNAL_CATALOG_API_ENABLED`), checked
 against `contract/catalog/v1/openapi.yaml` (initial data via
-`python manage.py seed_catalog`). Still open: the GitHub
+`python manage.py seed_catalog`). Its `/technical` resource (ADR 0017) holds
+the commercial status and technical map Lúmina OS edits, and
+`/internal/commercial/v1/profile` is built from it, never from env vars. Still open: the GitHub
 settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
@@ -62,8 +64,13 @@ settings listed in `docs/ROADMAP.md`.
   only.
 - **Design before code.** A new or changed endpoint updates
   `mikairo-docs/docs/api/openapi.yaml` and `endpoints.md` first, then the copy in
-  `contract/` (byte-identical, `SHA256SUMS`). `core/tests/test_contract.py`
+  `contract/` (byte-identical, `SHA256SUMS`) and its twin
+  `backend/core/reference/openapi.yaml`. `core/tests/test_contract.py`
   fails when the served schema differs from it.
+- **API reference.** `/api/v1/schema/`, `/api/v1/docs/` (Swagger UI) and
+  `/api/v1/redoc/` serve that contract to `is_staff` sessions only, assets
+  self-hosted by `drf-spectacular-sidecar`, never an `/internal/` path
+  (`docs/api.md`).
 - **Layers.** Business rules in each app's `services/` package, read queries
   beyond a filtered queryset in `selectors/`; views and serializers stay thin;
   Celery tasks call services. UUID primary keys, descriptive migration names.
@@ -80,9 +87,20 @@ settings listed in `docs/ROADMAP.md`.
 
 ## Commands
 
-From the repository root with the virtualenv active
-(`pip install -r backend/requirements/dev.txt`), PostgreSQL in
-`DATABASE_URL` (tests need PostgreSQL) and `DJANGO_SETTINGS_MODULE` as noted.
+Dependencies are installed once, when the image is built (container
+dependencies standard): the `dev` stage of `backend/Dockerfile` holds every
+runtime dependency and tool. Run the commands below inside it from the repo
+root, `docker compose run --rm -w /workspace api <command>`, which is the
+image CI uses. Without Docker, a virtualenv with
+`pip install --require-hashes -r backend/requirements/dev.txt` works the same.
+Tests need PostgreSQL in `DATABASE_URL` and `DJANGO_SETTINGS_MODULE` as noted.
+
+Dependencies: edit the direct pins in `backend/requirements/base.in` (runtime)
+or `dev.in` (tooling), then regenerate the hashed lockfiles with pip-tools on
+Python 3.12, `pip-compile --generate-hashes --allow-unsafe --strip-extras
+-o base.txt base.in` and `pip-compile --generate-hashes --allow-unsafe
+--strip-extras -c base.txt -o dev.txt dev.in` (from `backend/requirements/`).
+Commit both `.in` and `.txt` files.
 
 | What | Command |
 |---|---|
@@ -95,16 +113,19 @@ From the repository root with the virtualenv active
 | Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
 | Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
 | Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
-| Local stack | `cp .env.example .env && docker compose up --build` (api on `127.0.0.1:8000`) |
+| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and API at `http://mikairo-back.localhost:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
 | Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
 
-CI (`.github/workflows/ci.yml`): `ci` (shared-ci-django: ruff, black, check,
-migrations, pytest, Docker build, `ci / gate`), `quality` (mypy, pytest with
-PostgreSQL and Redis services, coverage gate), `deploy-scripts` (shellcheck,
+CI (`.github/workflows/ci.yml`), with nothing installed on the runner: `ci`
+(shared-ci-django with `test-image-target: dev`: ruff, black, check and
+migrations inside the `dev` image, a build of the runtime image from
+`docker-compose.yml`, `ci / gate`), `quality` (mypy, pytest with PostgreSQL
+and Redis services and the coverage gate, inside the same `dev` image), `deploy-scripts` (shellcheck,
 `docker compose config`, deploy, backup and restore tests), `audit`
 (pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
 to `stg`) and `cd-production.yml` (push to `main`) publish the image through
-`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`.
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`. Since 2026-12-06 the repo is public for a while (owner decision, until the runner standard work is done) and every job runs on `ubuntu-latest`, as `docs/runner-standard.md` in `lumina-w/engineering-standards` requires for public repos. When it goes private again, jobs that need Docker (`ci` image jobs, `quality`, `deploy-scripts`, the image publish, and the dev and QA agents) go back to the Mikairo image runner `[self-hosted, image, mikairo]` and everything else to the build runner `[self-hosted, build, mikairo]`. Deploy jobs run on `mikairo-vps`.
+`qa.yml` runs the QA agent (`lumina-w/agents` `qa-agent.yml`) when an issue gets `testing-qa-ready`: it validates what is on `dev`, closes the issue when it passes and files a `bug` + `dev-ft-ready` issue when it fails. `claude.yml` runs the dev agent (`lumina-w/agents` `dev-agent.yml`): an issue labeled `dev-ft-ready` or `dev-ft-small` becomes a PR against `dev`, `@claude` on a PR asks it to iterate, and a failed CI on its own PR (label `dev-agent`) triggers up to two fix rounds. It may only run the done-criteria commands of this file.
 
 ## Working here
 

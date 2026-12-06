@@ -21,8 +21,10 @@ cp .env.example .env
 docker compose up --build
 ```
 
-The API answers on `http://127.0.0.1:8000/api/v1/health`. Commands for tests,
-lint, types and security: [`CLAUDE.md`](CLAUDE.md), "Commands".
+The API answers on `http://mikairo-back.localhost:8000/api/v1/health`. The local stack runs
+the `dev` image (dependencies installed at build, source mounted for live
+reload). Commands for tests, lint, types and security, run inside it:
+[`CLAUDE.md`](CLAUDE.md), "Commands".
 
 ## Role within Mikairo
 

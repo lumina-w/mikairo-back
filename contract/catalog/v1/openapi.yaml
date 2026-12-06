@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Product Catalog API (Public Read and Internal Management)
-  version: 1.0.0
+  version: 1.1.0
   description: >
     Resource-oriented catalog API owned by the product backend (`mikairo-back`).
     Public read endpoints (`/api/v1/public/*`) serve product identity, value
@@ -334,6 +334,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/InternalProduct"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /internal/catalog/v1/technical:
+    get:
+      operationId: internal_catalog_get_technical
+      tags: [internal-catalog]
+      security:
+        - luminaOsJwt: []
+      summary: Read the commercial status and technical map (ADR 0017)
+      responses:
+        "200":
+          description: Commercial status, surfaces per environment, repositories, stack, clients, links and the backend runtime.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    patch:
+      operationId: internal_catalog_patch_technical
+      tags: [internal-catalog]
+      security:
+        - luminaOsJwt: []
+      summary: Update the commercial status and technical map; each list given replaces the stored one
+      parameters:
+        - $ref: "#/components/parameters/IfUnmodifiedSince"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TechnicalProfilePatch"
+      responses:
+        "200":
+          description: Updated technical profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TechnicalProfile"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1053,6 +1101,268 @@ components:
           oneOf:
             - $ref: "#/components/schemas/AnnouncementInternal"
             - type: "null"
+
+    CommercialStatus:
+      type: string
+      enum: [internal, beta, presale, live, paused, discontinued]
+
+    DeployEnvironment:
+      type: string
+      enum: [prod, stg, dev, local]
+
+    SurfaceKind:
+      type: string
+      enum: [landing, app, api, api_docs, docs, storybook, admin, other]
+
+    HostingProvider:
+      type: string
+      enum: [vercel, vps, cloudflare, github, other]
+
+    RepositoryRole:
+      type: string
+      enum: [backend, frontend, landing, docs, design_system, infrastructure, other]
+
+    StackLayer:
+      type: string
+      enum: [backend, frontend, landing, docs, design_system, infrastructure, tooling]
+
+    StackCategory:
+      type: string
+      enum: [language, framework, library, component_library, database, cache, queue, hosting, ci, monitoring, analytics, email, payments, design, testing, other]
+
+    LinkKind:
+      type: string
+      enum: [repository, documentation, design, dashboard, monitoring, status, support, legal, marketing, other]
+
+    NullableUri:
+      type: [string, "null"]
+      format: uri
+      maxLength: 2000
+
+    NullableResourceCode:
+      oneOf:
+        - $ref: "#/components/schemas/ResourceCode"
+        - type: "null"
+
+    Surface:
+      type: object
+      additionalProperties: false
+      description: One deployed surface of the product in one environment.
+      required: [code, environment, kind, label, url, provider, service, internal_port, health_url, repository]
+      properties:
+        code:
+          $ref: "#/components/schemas/ResourceCode"
+        environment:
+          $ref: "#/components/schemas/DeployEnvironment"
+        kind:
+          $ref: "#/components/schemas/SurfaceKind"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+        provider:
+          oneOf:
+            - $ref: "#/components/schemas/HostingProvider"
+            - type: "null"
+        service:
+          type: [string, "null"]
+          maxLength: 120
+          description: Container, service or project name at the provider.
+        internal_port:
+          type: [integer, "null"]
+          minimum: 1
+          maximum: 65535
+        health_url:
+          $ref: "#/components/schemas/NullableUri"
+        repository:
+          $ref: "#/components/schemas/NullableResourceCode"
+
+    Repository:
+      type: object
+      additionalProperties: false
+      required: [code, name, role, url, default_branch, description]
+      properties:
+        code:
+          $ref: "#/components/schemas/ResourceCode"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 140
+        role:
+          $ref: "#/components/schemas/RepositoryRole"
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+        default_branch:
+          type: [string, "null"]
+          maxLength: 100
+        description:
+          type: [string, "null"]
+          maxLength: 500
+
+    StackItem:
+      type: object
+      additionalProperties: false
+      description: A language, framework, library, service or tool the product uses.
+      required: [code, layer, category, name, version, url, repository]
+      properties:
+        code:
+          $ref: "#/components/schemas/ResourceCode"
+        layer:
+          $ref: "#/components/schemas/StackLayer"
+        category:
+          $ref: "#/components/schemas/StackCategory"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        version:
+          type: [string, "null"]
+          maxLength: 40
+        url:
+          $ref: "#/components/schemas/NullableUri"
+        repository:
+          $ref: "#/components/schemas/NullableResourceCode"
+
+    ReferenceClient:
+      type: object
+      additionalProperties: false
+      description: A reference organization; never an individual user.
+      required: [name, url, segment]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        url:
+          $ref: "#/components/schemas/NullableUri"
+        segment:
+          type: [string, "null"]
+          maxLength: 80
+
+    ProductLink:
+      type: object
+      additionalProperties: false
+      required: [kind, label, url]
+      properties:
+        kind:
+          $ref: "#/components/schemas/LinkKind"
+        label:
+          type: string
+          minLength: 1
+          maxLength: 120
+        url:
+          type: string
+          format: uri
+          maxLength: 2000
+
+    BackendRuntime:
+      type: object
+      additionalProperties: false
+      description: Versions the backend reports about itself at request time; never edited.
+      required: [python, django, djangorestframework, postgresql]
+      properties:
+        python:
+          type: string
+        django:
+          type: string
+        djangorestframework:
+          type: string
+        postgresql:
+          type: [string, "null"]
+
+    TechnicalProfile:
+      type: object
+      additionalProperties: false
+      required: [commercial_status, in_production, launched_on, surfaces, repositories, stack, clients, links, runtime, updated_at]
+      properties:
+        commercial_status:
+          oneOf:
+            - $ref: "#/components/schemas/CommercialStatus"
+            - type: "null"
+        in_production:
+          type: [boolean, "null"]
+        launched_on:
+          type: [string, "null"]
+          format: date
+        surfaces:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Surface"
+        repositories:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Repository"
+        stack:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/StackItem"
+        clients:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ReferenceClient"
+        links:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ProductLink"
+        runtime:
+          $ref: "#/components/schemas/BackendRuntime"
+        updated_at:
+          type: string
+          format: date-time
+
+    TechnicalProfilePatch:
+      type: object
+      additionalProperties: false
+      description: >
+        Partial update. Each list given replaces the stored list; codes are unique
+        within a list and every `repository` reference must name a repository of
+        the resulting profile. Optional item fields default to null.
+      properties:
+        commercial_status:
+          oneOf:
+            - $ref: "#/components/schemas/CommercialStatus"
+            - type: "null"
+        in_production:
+          type: [boolean, "null"]
+        launched_on:
+          type: [string, "null"]
+          format: date
+        surfaces:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Surface"
+        repositories:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/Repository"
+        stack:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/StackItem"
+        clients:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ReferenceClient"
+        links:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/ProductLink"
 
     PublicFeature:
       type: object

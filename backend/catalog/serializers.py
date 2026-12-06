@@ -8,15 +8,25 @@ from rest_framework import serializers
 from catalog.models import (
     CODE_REGEX,
     BillingInterval,
+    CommercialStatus,
     CurrencyCode,
+    DeployEnvironment,
     FaqCategory,
     FaqSurface,
     FeatureStatus,
+    HostingProvider,
     LimitValueType,
+    LinkKind,
     PlanStatus,
     PricingMode,
     ProductAvailability,
+    RepositoryRole,
+    StackCategory,
+    StackLayer,
+    SurfaceKind,
 )
+
+MAX_TECHNICAL_ITEMS = 100
 
 CODE_RE = re.compile(CODE_REGEX)
 MONEY_RE = re.compile(r"^[0-9]+\.[0-9]{2}$")
@@ -92,6 +102,98 @@ class InternalProductPatchSerializer(StrictSerializer):
         if not WHATSAPP_RE.match(value):
             raise serializers.ValidationError("Must be 8 to 15 digits.")
         return value
+
+
+class SurfaceSerializer(StrictSerializer):
+    code = ResourceCodeField()
+    environment = serializers.ChoiceField(choices=DeployEnvironment.choices)
+    kind = serializers.ChoiceField(choices=SurfaceKind.choices)
+    label = serializers.CharField(min_length=1, max_length=120)  # type: ignore[assignment]
+    url = serializers.URLField(max_length=2000)
+    provider = serializers.ChoiceField(
+        choices=HostingProvider.choices, required=False, allow_null=True, default=None
+    )
+    service = serializers.CharField(max_length=120, required=False, allow_null=True, default=None)
+    internal_port = serializers.IntegerField(
+        min_value=1, max_value=65535, required=False, allow_null=True, default=None
+    )
+    health_url = serializers.URLField(
+        max_length=2000, required=False, allow_null=True, default=None
+    )
+    repository = ResourceCodeField(required=False, allow_null=True, default=None)
+
+
+class RepositorySerializer(StrictSerializer):
+    code = ResourceCodeField()
+    name = serializers.CharField(min_length=1, max_length=140)
+    role = serializers.ChoiceField(choices=RepositoryRole.choices)
+    url = serializers.URLField(max_length=2000)
+    default_branch = serializers.CharField(
+        max_length=100, required=False, allow_null=True, default=None
+    )
+    description = serializers.CharField(
+        max_length=500, required=False, allow_null=True, default=None
+    )
+
+
+class StackItemSerializer(StrictSerializer):
+    code = ResourceCodeField()
+    layer = serializers.ChoiceField(choices=StackLayer.choices)
+    category = serializers.ChoiceField(choices=StackCategory.choices)
+    name = serializers.CharField(min_length=1, max_length=120)
+    version = serializers.CharField(max_length=40, required=False, allow_null=True, default=None)
+    url = serializers.URLField(max_length=2000, required=False, allow_null=True, default=None)
+    repository = ResourceCodeField(required=False, allow_null=True, default=None)
+
+
+class ClientSerializer(StrictSerializer):
+    name = serializers.CharField(min_length=1, max_length=160)
+    url = serializers.URLField(max_length=2000, required=False, allow_null=True, default=None)
+    segment = serializers.CharField(max_length=80, required=False, allow_null=True, default=None)
+
+
+class LinkSerializer(StrictSerializer):
+    kind = serializers.ChoiceField(choices=LinkKind.choices)
+    label = serializers.CharField(min_length=1, max_length=120)  # type: ignore[assignment]
+    url = serializers.URLField(max_length=2000)
+
+
+def _unique_codes(items: list[dict[str, Any]], field: str = "code") -> list[dict[str, Any]]:
+    seen: set[str] = set()
+    for item in items:
+        if item[field] in seen:
+            raise serializers.ValidationError(f"Duplicate {field} {item[field]!r}.")
+        seen.add(item[field])
+    return items
+
+
+class InternalTechnicalPatchSerializer(StrictSerializer):
+    """Partial update of `ProductTechnicalProfile`; each list given replaces the stored one."""
+
+    commercial_status = serializers.ChoiceField(
+        choices=CommercialStatus.choices, required=False, allow_null=True
+    )
+    in_production = serializers.BooleanField(required=False, allow_null=True)
+    launched_on = serializers.DateField(required=False, allow_null=True)
+    surfaces = SurfaceSerializer(many=True, required=False)
+    repositories = RepositorySerializer(many=True, required=False)
+    stack = StackItemSerializer(many=True, required=False)
+    clients = ClientSerializer(many=True, required=False)
+    links = LinkSerializer(many=True, required=False)
+
+    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
+        for field in ("surfaces", "repositories", "stack", "clients", "links"):
+            if len(attrs.get(field, ())) > MAX_TECHNICAL_ITEMS:
+                raise serializers.ValidationError(
+                    {field: [f"At most {MAX_TECHNICAL_ITEMS} items."]}
+                )
+        for field in ("surfaces", "repositories", "stack"):
+            if field in attrs:
+                try:
+                    _unique_codes(attrs[field])
+                except serializers.ValidationError as exc:
+                    raise serializers.ValidationError({field: exc.detail}) from exc
+        return attrs
 
 
 class InternalFeatureWriteSerializer(StrictSerializer):

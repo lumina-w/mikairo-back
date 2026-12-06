@@ -2,11 +2,15 @@
 
 import hashlib
 import json
+import platform
 from datetime import datetime
 from decimal import Decimal
-from typing import Any
+from typing import Any, cast
 
+import django
+import rest_framework
 from django.conf import settings
+from django.db import connection
 from django.db.models import Prefetch
 
 from catalog.models import (
@@ -18,6 +22,7 @@ from catalog.models import (
     FeatureStatus,
     PlanStatus,
     ProductProfile,
+    ProductTechnicalProfile,
 )
 from tracking.services.evaluation import CONSOLIDATION_PERIODS
 
@@ -178,9 +183,9 @@ def get_or_create_product_profile() -> ProductProfile:
     profile, _ = ProductProfile.objects.get_or_create(
         singleton_key="default",
         defaults={
-            "slug": getattr(settings, "CATALOG_PRODUCT_SLUG", "mikairo"),
-            "docs_url": getattr(settings, "CATALOG_DOCS_URL", "https://docs.mikairo.co"),
-            "support_email": settings.SUPPORT_EMAIL or "contact@luminaw.co",
+            "slug": settings.CATALOG_PRODUCT_SLUG,
+            "docs_url": settings.CATALOG_DOCS_URL,
+            "support_email": settings.SUPPORT_EMAIL,
             "tagline": {"es": settings.APP_NAME, "en": settings.APP_NAME},
             "summary": {"es": settings.APP_NAME, "en": settings.APP_NAME},
             "value_proposition": {
@@ -307,3 +312,42 @@ def compute_etag(payload: Any) -> str:
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
     digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:32]
     return f'"{digest}"'
+
+
+def get_or_create_technical_profile() -> ProductTechnicalProfile:
+    """Return the singleton technical profile, creating an empty one if absent."""
+    profile, _ = ProductTechnicalProfile.objects.get_or_create(singleton_key="default")
+    return profile
+
+
+def _postgres_version() -> str | None:
+    if connection.vendor != "postgresql":
+        return None
+    connection.ensure_connection()
+    number = int(cast(Any, connection).pg_version)
+    return f"{number // 10000}.{number % 10000}"
+
+
+def backend_runtime() -> dict[str, str | None]:
+    """Versions this backend reports about itself, so nobody has to type them."""
+    return {
+        "python": platform.python_version(),
+        "django": django.get_version(),
+        "djangorestframework": rest_framework.VERSION,
+        "postgresql": _postgres_version(),
+    }
+
+
+def serialize_technical(profile: ProductTechnicalProfile) -> dict[str, Any]:
+    return {
+        "commercial_status": profile.commercial_status,
+        "in_production": profile.in_production,
+        "launched_on": profile.launched_on.isoformat() if profile.launched_on else None,
+        "surfaces": list(profile.surfaces),
+        "repositories": list(profile.repositories),
+        "stack": list(profile.stack),
+        "clients": list(profile.clients),
+        "links": list(profile.links),
+        "runtime": backend_runtime(),
+        "updated_at": _iso(profile.updated_at),
+    }

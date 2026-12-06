@@ -100,11 +100,14 @@ def test_week_view(auth_client, user, water, today):
     assert bad.status_code == 400
 
 
-def test_week_counters_daily(user, water, today):
+def test_week_counters_daily(user, today):
     start = week_start(today, user.week_start_day) - timedelta(days=7)
+    # The shared `water` habit starts six days ago, so on the last day of a
+    # week it does not exist yet in the previous week; start this one earlier.
+    habit = make_habit(user, start - timedelta(days=7), minimum=Decimal("1.5"), target=Decimal("2"))
     for n in range(7):
-        log(water, start + timedelta(days=n), 2)
-    row = next(r for r in week_view(user, start)["habits"] if r["habit"]["id"] == water.id)
+        log(habit, start + timedelta(days=n), 2)
+    row = next(r for r in week_view(user, start)["habits"] if r["habit"]["id"] == habit.id)
     counters = row["counters"]
     assert counters["met_days"] == counters["due_days"] and counters["met_minimum"]
 

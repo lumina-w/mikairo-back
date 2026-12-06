@@ -92,19 +92,106 @@ class LimitValueType(models.TextChoices):
     STRING = "string", "String"
 
 
+class CommercialStatus(models.TextChoices):
+    INTERNAL = "internal", "Internal"
+    BETA = "beta", "Beta"
+    PRESALE = "presale", "Presale"
+    LIVE = "live", "Live"
+    PAUSED = "paused", "Paused"
+    DISCONTINUED = "discontinued", "Discontinued"
+
+
+class DeployEnvironment(models.TextChoices):
+    PROD = "prod", "Production"
+    STG = "stg", "Staging"
+    DEV = "dev", "Development"
+    LOCAL = "local", "Local"
+
+
+class SurfaceKind(models.TextChoices):
+    LANDING = "landing", "Landing"
+    APP = "app", "App"
+    API = "api", "API"
+    API_DOCS = "api_docs", "API reference"
+    DOCS = "docs", "Product guide"
+    STORYBOOK = "storybook", "Storybook"
+    ADMIN = "admin", "Admin"
+    OTHER = "other", "Other"
+
+
+class HostingProvider(models.TextChoices):
+    VERCEL = "vercel", "Vercel"
+    VPS = "vps", "VPS"
+    CLOUDFLARE = "cloudflare", "Cloudflare"
+    GITHUB = "github", "GitHub"
+    OTHER = "other", "Other"
+
+
+class RepositoryRole(models.TextChoices):
+    BACKEND = "backend", "Backend"
+    FRONTEND = "frontend", "Frontend"
+    LANDING = "landing", "Landing"
+    DOCS = "docs", "Docs"
+    DESIGN_SYSTEM = "design_system", "Design system"
+    INFRASTRUCTURE = "infrastructure", "Infrastructure"
+    OTHER = "other", "Other"
+
+
+class StackLayer(models.TextChoices):
+    BACKEND = "backend", "Backend"
+    FRONTEND = "frontend", "Frontend"
+    LANDING = "landing", "Landing"
+    DOCS = "docs", "Docs"
+    DESIGN_SYSTEM = "design_system", "Design system"
+    INFRASTRUCTURE = "infrastructure", "Infrastructure"
+    TOOLING = "tooling", "Tooling"
+
+
+class StackCategory(models.TextChoices):
+    LANGUAGE = "language", "Language"
+    FRAMEWORK = "framework", "Framework"
+    LIBRARY = "library", "Library"
+    COMPONENT_LIBRARY = "component_library", "Component library"
+    DATABASE = "database", "Database"
+    CACHE = "cache", "Cache"
+    QUEUE = "queue", "Queue"
+    HOSTING = "hosting", "Hosting"
+    CI = "ci", "CI"
+    MONITORING = "monitoring", "Monitoring"
+    ANALYTICS = "analytics", "Analytics"
+    EMAIL = "email", "Email"
+    PAYMENTS = "payments", "Payments"
+    DESIGN = "design", "Design"
+    TESTING = "testing", "Testing"
+    OTHER = "other", "Other"
+
+
+class LinkKind(models.TextChoices):
+    REPOSITORY = "repository", "Repository"
+    DOCUMENTATION = "documentation", "Documentation"
+    DESIGN = "design", "Design"
+    DASHBOARD = "dashboard", "Dashboard"
+    MONITORING = "monitoring", "Monitoring"
+    STATUS = "status", "Status"
+    SUPPORT = "support", "Support"
+    LEGAL = "legal", "Legal"
+    MARKETING = "marketing", "Marketing"
+    OTHER = "other", "Other"
+
+
 class ProductProfile(BaseModel):
     """Singleton record holding the product identity, value proposition and announcement."""
 
     singleton_key = models.CharField(max_length=16, default="default", unique=True, editable=False)
-    slug = models.CharField(max_length=64, default="mikairo", validators=[CODE_VALIDATOR])
+    slug = models.CharField(max_length=64, validators=[CODE_VALIDATOR])
     availability = models.CharField(
         max_length=16,
         choices=ProductAvailability.choices,
         default=ProductAvailability.WAITLIST,
     )
     waitlist_url = models.URLField(null=True, blank=True)
-    docs_url = models.URLField(default="https://docs.mikairo.co")
-    support_email = models.EmailField(default="contact@luminaw.co")
+    docs_url = models.URLField()
+    support_email = models.EmailField()
     contact_whatsapp = models.CharField(
         max_length=15, null=True, blank=True, validators=[WHATSAPP_VALIDATOR]
     )
@@ -120,6 +207,33 @@ class ProductProfile(BaseModel):
 
     def __str__(self) -> str:
         return f"{self.slug} ({self.availability})"
+
+
+class ProductTechnicalProfile(BaseModel):
+    """Singleton with the product's commercial status and technical map, edited from Lúmina OS.
+
+    Each list holds plain JSON objects validated by `InternalTechnicalPatchSerializer`; the
+    shapes are in `contract/catalog/v1/openapi.yaml` (`TechnicalProfile`, ADR 0017).
+    """
+
+    singleton_key = models.CharField(max_length=16, default="default", unique=True, editable=False)
+    commercial_status = models.CharField(
+        max_length=16, choices=CommercialStatus.choices, null=True, blank=True
+    )
+    in_production = models.BooleanField(null=True, blank=True)
+    launched_on = models.DateField(null=True, blank=True)
+    surfaces = models.JSONField(default=list, blank=True)
+    repositories = models.JSONField(default=list, blank=True)
+    stack = models.JSONField(default=list, blank=True)
+    clients = models.JSONField(default=list, blank=True)
+    links = models.JSONField(default=list, blank=True)
+
+    class Meta:
+        verbose_name = "Technical profile"
+        verbose_name_plural = "Technical profile"
+
+    def __str__(self) -> str:
+        return f"technical profile ({self.commercial_status or 'unset'})"
 
 
 class CatalogFeature(BaseModel):
