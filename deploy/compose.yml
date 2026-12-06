@@ -1,4 +1,4 @@
-# Staging and production stack on the VPS (kairo-docs/docs/deployment/vps-hostinger.md).
+# Staging and production stack on the VPS (mikairo-docs/docs/deployment/vps-hostinger.md).
 # One Compose project per environment: `kairo-stg` and `kairo-prod`. The VPS
 # never builds application images: `api`, `worker`, `beat` and `migrate` run
 # the image CI pushed, pinned by digest in API_IMAGE (scripts/deploy.sh sets it).
@@ -41,22 +41,42 @@ services:
     image: nginx:1.27-alpine
     depends_on:
       - api
+      - front
+    # PROXY_MODE=behind-edge drops these ports (compose.edge.yml).
     ports:
       - "${PROXY_HTTP_PORT:-80}:80"
       - "${PROXY_HTTPS_PORT:-443}:443"
     environment:
       APP_DOMAIN: ${APP_DOMAIN:?set APP_DOMAIN}
       ADMIN_URL_PATH: ${ADMIN_URL_PATH:?set ADMIN_URL_PATH}
-      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH)$$"
+      # Empty in tls mode, where 20-edge.conf is disabled after rendering.
+      EDGE_SUBNET: ${EDGE_SUBNET:-}
+      # Empty unless Lúmina OS reaches /internal/ over a private network
+      # (compose.internal.yml); 30-internal.conf is disabled then.
+      INTERNAL_SUBNET: ${INTERNAL_SUBNET:-}
+      INTERNAL_GATEWAY: ${INTERNAL_GATEWAY:-}
+      NGINX_ENVSUBST_FILTER: "^(APP_DOMAIN|ADMIN_URL_PATH|EDGE_SUBNET|INTERNAL_SUBNET|INTERNAL_GATEWAY)$$"
+      PROXY_MODE: ${PROXY_MODE:-tls}
     volumes:
       - ./nginx/templates:/etc/nginx/templates:ro
-      - ./nginx/entrypoint/40-kairo-tls-guard.sh:/docker-entrypoint.d/40-kairo-tls-guard.sh:ro
+      - ./nginx/entrypoint/40-kairo-proxy-mode.sh:/docker-entrypoint.d/40-kairo-proxy-mode.sh:ro
       - ./nginx/common.conf:/etc/nginx/kairo/common.conf:ro
       - ./nginx/real-ip:/etc/nginx/kairo/real-ip:ro
-      - ${FRONT_DIST_PATH:-./front-dist}:/srv/front:ro
       - certs:/etc/letsencrypt:ro
       - acme:/var/www/acme:ro
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+  front:
+    image: ${FRONT_IMAGE:-nginx:1.27-alpine}
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /var/cache/nginx
+      - /var/run
+      - /tmp
     security_opt:
       - no-new-privileges:true
     logging: *logging

@@ -1,16 +1,13 @@
-# Port 80: ACME challenges and the redirect to HTTPS. Rendered at start by the
-# nginx image (envsubst limited to APP_DOMAIN and ADMIN_URL_PATH).
+# PROXY_MODE=tls, port 80: ACME challenges and the redirect to HTTPS.
 
 # Visitor address behind Cloudflare: written by scripts/cloudflare-ips.sh. The
 # glob matches nothing until that script has run, and nginx accepts that.
 include /etc/nginx/kairo/real-ip/*.conf;
 
-limit_req_zone $binary_remote_addr zone=kairo_auth:10m rate=10r/m;
-limit_req_zone $binary_remote_addr zone=kairo_sync:10m rate=60r/m;
-limit_req_zone $binary_remote_addr zone=kairo_api:10m rate=10r/s;
-limit_req_status 429;
-
-server_tokens off;
+# Scheme forwarded to Django: this proxy terminates TLS itself.
+map $scheme $kairo_forwarded_proto {
+    default $scheme;
+}
 
 server {
     listen 80 default_server;

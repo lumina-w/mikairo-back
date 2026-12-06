@@ -1,14 +1,14 @@
-# Kairo API contract (OpenAPI 3.1). Single source of truth for kairo-back and kairo-front.
-# Approved contract: kairo-back's schema test compares the drf-spectacular schema with this file.
+# Mikairo API contract (OpenAPI 3.1). Single source of truth for mikairo-back and mikairo-front.
+# Approved contract: mikairo-back's schema test compares the drf-spectacular schema with this file.
 # Conventions: docs/api/README.md. Readable reference: docs/api/endpoints.md.
 # Domains are declared in docs/VARIABLES.md.
 openapi: 3.1.0
 info:
-  title: Kairo API
+  title: Mikairo API
   version: 1.0.0-contract
-  summary: 'MVP REST API of Kairo: the contract kairo-back implements and kairo-front consumes.'
+  summary: 'MVP REST API of Mikairo: the contract mikairo-back implements and mikairo-front consumes.'
   description: |-
-    Contract-first specification of the Kairo MVP API (single source of truth). Conventions: `README.md`; readable reference: `endpoints.md`.
+    Contract-first specification of the Mikairo MVP API (single source of truth). Conventions: `README.md`; readable reference: `endpoints.md`.
 
     - Base path `/api/v1/`, JSON, snake_case, UUID ids, RFC 3339 UTC instants, `YYYY-MM-DD` local dates.
     - Session cookie (`httpOnly`, `Secure`, `SameSite=Lax`) plus `X-CSRFToken` on unsafe methods.
@@ -18,11 +18,11 @@ info:
   license:
     name: Proprietary, all rights reserved, Lúmina W S.A.S
 servers:
-- url: https://app.kairo.co/api/v1
+- url: https://app.mikairo.co/api/v1
   description: Production (APP_DOMAIN, proposed)
-- url: https://stg.kairo.co/api/v1
+- url: https://stg.mikairo.co/api/v1
   description: Staging (STAGING_APP_DOMAIN, proposed)
-- url: http://localhost:8000/api/v1
+- url: http://mikairo-back.localhost:8000/api/v1
   description: Local development
 security:
 - sessionCookie: []
@@ -265,7 +265,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Problem'
               example:
-                type: https://kairo.co/problems/account_pending_deletion
+                type: https://mikairo.co/problems/account_pending_deletion
                 title: Account pending deletion
                 status: 409
                 detail: Your account will be deleted on the date shown. You can cancel the deletion.
@@ -579,7 +579,7 @@ paths:
       operationId: getAccountRestore
       summary: Pending restore of an account pending deletion
       description: |-
-        Kairo view. Answers the pending restore that a sign-in (email and password, or Google) on an account inside its deletion grace period left in this session: the date the account will be purged. The pending restore lives only in the server session (`httpOnly` cookie), never in a token the client handles.
+        Mikairo view. Answers the pending restore that a sign-in (email and password, or Google) on an account inside its deletion grace period left in this session: the date the account will be purged. The pending restore lives only in the server session (`httpOnly` cookie), never in a token the client handles.
 
         **Permission:** Public; needs the pending restore of this session.
 
@@ -2045,7 +2045,7 @@ paths:
                       $ref: '#/components/schemas/HabitLog'
                 additionalProperties: false
               example:
-                next: https://app.kairo.co/api/v1/logs?cursor=cD0yMDI2LTExLTA5
+                next: https://app.mikairo.co/api/v1/logs?cursor=cD0yMDI2LTExLTA5
                 previous: null
                 results:
                 - id: 9d4f5b6c-7e8a-4b9c-8d1e-2f3a4b5c6d7e
@@ -3749,7 +3749,7 @@ paths:
                       $ref: '#/components/schemas/FocusSession'
                 additionalProperties: false
               example:
-                next: https://app.kairo.co/api/v1/focus/sessions?cursor=cD0yMDI2LTExLTA5
+                next: https://app.mikairo.co/api/v1/focus/sessions?cursor=cD0yMDI2LTExLTA5
                 previous: null
                 results:
                 - id: 04b0cd23-4f5b-4203-9e8f-9a0b1c2d3e4f
@@ -4126,7 +4126,7 @@ paths:
                       $ref: '#/components/schemas/CoinTransaction'
                 additionalProperties: false
               example:
-                next: https://app.kairo.co/api/v1/wallet/transactions?cursor=cD0yMDI2LTExLTA5
+                next: https://app.mikairo.co/api/v1/wallet/transactions?cursor=cD0yMDI2LTExLTA5
                 previous: null
                 results:
                 - id: 37e3f056-7c8e-4536-8b1c-2d3e4f5a6b7c
@@ -4326,7 +4326,7 @@ paths:
                       $ref: '#/components/schemas/Notification'
                 additionalProperties: false
               example:
-                next: https://app.kairo.co/api/v1/notifications?cursor=cD0yMDI2LTExLTA5
+                next: https://app.mikairo.co/api/v1/notifications?cursor=cD0yMDI2LTExLTA5
                 previous: null
                 results:
                 - id: 5905a178-9e0a-4758-8d3e-4f5a6b7c8d9e
@@ -5157,7 +5157,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/validation_error
+            type: https://mikairo.co/problems/validation_error
             title: Validation error
             status: 400
             detail: One or more fields are invalid.
@@ -5175,7 +5175,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/authentication_required
+            type: https://mikairo.co/problems/authentication_required
             title: Authentication required
             status: 401
             code: authentication_required
@@ -5186,7 +5186,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/permission_denied
+            type: https://mikairo.co/problems/permission_denied
             title: Permission denied
             status: 403
             code: permission_denied
@@ -5197,7 +5197,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/not_found
+            type: https://mikairo.co/problems/not_found
             title: Not found
             status: 404
             code: not_found
@@ -5210,7 +5210,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/stale_update
+            type: https://mikairo.co/problems/stale_update
             title: Stale update
             status: 409
             code: stale_update
@@ -5222,7 +5222,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/export_expired
+            type: https://mikairo.co/problems/export_expired
             title: Export expired
             status: 410
             code: export_expired
@@ -5233,7 +5233,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/payload_too_large
+            type: https://mikairo.co/problems/payload_too_large
             title: Payload too large
             status: 413
             code: payload_too_large
@@ -5244,7 +5244,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/unsupported_media_type
+            type: https://mikairo.co/problems/unsupported_media_type
             title: Unsupported media type
             status: 415
             code: unsupported_media_type
@@ -5260,7 +5260,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/insufficient_coins
+            type: https://mikairo.co/problems/insufficient_coins
             title: Insufficient coins
             status: 422
             code: insufficient_coins
@@ -5271,7 +5271,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
           example:
-            type: https://kairo.co/problems/rate_limited
+            type: https://mikairo.co/problems/rate_limited
             title: Rate limited
             status: 429
             code: rate_limited
@@ -5547,7 +5547,7 @@ components:
         type:
           type: string
           format: uri
-          description: '`https://kairo.co/problems/<code>`, documentation only.'
+          description: '`https://mikairo.co/problems/<code>`, documentation only.'
         title:
           type: string
         status:
@@ -9057,5 +9057,5 @@ components:
       type: object
       description: 'django-allauth headless response envelope (`status`, `data`, `meta`) or error envelope (`status`,
         `errors[]` with `message`, `code`, `param`). Exact shapes: the allauth headless OpenAPI specification of
-        the version pinned in kairo-back.'
+        the version pinned in mikairo-back.'
       additionalProperties: true

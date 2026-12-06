@@ -1,0 +1,17 @@
+# Tooling and tests (direct). Compile to dev.txt: see the header of dev.txt.
+-r base.in
+ruff==0.16.0
+black==26.10.1
+mypy==1.19.1
+django-stubs[compatible-mypy]==5.2.9
+djangorestframework-stubs==3.16.9
+types-PyYAML==6.0.12.20261103
+pytest==9.2.0
+pytest-django==4.14.0
+factory-boy==3.3.3
+coverage==7.17.2
+pytest-cov==7.1.0
+pip-audit==2.10.1
+bandit==1.9.4
+pre-commit==4.7.0
+PyYAML==6.0.4

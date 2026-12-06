@@ -6,7 +6,7 @@ Variables the backend will read. Names and descriptions only: values live in
 the VPS `.env` files and the CI secret stores, never in a repository. When the
 project exists, `.env.example` carries the same names with placeholder values,
 and every change here updates it in the same PR. Deployment view:
-`kairo-docs/docs/deployment/vps-hostinger.md`.
+`mikairo-docs/docs/deployment/vps-hostinger.md`.
 
 Legend: **S** secret, **C** configuration (not secret), **R** required in
 production.
@@ -69,7 +69,7 @@ production.
 |---|---|---|
 | `BREVO_API_KEY` | S, R | Brevo transactional API key (django-anymail) |
 | `EMAIL_BACKEND` | C | Console by default outside production; production uses the anymail Brevo backend |
-| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`kairo.co`) |
+| `EMAIL_FROM_ADDRESS` | C, R | Verified sender address on `PRODUCT_DOMAIN` (`mikairo.co`) |
 | `EMAIL_FROM_NAME` | C | Sender name (defaults to `APP_NAME`) |
 | `SUPPORT_EMAIL` | C, R | Support and privacy mailbox shown in emails (`contact@luminaw.co` for now) |
 
@@ -88,7 +88,19 @@ production.
 
 | Variable | Kind | Description |
 |---|---|---|
-| `AUDIT_HASH_KEY` | S, R | HMAC key for the IP and user agent hashes of `AuditLog` |
+| `AUDIT_HASH_KEY` | S, R | HMAC key for the IP and user agent hashes of `AuditLog` (also hashes the `jti` in `InternalAccessLog`) |
+| `INTERNAL_COMMERCIAL_API_ENABLED` | C | Serves `/internal/commercial/v1/` for Lúmina OS (mikairo-docs ADR 0015), default `false`; while off the namespace answers `404`. Production refuses to start with it on unless the variables below are set (the Cloudflare Access pair only in `cloudflare-access` mode) |
+| `INTERNAL_COMMERCIAL_PUBLIC_KEYS` | C | JSON object `{"<kid>": "<PEM public key>"}` of Lúmina OS (EdDSA or ES256); keep two during a rotation, remove a `kid` to revoke it |
+| `INTERNAL_COMMERCIAL_AUDIENCE`, `INTERNAL_COMMERCIAL_ISSUER` | C | `mikairo:<env>` and `lumina-os:<env>` with `env` one of `dev`, `stg`, `prod`; distinct per environment |
+| `INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION` | C | First `PRIVACY_POLICY_VERSION` that names the internal analytics purpose, default `2`. `/accounts`, `/accounts/{id}` and `/events` serve only accounts whose accepted version runs from it to the current one, and only tombstones of accounts that had accepted; `/activity/daily` counts every user |
+| `INTERNAL_COMMERCIAL_EDGE` | C | Network layer in front of the namespace: `cloudflare-access` (default) or `private-network` (the shared VPS, LW-STD-IPI ADR-013: requires the proxy hop header; set together with `INTERNAL_NETWORK` and `INTERNAL_SUBNET`) |
+| `CF_ACCESS_TEAM_DOMAIN`, `CF_ACCESS_AUD` | C | `cloudflare-access` mode only: Cloudflare Access team domain and application audience tag of `/internal/*`; empty skips the edge check (local and tests only) |
+| `INTERNAL_CATALOG_API_ENABLED` | C | Serves `/internal/catalog/v1/` for Lúmina OS catalog writes (ADR 0016), default `false`; while off the namespace answers `404`. Shares the Lúmina OS key/edge checks above in production |
+| `CATALOG_PRODUCT_SLUG` | C, R | Stable snake_case product identifier, used only when the catalog's product record is first created; no default in code |
+| `CATALOG_DOCS_URL` | C, R | Public documentation site URL, used only when the catalog's product record is first created (then edited from Lúmina OS); no default in code |
+| `CATALOG_PUBLIC_CACHE_CONTROL` | C | `Cache-Control` header on `/api/v1/public/*` responses, default `public, max-age=300, stale-while-revalidate=600` |
+| `CATALOG_REBUILD_WEBHOOK_URLS` | S | Comma-separated HTTPS deploy hook URLs (e.g. Vercel) triggered by Celery after catalog writes |
+| `CATALOG_REBUILD_DEBOUNCE_SECONDS` | C | Debounce window in seconds before firing `CATALOG_REBUILD_WEBHOOK_URLS`, default `15` |
 
 ## Sync, exports and limits
 
@@ -111,10 +123,15 @@ The application never reads them.
 | Variable | Kind | Description |
 |---|---|---|
 | `API_IMAGE_REPOSITORY` | C, R | Registry path of the backend image without tag; `deploy.sh` appends `@<digest>` |
+| `FRONT_IMAGE_REPOSITORY` | C, R | Registry path of the frontend image without tag; `deploy-front.sh` appends `@<digest>` |
 | `APP_DOMAIN` | C, R | Hostname the proxy serves and the certificate covers |
 | `ACME_EMAIL` | C, R | Contact for Let's Encrypt |
 | `PROXY_HTTP_PORT`, `PROXY_HTTPS_PORT` | C | Published ports, default 80 and 443; staging uses others on the shared VPS |
-| `FRONT_DIST_PATH` | C | Host directory with the PWA build, default `deploy/front-dist` |
+| `PROXY_MODE` | C | `tls` (default: the proxy owns its ports and certificate) or `behind-edge` (see deployment.md, "Behind a shared edge proxy") |
+| `EDGE_NETWORK`, `EDGE_ALIAS` | C | `behind-edge` only: Docker network of the shared edge and this proxy's name on it |
+| `EDGE_SUBNET` | C | `behind-edge` only: IPv4 subnet of `EDGE_NETWORK`; the only source trusted for `X-Real-IP` |
+| `INTERNAL_NETWORK`, `INTERNAL_SUBNET`, `INTERNAL_GATEWAY` | C | Production behind the shared VPS edge only: the private network shared with Lúmina OS production (`luminaw-os-mikairo`, `172.30.50.0/24`, created by root), its subnet and its gateway (`172.30.50.1`, the VPS host itself: `docker network inspect luminaw-os-mikairo -f '{{(index .IPAM.Config 0).Gateway}}'`). The proxy serves `/internal/` on port 8081 only to that subnet and denies the gateway; the three are set together and `deploy.sh` checks them against the network. Empty elsewhere (staging has no internal API) |
+| `KAIRO_COMPOSE_PROJECT` | C | Compose project name; default `kairo-<env>` |
 | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` | S, R | The `db` service and the `DATABASE_URL` the app services get |
 | `BACKUP_AGE_RECIPIENT` | C, R | age public key the dumps are encrypted to; the identity stays off the VPS |
 | `BACKUP_DIR` | C, R | Local directory of the encrypted dumps and the cron logs |

@@ -2,9 +2,13 @@ name: CI
 
 # Thin callers of lumina-w/agents (shared-ci-django.yml,
 # shared-security-audit-python.yml, shared-gitleaks.yml) plus one job of this
-# repo, `quality`, for what the shared workflow does not run: mypy, the Redis
-# tests and the coverage gate on services/ and selectors/. The schema contract
-# test runs inside pytest in both test jobs.
+# repo, `quality`, for mypy, the full pytest run with the Redis tests and the
+# coverage gate on services/ and selectors/ (the schema contract test runs
+# inside it).
+#
+# Container dependencies standard: nothing installs on the runner. Both test
+# jobs run in the `dev` stage of backend/Dockerfile, built once per lockfile
+# with the shared BuildKit cache (scope ci-dev), with the checkout mounted.
 on:
   pull_request:
     branches: [main, stg, dev]
@@ -21,12 +25,26 @@ jobs:
   ci:
     uses: lumina-w/agents/.github/workflows/shared-ci-django.yml@v4
     with:
+      runner-label: ubuntu-latest
+      docker-runner-label: ubuntu-latest
       python-version: '3.12'
-      requirements-file: backend/requirements/dev.txt
       # Relative to working-directory (backend/). The api, worker and beat
-      # services share one image, so building api proves it.
+      # services share one image, so building api proves it. This file alone
+      # (without the local override) builds the runtime stage.
       compose-file: ../docker-compose.yml
       compose-services: api
+      test-image-target: dev
+      postgres-image: postgres:16
+      test-env: |
+        DJANGO_SETTINGS_MODULE=config.settings.test
+        DATABASE_URL=postgres://test_user:test_pass@localhost:5432/test_db
+      # Static checks only: pytest runs once, in `quality`, with Redis.
+      test-commands: |
+        ruff check .
+        black --check .
+        cd "$WORKING_DIR"
+        python manage.py check
+        python manage.py makemigrations --check --dry-run
 
   quality:
     name: Types, Redis tests and coverage
@@ -49,32 +67,39 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      DJANGO_SETTINGS_MODULE: config.settings.test
-      DATABASE_URL: postgres://test_user:test_pass@localhost:5432/test_db
-      REDIS_URL: redis://localhost:6379/0
-      # Every contract operation is served: a missing one fails the build.
-      CONTRACT_REQUIRE_COMPLETE: '1'
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: docker/setup-buildx-action@v4
+
+      # Same stage and cache scope as the shared test job: one of the two
+      # builds it, the other only reads the cache.
+      - name: Build the dev image
+        uses: docker/build-push-action@v7
         with:
-          python-version: '3.12'
-          cache: pip
-          cache-dependency-path: backend/requirements/dev.txt
+          context: backend
+          target: dev
+          load: true
+          push: false
+          tags: mikairo-back-dev:${{ github.sha }}
+          cache-from: type=gha,scope=ci-dev
+          cache-to: type=gha,mode=max,scope=ci-dev
 
-      - name: Install dependencies
-        run: pip install -r backend/requirements/dev.txt
-
-      - name: mypy
-        run: mypy backend
-
-      - name: pytest with coverage
-        run: python -m pytest --cov --cov-report=term -q
-
-      - name: Coverage of services and selectors (minimum 85 %)
-        run: coverage report --include='backend/*/services/*,backend/*/selectors/*' --fail-under=85
+      - name: mypy, pytest with coverage and the coverage gate
+        env:
+          IMAGE: mikairo-back-dev:${{ github.sha }}
+        run: |
+          docker run --rm --network host --user 0 \
+            -e DJANGO_SETTINGS_MODULE=config.settings.test \
+            -e DATABASE_URL=postgres://test_user:test_pass@localhost:5432/test_db \
+            -e REDIS_URL=redis://localhost:6379/0 \
+            -e CONTRACT_REQUIRE_COMPLETE=1 \
+            -v "$GITHUB_WORKSPACE:/workspace" -w /workspace \
+            --entrypoint bash "$IMAGE" -euo pipefail -c '
+              mypy backend
+              python -m pytest --cov --cov-report=term -q
+              coverage report --include="backend/*/services/*,backend/*/selectors/*" --fail-under=85
+            '
 
   deploy-scripts:
     name: Deploy scripts (shellcheck, compose config, backup and restore tests)
@@ -99,21 +124,33 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Install age and shellcheck
-        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck
+      - name: Install test tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q age shellcheck postgresql-client
 
       - name: shellcheck
-        run: shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker deploy/nginx/entrypoint/*.sh
+        run: shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker deploy/nginx/entrypoint/*.sh deploy/runner/mikairo-deploy deploy/tests/runner/*.sh
 
       - name: Compose file is valid
         working-directory: deploy
         run: |
           install -m 600 env.example .env.stg
           sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci-only/' .env.stg
-          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+          KAIRO_ENV=stg API_IMAGE="example.invalid/mikairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            FRONT_IMAGE="example.invalid/mikairo-front@sha256:$(printf '0%.0s' {1..64})" \
             docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
             -f compose.yml --profile tools config --quiet
+          sed -i 's/^PROXY_MODE=tls$/PROXY_MODE=behind-edge/; s/^EDGE_NETWORK=$/EDGE_NETWORK=ci-edge/; s/^EDGE_ALIAS=$/EDGE_ALIAS=ci-proxy/; s|^EDGE_SUBNET=$|EDGE_SUBNET=172.30.99.0/24|' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml -f compose.edge.yml --profile tools config --quiet
+          sed -i 's/^INTERNAL_NETWORK=$/INTERNAL_NETWORK=ci-internal/; s|^INTERNAL_SUBNET=$|INTERNAL_SUBNET=172.30.98.0/24|; s/^INTERNAL_GATEWAY=$/INTERNAL_GATEWAY=172.30.98.1/' .env.stg
+          KAIRO_ENV=stg API_IMAGE="example.invalid/kairo-back@sha256:$(printf '0%.0s' {1..64})" \
+            docker compose --project-name kairo-stg --project-directory . --env-file .env.stg \
+            -f compose.yml -f compose.edge.yml -f compose.internal.yml --profile tools config --quiet
           rm -f .env.stg
+
+      - name: Deploy runner entry point tests
+        run: bash deploy/tests/runner/mikairo-deploy.test.sh
 
       - name: Deploy, backup and restore tests
         # The runner's client tools are newer than the PostgreSQL 16 server;
@@ -125,6 +162,7 @@ jobs:
   audit:
     uses: lumina-w/agents/.github/workflows/shared-security-audit-python.yml@v4
     with:
+      runner-label: ubuntu-latest
       python-version: '3.12'
       working-directory: backend
       requirements-file: requirements/base.txt
@@ -141,6 +179,6 @@ jobs:
       contents: read
       pull-requests: read
     with:
-      runner-label: '["self-hosted", "build", "lumina-w"]'
+      runner-label: ubuntu-latest
     secrets:
       GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}

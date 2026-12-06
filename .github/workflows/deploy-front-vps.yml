@@ -1,0 +1,74 @@
+name: Deploy frontend to VPS
+
+# Reusable job called by deploy-on-dispatch.yml.
+# Mirrors deploy-vps.yml: gated behind vars.VPS_DEPLOY_ENABLED == 'true' in
+# the target GitHub Environment (staging or production), runs on the VPS's own
+# runner (mikairo-vps) and calls /usr/local/sbin/mikairo-deploy front as
+# deploy, which runs deploy/scripts/deploy-front.sh <stg|prod> <sha256:...>.
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: GitHub Environment name (staging or production)
+        type: string
+        required: true
+      target:
+        description: Target environment short name (stg or prod)
+        type: string
+        required: true
+      digest:
+        description: Image digest pushed to GHCR (sha256:...)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Deploy frontend ${{ inputs.target }}
+    # Persistent runner on the VPS, group mikairo-deploy (docs/deployment.md,
+    # "Deploy runner"). It never runs for a pull request.
+    runs-on: [mikairo-vps]
+    timeout-minutes: 15
+    environment: ${{ inputs.environment }}
+    concurrency:
+      group: deploy-front-${{ inputs.target }}
+      cancel-in-progress: false
+    steps:
+      - name: Gate
+        id: gate
+        env:
+          ENABLED: ${{ vars.VPS_DEPLOY_ENABLED }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          if [[ "$ENABLED" == "true" ]]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Frontend deploy to $TARGET skipped: VPS_DEPLOY_ENABLED is not true in this environment"
+          fi
+
+      - name: Deploy on the VPS
+        if: steps.gate.outputs.enabled == 'true'
+        env:
+          TARGET: ${{ inputs.target }}
+          DIGEST: ${{ inputs.digest }}
+        # The entry point validates both arguments.
+        run: sudo -n -u deploy /usr/local/sbin/mikairo-deploy front "$TARGET" "$DIGEST"
+
+      - name: Summary
+        if: always()
+        env:
+          TARGET: ${{ inputs.target }}
+          DIGEST: ${{ inputs.digest }}
+          STATUS: ${{ job.status }}
+          ENABLED: ${{ steps.gate.outputs.enabled }}
+        run: |
+          [[ "$ENABLED" == "true" ]] || STATUS="skipped (VPS_DEPLOY_ENABLED is not true)"
+          {
+            echo "### Deploy frontend $TARGET: $STATUS"
+            echo ""
+            echo "- Digest: \`$DIGEST\`"
+          } >> "$GITHUB_STEP_SUMMARY"

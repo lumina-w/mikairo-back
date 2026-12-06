@@ -63,10 +63,11 @@ recipient="$(age-keygen -y "$work/identity.txt")"
 [[ -e "$deploy/.env.stg" ]] && { echo "deploy/.env.stg exists; refusing to overwrite it" >&2; exit 1; }
 umask 077
 cat >"$deploy/.env.stg" <<EOF
-APP_NAME=Kairo
+APP_NAME=Mikairo
 APP_DOMAIN=app.example.test
 ADMIN_URL_PATH=ops/
-API_IMAGE_REPOSITORY=registry.example.test/kairo-back
+API_IMAGE_REPOSITORY=registry.example.test/mikairo-back
+FRONT_IMAGE_REPOSITORY=registry.example.test/mikairo-front
 POSTGRES_DB=$db
 POSTGRES_USER=$PGUSER
 POSTGRES_PASSWORD="not used by the fake"
@@ -121,6 +122,17 @@ check "failing migration stops the deploy" bash -c "! FAKE_FAIL_MIGRATE=1 KAIRO_
 check "explicit rollback goes to the previous digest" env KAIRO_SKIP_BACKUP=1 "$scripts/deploy.sh" stg --rollback
 check "rollback recorded" grep -qx "$d1" "$work/state/stg.digest"
 
+# --- frontend deploy
+check "first frontend deploy succeeds" "$scripts/deploy-front.sh" stg "$d1"
+check "frontend digest recorded" grep -qx "$d1" "$work/state/stg.front.digest"
+check "second frontend deploy succeeds" "$scripts/deploy-front.sh" stg "$d2"
+check "previous frontend digest kept" grep -qx "$d1" "$work/state/stg.front.previous"
+check "failing frontend health rolls back" bash -c "! FAKE_FAIL_FRONT_HEALTH=1 FAKE_FAIL_DIGEST='${d3#sha256:}' '$scripts/deploy-front.sh' stg '$d3' 2>/dev/null"
+check "failed frontend digest not recorded" grep -qx "$d2" "$work/state/stg.front.digest"
+check "previous frontend image started again" bash -c "tail -n 20 '$FAKE_DOCKER_LOG' | grep -q '^up-front .*@$d2$'"
+check "explicit frontend rollback goes to the previous digest" "$scripts/deploy-front.sh" stg --rollback
+check "frontend rollback recorded" grep -qx "$d1" "$work/state/stg.front.digest"
+
 # --- restore
 check "restore refuses a non-empty database" bash -c "! '$scripts/restore-db.sh' stg '$backup' --identity '$work/identity.txt' 2>/dev/null"
 psql -d "$db" -qc "delete from tracking_habitlog" -c "insert into habits_habit values (2, 'changed')"
@@ -169,6 +181,52 @@ check "a failed download keeps the previous file" cmp -s "$cf" "$work/cf-good"
 printf '203.0.113.0/24\n' >"$work/cf-v4"
 export KAIRO_CF_IPS_V4_URL="file://$work/cf-v4"
 check "nginx rejecting the new file restores the previous one" bash -c "! FAKE_FAIL_NGINX_TEST=1 '$scripts/cloudflare-ips.sh' stg 2>/dev/null && cmp -s '$cf' '$work/cf-good'"
+
+# --- internal API network layer (LW-STD-IPI IPI-TEST-05): static checks of the
+# proxy configuration and runs of the proxy-mode entrypoint on a scratch conf dir.
+templates="$deploy/nginx/templates"
+pub="$work/public-internal.conf"
+priv="$templates/30-internal.conf.template"
+awk '/^location \/internal\/ \{/,/^\}/' "$templates/kairo-locations.inc.template" >"$pub"
+awk '/^    location \/ \{/,/^    \}/' "$priv" >"$work/private-root.conf"
+check "public /internal/ answers 404 without the Access assertion" bash -c "grep -A1 -F 'if (\$http_cf_access_jwt_assertion = \"\")' '$pub' | grep -q 'return 404;'"
+check "public /internal/ never reaches the PWA" bash -c "! grep -q kairo_front '$pub' && grep -q 'proxy_pass http://kairo_api;' '$pub'"
+check "public /internal/ allows only GET and HEAD" bash -c "grep -A1 'limit_except GET HEAD' '$pub' | grep -q 'deny all;'"
+check "public locations clear the internal hop header" grep -qx 'proxy_set_header X-Kairo-Internal-Hop "";' "$deploy/nginx/common.conf"
+check "private server allows only INTERNAL_SUBNET" bash -c "grep -A1 -F 'allow \${INTERNAL_SUBNET};' '$priv' | grep -q 'deny all;' && [[ \$(grep -c '^ *allow ' '$priv') == 1 ]]"
+check "private server denies the bridge gateway before the subnet" bash -c "grep -A1 -F 'deny \${INTERNAL_GATEWAY};' '$priv' | grep -qF 'allow \${INTERNAL_SUBNET};'"
+check "the gateway reaches the template" grep -q 'INTERNAL_GATEWAY)\$\$' "$deploy/compose.yml"
+check "private server is published on no host port" bash -c "grep -q '^ *listen 8081;' '$priv' && ! grep -q '8081:' '$deploy'/compose*.yml"
+check "private server answers 404 outside /internal/" grep -q 'return 404;' "$work/private-root.conf"
+check "private server sets the hop header" grep -q 'proxy_set_header X-Kairo-Internal-Hop 1;' "$priv"
+check "private /internal/ allows only GET and HEAD" bash -c "grep -A1 'limit_except GET HEAD' '$priv' | grep -q 'deny all;'"
+
+proxy_conf="$work/proxy-conf"
+sed "s|/etc/nginx/conf.d|$proxy_conf|" "$deploy/nginx/entrypoint/40-kairo-proxy-mode.sh" >"$work/proxy-mode.sh"
+proxy_mode() {
+    rm -rf "$proxy_conf" && mkdir -p "$proxy_conf"
+    touch "$proxy_conf/00-http.conf" "$proxy_conf/10-https.conf" "$proxy_conf/20-edge.conf" "$proxy_conf/30-internal.conf"
+    env -i PATH="$PATH" APP_DOMAIN=app.example.test "$@" sh "$work/proxy-mode.sh" 2>/dev/null
+}
+edge=(PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24)
+check "no INTERNAL_SUBNET disables the private server" proxy_mode "${edge[@]}"
+check "the private server is not loaded without INTERNAL_SUBNET" test ! -e "$proxy_conf/30-internal.conf"
+check "INTERNAL_SUBNET without INTERNAL_GATEWAY is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
+check "an INTERNAL_GATEWAY that is a network is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
+check "INTERNAL_SUBNET behind the edge keeps the private server" proxy_mode "${edge[@]}" INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.1
+check "the private server is loaded with INTERNAL_SUBNET" test -e "$proxy_conf/30-internal.conf"
+check "INTERNAL_SUBNET without the edge is refused" bash -c "! env -i PATH='$PATH' APP_DOMAIN=x PROXY_MODE=tls INTERNAL_SUBNET=172.30.50.0/24 sh '$work/proxy-mode.sh' 2>/dev/null"
+check "an INTERNAL_SUBNET that is not a network is refused" bash -c "! env -i PATH='$PATH' PROXY_MODE=behind-edge EDGE_SUBNET=172.30.30.0/24 INTERNAL_SUBNET=172.30.50.1 sh '$work/proxy-mode.sh' 2>/dev/null"
+lib_ok() { bash -c "source '$scripts/lib.sh'; $1"; }
+check "lib accepts a gateway address" lib_ok "valid_ipv4 172.30.50.1"
+lib_refuses() { ! lib_ok "$1"; }
+check "lib refuses a gateway that is a network" lib_refuses "valid_ipv4 172.30.50.0/24"
+check "lib refuses a gateway octet over 255" lib_refuses "valid_ipv4 172.30.50.256"
+check "lib load_env accepts INTERNAL_GATEWAY behind the edge" bash -c "
+    printf '%s\\n' PROXY_MODE=behind-edge EDGE_NETWORK=e EDGE_ALIAS=a EDGE_SUBNET=172.30.30.0/24 \\
+        INTERNAL_NETWORK=i INTERNAL_SUBNET=172.30.50.0/24 INTERNAL_GATEWAY=172.30.50.1 > '$deploy/.env.stg'
+    chmod 600 '$deploy/.env.stg'
+    source '$scripts/lib.sh'; load_env stg"
 
 echo "$passed passed, $failed failed"
 [[ "$failed" -eq 0 ]]

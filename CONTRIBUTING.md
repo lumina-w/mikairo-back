@@ -1,4 +1,4 @@
-# Contributing to kairo-back
+# Contributing to mikairo-back
 
 This repository follows the Lúmina W standard shared by the TerraCore
 repositories: the git flow, commit format and PR rules come from
@@ -46,8 +46,8 @@ single line the TerraCore repositories carry.
 
 ## Review checklist
 
-- Scope: the change stays inside the MVP (`kairo-docs/docs/product/mvp-scope.md`).
-- Design first: endpoint, entity or rule changes are already in `kairo-docs`
+- Scope: the change stays inside the MVP (`mikairo-docs/docs/product/mvp-scope.md`).
+- Design first: endpoint, entity or rule changes are already in `mikairo-docs`
   (`docs/api/openapi.yaml`, `docs/data-model/erd.md`,
   `docs/product/business-rules.md`).
 - Isolation: every queryset scoped to the user; authentication and two-user
@@ -59,7 +59,7 @@ single line the TerraCore repositories carry.
 
 ## Definition of done
 
-`kairo-docs/docs/quality/definition-of-done.md`, plus the backend commands of
+`mikairo-docs/docs/quality/definition-of-done.md`, plus the backend commands of
 `CLAUDE.md` ("Commands": tests with the coverage gate, ruff, black, mypy,
 Django check, migration check, bandit, pip-audit) passing locally and in CI,
 and the contract test green.
@@ -95,8 +95,9 @@ Pending, in GitHub settings (needs admin rights):
 4. Secrets: `PROMOTE_TOKEN` (organization), `DEV_STANDARDS_DEPLOY_KEY` (a
    read-only deploy key of `dev-standards`, in the Actions and Dependabot
    stores), `GITLEAKS_LICENSE` (Actions and Dependabot stores).
-5. Give this repository access to the organization's self-hosted runner group
-   (`["self-hosted", "build", "lumina-w"]`).
+5. Give this repository access to the runner group `mikairo-build`, which
+   holds the build runners (`["self-hosted", "build", "mikairo"]`) and the
+   image runners (`["self-hosted", "image", "mikairo"]`).
 
 Done with the application code (09-11-2026): `ci.yml` calls
 `shared-ci-django.yml` (`ci`) and `shared-security-audit-python.yml`

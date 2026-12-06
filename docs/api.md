@@ -2,19 +2,19 @@
 
 Last updated: 10-11-2026
 
-The API contract of Kairo is designed and approved in `kairo-docs`, the single
+The API contract of Mikairo is designed and approved in `mikairo-docs`, the single
 source of truth (ADR 0012, contract first).
 
 | Document | Location |
 |---|---|
-| Conventions (versioning `/api/v1/`, session auth and CSRF, pagination, RFC 9457 errors, rate limiting, idempotency) | [`kairo-docs/docs/api/README.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/api/README.md) |
-| OpenAPI 3.1 contract | [`kairo-docs/docs/api/openapi.yaml`](https://github.com/lumina-w/kairo-docs/blob/main/docs/api/openapi.yaml) |
-| Readable reference by resource | [`kairo-docs/docs/api/endpoints.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/api/endpoints.md) |
-| Sync protocol | [`kairo-docs/docs/architecture/offline-sync.md`](https://github.com/lumina-w/kairo-docs/blob/main/docs/architecture/offline-sync.md) |
+| Conventions (versioning `/api/v1/`, session auth and CSRF, pagination, RFC 9457 errors, rate limiting, idempotency) | [`mikairo-docs/docs/api/README.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/api/README.md) |
+| OpenAPI 3.1 contract | [`mikairo-docs/docs/api/openapi.yaml`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/api/openapi.yaml) |
+| Readable reference by resource | [`mikairo-docs/docs/api/endpoints.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/api/endpoints.md) |
+| Sync protocol | [`mikairo-docs/docs/architecture/offline-sync.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/architecture/offline-sync.md) |
 
 ## The copy in this repository
 
-`contract/openapi.yaml` is a byte-identical copy of the `kairo-docs` file,
+`contract/openapi.yaml` is a byte-identical copy of the `mikairo-docs` file,
 checked by its `SHA256SUMS`. It exists so CI can test the contract without
 access to another private repository. It is never edited here.
 
@@ -31,11 +31,38 @@ drf-spectacular and compares it with the copy (`backend/core/contract.py`):
   `CONTRACT_REQUIRE_COMPLETE=1` they fail, which the last MVP module turns on
   in CI.
 
-The generated schema is never published: there is no schema or docs route.
+## Served reference (Lúmina W developers only)
+
+The approved contract is served as the API reference on the app domain of
+every environment (`stg` included, never on a landing):
+
+| Route | What |
+|---|---|
+| `/api/v1/schema/` | The contract as YAML (`Accept: application/json` for JSON) |
+| `/api/v1/docs/` | Swagger UI |
+| `/api/v1/redoc/` | ReDoc |
+
+- Access: a Django session of an `is_staff` user (`IsAdminUser`, session
+  authentication set on the views). Anonymous answers `401`, a non-staff user
+  `403`. A developer signs in to the PWA with a staff account (or through the
+  admin over the SSH tunnel) and opens the route on the same host.
+- Source: `backend/core/reference/openapi.yaml`, a byte-identical copy of
+  `contract/openapi.yaml` (the image is built from `backend/`, so `contract/`
+  is not in it; `core/tests/test_api_reference.py` fails when the two
+  differ). The contract is served instead of the drf-spectacular output
+  because it is the approved, complete reference, the allauth headless
+  endpoints included. `core/services/api_reference.py` replaces `servers`
+  with the current host (so "Try it out" never leaves the environment) and
+  drops any `/internal/` path.
+- Swagger UI and ReDoc assets come from `drf-spectacular-sidecar` under
+  `/static/`; no CDN and no remote font. Swagger UI loads its init script
+  from a separate request (no inline script).
+- The generated drf-spectacular schema is still never published; it only
+  feeds the contract test.
 
 ## Rules for this repository
 
-- An endpoint changes in `kairo-docs` first (`openapi.yaml`, `endpoints.md`),
+- An endpoint changes in `mikairo-docs` first (`openapi.yaml`, `endpoints.md`),
   then the copy here is refreshed in the PR that implements it.
 - Views declare their schema with `extend_schema` (operation id from the
   contract, request and response serializers, header parameters from
@@ -55,7 +82,7 @@ The generated schema is never published: there is no schema or docs route.
 
 ## Cancelling an account deletion
 
-Owner decision of 10-11-2026, contract of `kairo-docs` branch
+Owner decision of 10-11-2026, contract of `mikairo-docs` branch
 `docs/deletion-cancel-and-consent`:
 
 - `accounts/adapters.py::AccountAdapter.pre_login` runs after allauth has
@@ -74,7 +101,7 @@ Owner decision of 10-11-2026, contract of `kairo-docs` branch
 
 ## Design gaps of 10-11-2026
 
-The contract of `kairo-docs` PR 18 (owner decisions on the design gaps) is
+The contract of `mikairo-docs` PR 18 (owner decisions on the design gaps) is
 served: `Wallet` and `Enums.gamification.streak_freeze_max_available`
 (`freeze_limit_reached`), `User.onboarding_completed_at` with
 `UserUpdate.onboarding_completed`, `User.notify_focus_phase_end` and
@@ -90,7 +117,7 @@ logs, sessions and sync push), `Enums.limits.checkin_label_max` and
 - Writers of pulled rows hold a PostgreSQL advisory lock from their first
   `change_seq` to their commit, and `GET /sync/pull` and the push response
   cursor never pass the committed watermark
-  (`kairo-docs/docs/adr/0013-serialized-change-seq-for-sync-pull.md`), so a
+  (`mikairo-docs/docs/adr/0013-serialized-change-seq-for-sync-pull.md`), so a
   slow writer is never skipped.
 - `GET /sync/pull` reads every pulled table by `change_seq` and merges them.
   Soft deletes (`Category`, `Habit`, `HabitLog`, `FocusSession`) are sent as

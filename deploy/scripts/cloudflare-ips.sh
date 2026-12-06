@@ -79,7 +79,7 @@ install -m 644 "$work/cloudflare.conf" "$OUT.tmp"
 mv -f "$OUT.tmp" "$OUT"
 log "Cloudflare ranges written to $OUT ($(grep -c '^set_real_ip_from' "$OUT") networks)"
 
-if compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | grep -qx 'proxy running'; then
+if compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | grep -x 'proxy running' >/dev/null; then
     if ! compose exec -T proxy nginx -t; then
         if [[ -f "$work/previous" ]]; then
             mv -f "$work/previous" "$OUT"

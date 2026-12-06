@@ -1,0 +1,90 @@
+# Locations of the application server, included by 10-https.conf (tls mode)
+# and 20-edge.conf (behind-edge mode). Rendered to conf.d/kairo-locations.inc,
+# which nginx does not load on its own (only *.conf is).
+
+client_max_body_size 1m;
+
+# Authentication (allauth headless).
+location /api/v1/auth/ {
+    limit_req zone=kairo_auth burst=10 nodelay;
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+location /api/v1/sync/ {
+    limit_req zone=kairo_sync burst=20 nodelay;
+    client_max_body_size 2m;
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+location /api/v1/imports/ {
+    limit_req zone=kairo_api burst=20 nodelay;
+    client_max_body_size 10m;
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+# Internal commercial API for Lúmina OS (mikairo-docs ADR 0015, SR-29). Only
+# requests that crossed Cloudflare Access carry the assertion header; Django
+# verifies its signature and the Lúmina OS assertion. Never falls through to
+# the PWA: an unknown path under /internal/ is answered by Django (404).
+location /internal/catalog/ {
+    if ($http_cf_access_jwt_assertion = "") {
+        return 404;
+    }
+    limit_req zone=kairo_internal burst=10 nodelay;
+    limit_except GET HEAD POST PATCH DELETE {
+        deny all;
+    }
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+location /internal/ {
+    if ($http_cf_access_jwt_assertion = "") {
+        return 404;
+    }
+    limit_req zone=kairo_internal burst=10 nodelay;
+    limit_except GET HEAD {
+        deny all;
+    }
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+location /api/ {
+    limit_req zone=kairo_api burst=40 nodelay;
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+# Django admin: only from the VPS itself and private networks (SSH tunnel).
+location /${ADMIN_URL_PATH} {
+    allow 127.0.0.1;
+    allow 10.0.0.0/8;
+    allow 172.16.0.0/12;
+    allow 192.168.0.0/16;
+    deny all;
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+location /static/ {
+    include /etc/nginx/kairo/common.conf;
+    proxy_pass http://kairo_api;
+}
+
+# The PWA: Nginx container built by mikairo-front; client-side routes fall back to index.html.
+location / {
+    include /etc/nginx/kairo/common.conf;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    proxy_pass http://kairo_front;
+}
+
+location = /index.html {
+    include /etc/nginx/kairo/common.conf;
+    add_header Cache-Control "no-cache" always;
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'" always;
+    proxy_pass http://kairo_front;
+}

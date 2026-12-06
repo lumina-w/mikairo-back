@@ -2,19 +2,19 @@
 
 Last updated: 10-11-2026
 
-Backend view of the Kairo architecture. The canonical documents are in
-`kairo-docs`: `docs/architecture/backend-modules.md` (apps and
+Backend view of the Mikairo architecture. The canonical documents are in
+`mikairo-docs`: `docs/architecture/backend-modules.md` (apps and
 responsibilities), `docs/architecture/overview.md`,
 `docs/architecture/background-jobs.md`, `docs/architecture/offline-sync.md`,
 `docs/architecture/calendar-integration.md`,
 `docs/architecture/sessions-module.md`, `docs/data-model/erd.md` and ADR 0012.
 This file adds the repository layout and the coding conventions; when the two
-disagree, `kairo-docs` wins and this file is fixed.
+disagree, `mikairo-docs` wins and this file is fixed.
 
 ## Repository layout
 
 ```
-kairo-back/
+mikairo-back/
   contract/            # byte-identical copy of the approved OpenAPI contract (docs/api.md)
   docker-compose.yml   # local stack: api, worker, beat, postgres, redis
   deploy/              # VPS stack (compose, nginx), deploy, backup, restore, certificate scripts (docs/deployment.md)
@@ -22,7 +22,7 @@ kairo-back/
   backend/
     Dockerfile         # multi-stage, non-root (uid 10001), healthcheck on /api/v1/health
     manage.py
-    requirements/      # base.txt (image), dev.txt (tooling and tests)
+    requirements/      # base.in/dev.in (direct pins) compiled to hashed base.txt/dev.txt
     config/            # settings (base, local, test, ci alias, production), urls, celery, wsgi, asgi
     core/              # shared building blocks (below), AuditLog, IdempotencyRecord, /health, /meta/enums
     accounts/          # User, DataExport, allauth adapters and signup form, /me, export, deletion
@@ -35,6 +35,8 @@ kairo-back/
     notifications/     # Notification; milestone, consolidation, calendar and report notices
     reports/           # WeeklyReport (R11) and the dashboard selectors
     imports/           # ImportJob; CSV template, validation, preview and confirm (R20)
+    commercial/        # Internal commercial API for Lúmina OS (/internal/commercial/v1/)
+    catalog/           # Public product catalog (/api/v1/public/*) and internal Lúmina OS management (/internal/catalog/v1/)
     locale/            # es, en (.po and compiled .mo)
     conftest.py        # shared pytest fixtures
   docs/
@@ -58,6 +60,8 @@ Every MVP app is built.
 | `notifications` | `Notification` | | Built |
 | `reports` | `WeeklyReport`, dashboard selectors | R10, R11, R17 | Built |
 | `imports` | `ImportJob` | R20 | Built |
+| `commercial` | `CommercialEvent`, `CommercialTombstone`, `ActivityDaily`, `InternalAccessLog`; account lifecycle outbox from `User` signals, daily activity counts and the internal API `/internal/commercial/v1/` for Lúmina OS, which serves account-level data only for accounts that accepted the policy version naming the purpose (`selectors/consent.py`) (contract in `contract/internal-commercial/`) | mikairo-docs ADR 0015 | Built, off by default |
+| `catalog` | `ProductProfile`, `ProductTechnicalProfile` (status and technical map, `/internal/catalog/v1/technical`, ADR 0017), `CatalogFeature`, `CatalogPlan`, `CatalogPlanPrice`, `CatalogPlanFeature`, `CatalogFaq`, `CatalogIdempotencyRecord`, `CatalogChangeLog`; public read API `/api/v1/public/*` (ETag, bilingual) and internal Lúmina OS management `/internal/catalog/v1/` with debounced deploy-hook webhooks (`contract/catalog/v1/`) | ADR 0016, 0017 | Built (internal write off by default) |
 
 ## Layers
 
@@ -100,6 +104,7 @@ flowchart LR
 | `middleware` | Account locale, `Cache-Control: no-store`, admin CSP |
 | `schema` | drf-spectacular extensions and shared header parameters |
 | `contract` | Shape comparison used by the contract test |
+| `services.api_reference` | The served OpenAPI reference (`/api/v1/schema/`, `/docs/`, `/redoc/`, staff only) built from `reference/openapi.yaml` |
 | `enums` | Product-wide enumerations served by `/meta/enums` |
 | `periods` | Period math (R2, R12): bounds, cut periods, week number, due days |
 | `converters` | `isodate` URL converter (registered once in `config/urls.py`) |
@@ -135,7 +140,7 @@ flowchart LR
 
 An archived habit with `keep_logging = false` is not evaluated and refuses
 new logs and sessions (`422 habit_logging_off`, also per item in
-`/sync/push`). The kairo-docs ERD leaves the storage to this repository:
+`/sync/push`). The mikairo-docs ERD leaves the storage to this repository:
 
 - `habits.HabitPause` keeps one row per paused range of a habit:
   `starts_on` (the local day the habit became archived with logging off) and
@@ -193,9 +198,9 @@ new logs and sessions (`422 habit_logging_off`, also per item in
 - Every user-facing string through `gettext`; machine values untranslated.
 - Settings from the environment only (`docs/environment.md`); the product name
   from `APP_NAME`.
-- Dependencies pinned in `backend/requirements/base.txt` and `dev.txt`.
+- Dependencies: direct pins in `backend/requirements/base.in` and `dev.in`, compiled by pip-tools into fully pinned, hashed `base.txt` and `dev.txt`. They install only when the image is built (`deps` and `dev` stages of `backend/Dockerfile`), never at container start.
 
 ## What is not built here in the MVP
 
 Server push, PDF reports, any calendar write, Microsoft Calendar, Google Fit,
-billing and plans. They are listed only in `kairo-docs/docs/ROADMAP.md`.
+billing and plans. They are listed only in `mikairo-docs/docs/ROADMAP.md`.
