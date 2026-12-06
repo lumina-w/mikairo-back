@@ -30,7 +30,7 @@ concurrency:
 jobs:
   guard:
     name: Check the branch and the input
-    runs-on: [self-hosted, build, mikairo]
+    runs-on: ubuntu-latest
     timeout-minutes: 2
     outputs:
       build: ${{ steps.check.outputs.build }}
@@ -57,7 +57,7 @@ jobs:
       contents: read
       packages: write
     with:
-      runner-label: '["self-hosted", "image", "mikairo"]'
+      runner-label: ubuntu-latest
       context: backend
       tag-prefix: stg
 
