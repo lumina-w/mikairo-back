@@ -22,7 +22,7 @@ jobs:
     secrets: inherit
     with:
       # Docker jobs (PostgreSQL and Redis for the checks) need the image runner.
-      runner-label: '["self-hosted", "image", "mikairo"]'
+      runner-label: ubuntu-latest
       docs_repo: mikairo-docs
       toolchain: python
       python_version: "3.12"
