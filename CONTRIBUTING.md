@@ -73,7 +73,7 @@ Done on 09-11-2026:
   `pr-title.yml`, `validate-pr-base.yml`, `delete-merged-branches.yml`,
   `promote-dev-to-stg.yml`) copied byte-identical from the other Lúmina W
   repos, pinned to `lumina-w/agents@v4` and to `dev-standards-ref: v0.6.0`.
-- `ci.yml` with the gitleaks job, and `dependabot.yml` for GitHub Actions.
+- `ci.yml` with the gitleaks job.
 - `.commitlintrc.json` extending `@lumina-w/dev-standards/commitlint` and
   `.claude/shared-git-flow.md` copied from `@lumina-w/dev-standards`.
 
@@ -86,23 +86,22 @@ bash <path to a dev-standards checkout>/setup.sh --manager=none
 
 Pending, in GitHub settings (needs admin rights):
 
-1. Make `dev` the default branch, so Dependabot PRs and the scheduled
+1. Make `dev` the default branch, so the scheduled
    workflows (`promote-dev-to-stg.yml`, `delete-merged-branches.yml`) run from
    it.
 2. Turn on "Allow auto-merge" and "Automatically delete head branches".
 3. Apply branch protection from `rules/flow.json` of `@lumina-w/dev-standards`
    (by the `repo-sync` workflow of `lumina-w/agents`, or by hand).
 4. Secrets: `PROMOTE_TOKEN` (organization), `DEV_STANDARDS_DEPLOY_KEY` (a
-   read-only deploy key of `dev-standards`, in the Actions and Dependabot
-   stores), `GITLEAKS_LICENSE` (Actions and Dependabot stores).
+   read-only deploy key of `dev-standards`, in the Actions
+   store), `GITLEAKS_LICENSE` (Actions store).
 5. Give this repository access to the runner group `mikairo-build`, which
    holds the build runners (`["self-hosted", "build", "mikairo"]`) and the
    image runners (`["self-hosted", "image", "mikairo"]`).
 
 Done with the application code (09-11-2026): `ci.yml` calls
 `shared-ci-django.yml` (`ci`) and `shared-security-audit-python.yml`
-(`audit`) and runs the `quality` job; `dependabot.yml` covers pip and the
-Docker base image.
+(`audit`) and runs the `quality` job.
 
 6. Required checks for branch protection on `dev`, `stg` and `main`:
    `validate-base / PR base must follow dev -> stg -> main`, `ci / gate`,
