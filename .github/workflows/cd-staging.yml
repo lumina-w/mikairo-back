@@ -57,6 +57,7 @@ jobs:
       contents: read
       packages: write
     with:
+      runner-label: ubuntu-latest
       context: backend
       tag-prefix: stg
 

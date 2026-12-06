@@ -113,7 +113,7 @@ Commit both `.in` and `.txt` files. Dependabot regenerates them the same way.
 | Pending migrations | `cd backend && python manage.py makemigrations --check --dry-run` |
 | Translations | `cd backend && python manage.py makemessages -l es -l en --ignore=".venv/*"` then `compilemessages`; the `.mo` files are committed |
 | Security | `bandit -q -r backend --exclude '*/tests/*,*/migrations/*,*/conftest.py'` and `pip-audit -r backend/requirements/base.txt` |
-| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and `runserver` on `127.0.0.1:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
+| Local stack | `cp .env.example .env && docker compose up --build` (the `dev` image with the repo mounted and API at `http://mikairo-back.localhost:8000`; `docker-compose.override.yml`). After a lockfile change, `--build` again |
 | Deploy scripts | `shellcheck -x --source-path=SCRIPTDIR deploy/scripts/*.sh deploy/tests/run.sh deploy/tests/fake-docker` and `PGHOST=... PGPORT=... PGUSER=... PGPASSWORD=... deploy/tests/run.sh` (local PostgreSQL, no Docker daemon) |
 
 CI (`.github/workflows/ci.yml`), with nothing installed on the runner: `ci`
@@ -124,7 +124,7 @@ and Redis services and the coverage gate, inside the same `dev` image), `deploy-
 `docker compose config`, deploy, backup and restore tests), `audit`
 (pip-audit and bandit, blocking) and `gitleaks`. CD: `cd-staging.yml` (push
 to `stg`) and `cd-production.yml` (push to `main`) publish the image through
-`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`.
+`shared-cd-docker-publish.yml` and deploy it with `deploy-vps.yml`. Since 2026-12-06 the repo is public for a while (owner decision, until the runner standard work is done) and every job runs on `ubuntu-latest`, as `docs/runner-standard.md` in `lumina-w/engineering-standards` requires for public repos. When it goes private again, jobs that need Docker (`ci` image jobs, `quality`, `deploy-scripts`, the image publish, and the dev and QA agents) go back to the Mikairo image runner `[self-hosted, image, mikairo]` and everything else to the build runner `[self-hosted, build, mikairo]`. Deploy jobs run on `mikairo-vps`.
 `qa.yml` runs the QA agent (`lumina-w/agents` `qa-agent.yml`) when an issue gets `testing-qa-ready`: it validates what is on `dev`, closes the issue when it passes and files a `bug` + `dev-ft-ready` issue when it fails. `claude.yml` runs the dev agent (`lumina-w/agents` `dev-agent.yml`): an issue labeled `dev-ft-ready` or `dev-ft-small` becomes a PR against `dev`, `@claude` on a PR asks it to iterate, and a failed CI on its own PR (label `dev-agent`) triggers up to two fix rounds. It may only run the done-criteria commands of this file.
 
 ## Working here
