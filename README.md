@@ -1,9 +1,11 @@
-# mikairo-back
+# Mi Kairo Backend
 
-REST API and background jobs of **Mikairo**, the habit
-tracking PWA by Lúmina W.
+Mi Kairo Backend: REST API and background jobs of the Mi Kairo habit tracker.
 
-Last updated: 09-11-2026
+`mikairo-back` is the Django API of **Mikairo**, the habit tracking PWA by
+Lúmina W.
+
+Last updated: 07-12-2026
 
 **Status: build phase.** Every MVP module of the API exists and every
 operation of the approved contract is served: authentication and account,
@@ -66,6 +68,8 @@ the single source of truth.
 | [`docs/api.md`](docs/api.md) | The contract in `mikairo-docs`, its copy in `contract/` and the contract test |
 | [`docs/environment.md`](docs/environment.md) | Expected environment variables (names and descriptions only) |
 | [`docs/security.md`](docs/security.md) | Security rules that apply to the backend |
+| [`docs/deployment.md`](docs/deployment.md) | Deployment, backups, restore and CD on the VPS |
+| [`docs/runbooks/`](docs/runbooks/) | Index of the operational procedures |
 | [`docs/ROADMAP.md`](docs/ROADMAP.md) | Backend part of the roadmap |
 | [`docs/checkpoints/`](docs/checkpoints/) | Backend part of each dated checkpoint |
 | [`docs/adr/`](docs/adr/) | Index of the ADRs that affect this repository |
