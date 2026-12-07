@@ -1,6 +1,6 @@
 name: CI
 
-# Thin callers of lumina-w/agents (shared-ci-django.yml,
+# Thin callers of lumina-w/engineering-standards (shared-ci-django.yml,
 # shared-security-audit-python.yml, shared-gitleaks.yml) plus one job of this
 # repo, `quality`, for mypy, the full pytest run with the Redis tests and the
 # coverage gate on services/ and selectors/ (the schema contract test runs
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   ci:
-    uses: lumina-w/agents/.github/workflows/shared-ci-django.yml@v4
+    uses: lumina-w/engineering-standards/.github/workflows/shared-ci-django.yml@v1.12.0
     with:
       runner-label: ubuntu-latest
       docker-runner-label: ubuntu-latest
@@ -160,7 +160,7 @@ jobs:
         run: deploy/tests/run.sh
 
   audit:
-    uses: lumina-w/agents/.github/workflows/shared-security-audit-python.yml@v4
+    uses: lumina-w/engineering-standards/.github/workflows/shared-security-audit-python.yml@v1.12.0
     with:
       runner-label: ubuntu-latest
       python-version: '3.12'
@@ -171,7 +171,7 @@ jobs:
       bandit-blocking: true
 
   gitleaks:
-    uses: lumina-w/agents/.github/workflows/shared-gitleaks.yml@v4
+    uses: lumina-w/engineering-standards/.github/workflows/shared-gitleaks.yml@v1.12.0
     # gitleaks-action lists the PR's commits to scan only the diff, which
     # needs pull-requests: read. GITLEAKS_LICENSE has to exist in both the
     # Actions and the Dependabot secret stores (see shared-gitleaks.yml).

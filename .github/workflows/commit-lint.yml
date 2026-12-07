@@ -1,6 +1,6 @@
 name: Commit lint
 
-# Thin caller. Logic in lumina-w/agents (shared-commitlint.yml).
+# Thin caller. Logic in lumina-w/engineering-standards (shared-commitlint.yml).
 # Lints only the commits each push introduces, against .commitlintrc.json,
 # which extends @lumina-w/dev-standards/commitlint at dev-standards-ref,
 # cloned into a scratch install (never this repo's own package.json).
@@ -13,9 +13,7 @@ permissions:
 
 jobs:
   commitlint:
-    uses: lumina-w/agents/.github/workflows/shared-commitlint.yml@v4
+    uses: lumina-w/engineering-standards/.github/workflows/shared-commitlint.yml@v1.12.0
     with:
       runner-label: ubuntu-latest
       dev-standards-ref: v0.6.0
-    secrets:
-      DEV_STANDARDS_DEPLOY_KEY: ${{ secrets.DEV_STANDARDS_DEPLOY_KEY }}

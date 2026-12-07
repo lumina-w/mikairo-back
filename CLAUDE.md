@@ -30,6 +30,11 @@ settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
+First `.agents/agent-standard.md`, the Lúmina W agent standard (a
+byte-for-byte copy of `docs/agent-standard.md` in
+`lumina-w/engineering-standards`, never edited here). This file wins over it
+where they overlap. Then:
+
 1. `mikairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
 2. `mikairo-docs/docs/product/mvp-scope.md` and
    `mikairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
@@ -100,7 +105,7 @@ or `dev.in` (tooling), then regenerate the hashed lockfiles with pip-tools on
 Python 3.12, `pip-compile --generate-hashes --allow-unsafe --strip-extras
 -o base.txt base.in` and `pip-compile --generate-hashes --allow-unsafe
 --strip-extras -c base.txt -o dev.txt dev.in` (from `backend/requirements/`).
-Commit both `.in` and `.txt` files. Dependabot regenerates them the same way.
+Commit both `.in` and `.txt` files.
 
 | What | Command |
 |---|---|
