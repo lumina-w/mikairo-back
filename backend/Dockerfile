@@ -8,7 +8,7 @@
 # Dependencies install only here, when the image is built. A source change
 # reuses the dependency layers; only a lockfile change reinstalls them.
 
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS deps
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS deps
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 WORKDIR /build
 COPY requirements/base.txt requirements/base.txt
@@ -41,7 +41,7 @@ RUN DJANGO_SETTINGS_MODULE=config.settings.production \
     CATALOG_PRODUCT_SLUG=build CATALOG_DOCS_URL=https://build.invalid \
     /opt/venv/bin/python manage.py collectstatic --noinput
 
-FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 AS runtime
+FROM python:3.15-slim@sha256:08a4c22c92b79ec821a7ad49768480039ee5b7accac3955228e75366e30abc8e AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH=/opt/venv/bin:$PATH \
