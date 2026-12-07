@@ -30,6 +30,9 @@ settings listed in `docs/ROADMAP.md`.
 
 ## Read before acting
 
+0. `.agents/agent-standard.md`: the Lúmina W agent standard, a byte-for-byte
+   copy of `docs/agent-standard.md` in `lumina-w/engineering-standards`.
+   Never edited here, only recopied from a release.
 1. `mikairo-docs/docs/VARIABLES.md`: product-wide values, the `APP_NAME` rule.
 2. `mikairo-docs/docs/product/mvp-scope.md` and
    `mikairo-docs/docs/product/business-rules.md`: scope and rules (R1 to R20).
