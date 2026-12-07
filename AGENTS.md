@@ -12,7 +12,12 @@ and `core/tests/test_contract.py` checks the served schema against it.
 
 ## Before any change
 
-Read `mikairo-docs/docs/VARIABLES.md`, `mikairo-docs/docs/product/mvp-scope.md`,
+Read `.agents/agent-standard.md` first and follow it. It is the Lúmina W agent
+standard, a byte-for-byte copy of `docs/agent-standard.md` in
+`lumina-w/engineering-standards`; it is never edited here, only recopied from
+a release. Rules of this file and `CLAUDE.md` win where they are more specific.
+
+Then read `mikairo-docs/docs/VARIABLES.md`, `mikairo-docs/docs/product/mvp-scope.md`,
 `mikairo-docs/docs/product/business-rules.md`,
 `mikairo-docs/docs/architecture/backend-modules.md`,
 `mikairo-docs/docs/data-model/erd.md`, `mikairo-docs/docs/api/openapi.yaml`,
