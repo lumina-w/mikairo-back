@@ -17,6 +17,12 @@ the Lúmina W release standard (`docs/release-standard.md` in
 
 ### Changed
 
+- 07-12-2026: documentation standard of engineering-standards (issue 93):
+  `CLAUDE.md` imports `AGENTS.md` and keeps only critical and Claude Code
+  notes, `AGENTS.md` holds the commands, conventions and constraints,
+  `README.md`, `SECURITY.md` and `CONTRIBUTING.md` follow the templates (with
+  the "Branches and commits" section) and `LICENSE` uses the standard
+  proprietary text.
 - 03-12-2026: the internal commercial API serves accounts, events and
   tombstones only for accounts that accepted a privacy policy version from
   `INTERNAL_COMMERCIAL_CONSENT_POLICY_VERSION` (default `2`) to the current
