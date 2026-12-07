@@ -1,25 +1,18 @@
-Proprietary License
+Copyright (c) 2026 Lúmina W. All rights reserved.
 
-Copyright (c) 2026 Lúmina W S.A.S. All rights reserved.
+This repository and everything in it (source code, documentation, designs,
+images and other assets) are the property of Lúmina W.
 
-Mikairo and every file in this repository, including source
-code, documentation, specifications, diagrams and assets (collectively, the
-"Software"), are the proprietary and confidential property of Lúmina W S.A.S.
+No license is granted. Being able to read this repository, because it is
+public or because access was given, does not grant any right to use, copy,
+modify, merge, publish, distribute, sublicense, sell or create derivative
+works from any part of it, in whole or in part, without the prior written
+permission of Lúmina W.
 
-No permission is granted to any person to:
-- copy, reproduce, or duplicate the Software or any portion of it
-- modify or create derivative works of the Software
-- redistribute, sublicense, sell, or transfer the Software to any third party
-- use the Software outside the scope of a written agreement with Lúmina W S.A.S
+Contributions made to this repository by employees, contractors or other
+collaborators become the property of Lúmina W under their agreement with
+Lúmina W.
 
-Any use, reproduction, or distribution of the Software outside the terms of a
-written agreement with Lúmina W S.A.S is strictly prohibited and constitutes a
-violation of applicable intellectual property laws.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE, AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER
-LIABILITY ARISING FROM, OUT OF, OR IN CONNECTION WITH THE SOFTWARE.
-
-For licensing inquiries: https://luminaw.co
+THE CONTENT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL LÚMINA W BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY ARISING FROM ITS USE.
