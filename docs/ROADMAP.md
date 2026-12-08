@@ -32,3 +32,7 @@ its own.
 ## Phase 2 and later
 
 Not planned here. See the main roadmap.
+
+## Future proposal: shared product catalog
+
+- Integrate the shared catalog only when this future work is approved. Define how the backend validates published product data and, when billing exists, keeps prices and limits consistent with server enforcement and the payment provider. Isolate environments and do not add paid plans to the current MVP. See the product roadmap in `kairo-docs`.
