@@ -62,7 +62,7 @@ jobs:
           --health-cmd "pg_isready -U test_user -d test_db"
           --health-interval 5s --health-timeout 5s --health-retries 10
       redis:
-        image: redis:7
+        image: redis:8
         ports: ['6379:6379']
         options: >-
           --health-cmd "redis-cli ping"
