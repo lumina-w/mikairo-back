@@ -11,9 +11,9 @@ from django.conf import settings
 from django.http import HttpRequest
 from django.utils.translation import gettext_lazy as _
 
-from .models import Locale
-from .services.profile import apply_signup_profile
-from .validators import validate_timezone
+from accounts.models import Locale
+from accounts.services.profile import apply_signup_profile
+from accounts.validators import validate_timezone
 
 
 class SignupForm(forms.Form):

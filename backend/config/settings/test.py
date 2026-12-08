@@ -12,7 +12,7 @@ os.environ.setdefault("APP_URL", "http://app.testserver")
 os.environ.setdefault("CATALOG_PRODUCT_SLUG", "mikairo")
 os.environ.setdefault("CATALOG_DOCS_URL", "https://docs.testserver")
 
-from .base import *
+from config.settings.base import *
 
 DEBUG = False
 ALLOWED_HOSTS = ["testserver", "localhost"]

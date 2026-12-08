@@ -3,7 +3,7 @@
 The core only knows the models; it never imports a provider module.
 """
 
-from .google import GoogleCalendarProvider
+from integrations.providers.google import GoogleCalendarProvider
 
 PROVIDERS = {"google": GoogleCalendarProvider}
 

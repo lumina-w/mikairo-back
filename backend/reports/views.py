@@ -9,8 +9,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import WeeklyReport
-from .serializers import WeeklyReportListItemSerializer, WeeklyReportSerializer
+from reports.models import WeeklyReport
+from reports.serializers import WeeklyReportListItemSerializer, WeeklyReportSerializer
 
 WEEK_START = OpenApiParameter("week_start", OpenApiTypes.DATE, OpenApiParameter.PATH)
 

@@ -7,8 +7,7 @@ from rest_framework.test import APIClient
 
 from commercial.models import InternalAccessLog
 from commercial.problems import resolve_request_id
-
-from .conftest import BASE
+from commercial.tests.conftest import BASE
 
 pytestmark = pytest.mark.django_db
 

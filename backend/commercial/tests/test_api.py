@@ -12,8 +12,7 @@ from rest_framework.test import APIClient
 from accounts.services.deletion import purge_due_accounts
 from accounts.tests.factories import UserFactory
 from commercial.models import ActivityDaily, CommercialEvent, InternalAccessLog
-
-from .conftest import BASE
+from commercial.tests.conftest import BASE
 
 pytestmark = pytest.mark.django_db
 

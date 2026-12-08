@@ -11,10 +11,9 @@ class TrackingConfig(AppConfig):
         from core import registry
         from focus.models import FocusPreset
         from habits.models import Reminder
-
-        from .models import PeriodResult
-        from .services.export import export_logs, export_period_results
-        from .services.sync import record_tombstone
+        from tracking.models import PeriodResult
+        from tracking.services.export import export_logs, export_period_results
+        from tracking.services.sync import record_tombstone
 
         def tombstone(entity: str):
             def receiver(sender, instance, **kwargs):

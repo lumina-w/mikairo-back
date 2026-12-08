@@ -9,8 +9,7 @@ from core.time import local_today
 from habits.models import Habit
 from tracking.models import HabitLog, PeriodResult
 from tracking.tasks import enqueue_period_evaluations
-
-from .helpers import make_habit
+from tracking.tests.helpers import make_habit
 
 pytestmark = pytest.mark.django_db
 URL = "/api/v1/logs"

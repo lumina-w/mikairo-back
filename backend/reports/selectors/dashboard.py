@@ -10,12 +10,11 @@ from core.periods import week_number, week_start
 from core.time import local_midnight, local_today
 from focus.services.sessions import minutes_by_source
 from habits.models import Habit, HabitStatus
+from reports.services.weekly import planned_minutes
 from tracking.models import PeriodResult
 from tracking.selectors.stats import stats_range
 from tracking.selectors.views import daily_compliance, load, period_progress, summary_of
 from tracking.services.evaluation import open_period_progress
-
-from ..services.weekly import planned_minutes
 
 
 def rate(met: int, due: int) -> float | None:

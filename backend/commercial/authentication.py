@@ -30,7 +30,7 @@ from django.core.cache import cache
 from rest_framework.authentication import BaseAuthentication
 from rest_framework.request import Request
 
-from .problems import InternalProblem
+from commercial.problems import InternalProblem
 
 ALGORITHMS = ["EdDSA", "ES256"]
 MAX_LIFETIME_SECONDS = 60

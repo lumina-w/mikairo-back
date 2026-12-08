@@ -12,12 +12,11 @@ from django.http import HttpRequest
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from accounts.services.mail import send_user_email
 from core import registry
 from core.audit import record
 from core.errors import ApiError, ErrorCode
 from core.models import AuditAction
-
-from .mail import send_user_email
 
 logger = logging.getLogger(__name__)
 

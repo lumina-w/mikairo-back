@@ -14,11 +14,9 @@ from rest_framework.views import APIView
 
 from core.errors import ApiError, ErrorCode
 from core.time import local_midnight
-from tracking.serializers import DateRangeSerializer
-
-from .models import CalendarConnection, CalendarSource, CalendarStatus
-from .selectors.calendar import instances_between, integration_status, series_for
-from .serializers import (
+from integrations.models import CalendarConnection, CalendarSource, CalendarStatus
+from integrations.selectors.calendar import instances_between, integration_status, series_for
+from integrations.serializers import (
     AuthorizationUrlSerializer,
     CalendarEventInstanceSerializer,
     CalendarIntegrationSerializer,
@@ -27,9 +25,10 @@ from .serializers import (
     CalendarSourceUpdateSerializer,
     SyncQueuedSerializer,
 )
-from .services.links import linked_habit_ids
-from .services.oauth import complete_callback, disconnect, start_connect
-from .services.sync import set_source_included
+from integrations.services.links import linked_habit_ids
+from integrations.services.oauth import complete_callback, disconnect, start_connect
+from integrations.services.sync import set_source_included
+from tracking.serializers import DateRangeSerializer
 
 
 class CalendarIntegrationView(APIView):
@@ -144,7 +143,7 @@ class CalendarSyncView(APIView):
         connection = _connection(request)
         if connection.status != CalendarStatus.ACTIVE:
             raise ApiError(404, ErrorCode.NOT_FOUND)
-        from .tasks import sync_calendar_connection
+        from integrations.tasks import sync_calendar_connection
 
         sync_calendar_connection.delay(str(connection.id))
         return Response({"queued": True}, status=202)

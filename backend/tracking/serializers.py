@@ -5,8 +5,7 @@ from rest_framework import serializers
 
 from core.time import local_midnight
 from habits.serializers import HabitConfigSerializer, decimal_field
-
-from .models import HabitLog, LogSource, NegativeStatus, PeriodResult
+from tracking.models import HabitLog, LogSource, NegativeStatus, PeriodResult
 
 FREEZE_WINDOW_SETTING = "STREAK_FREEZE_WINDOW_HOURS"
 

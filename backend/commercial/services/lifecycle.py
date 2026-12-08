@@ -10,10 +10,10 @@ from typing import Any
 
 from django.utils import timezone
 
-from ..models import CommercialEventType
-from ..selectors.accounts import DELETED, account_snapshot, account_status
-from ..selectors.consent import has_consented
-from .outbox import record_erasure, record_event
+from commercial.models import CommercialEventType
+from commercial.selectors.accounts import DELETED, account_snapshot, account_status
+from commercial.selectors.consent import has_consented
+from commercial.services.outbox import record_erasure, record_event
 
 # Fields whose change can move the account status; saves that touch none of
 # them (a login updating `last_login`) cost no query and emit nothing.

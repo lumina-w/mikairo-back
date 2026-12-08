@@ -15,9 +15,8 @@ from rest_framework import serializers
 
 from core.errors import ApiError, ErrorCode
 from core.models import SyncTombstone, committed_change_seq, lock_change_seq, next_change_seq
-
-from ..models import HabitLog
-from .logs import clamp_updated_at, create_log, delete_log, update_log
+from tracking.models import HabitLog
+from tracking.services.logs import clamp_updated_at, create_log, delete_log, update_log
 
 logger = logging.getLogger(__name__)
 
@@ -125,8 +124,8 @@ def _owned(model: Any, user: Any, item_id: Any) -> Any:
 
 
 def _push_log(user: Any, op: str, data: dict[str, Any]) -> tuple[Any, str, bool]:
-    from ..serializers import HabitLogCreateSerializer
-    from ..view_serializers import SyncDeleteSerializer
+    from tracking.serializers import HabitLogCreateSerializer
+    from tracking.view_serializers import SyncDeleteSerializer
 
     payload: Any = (SyncDeleteSerializer if op == "delete" else HabitLogCreateSerializer)(data=data)
     payload.is_valid(raise_exception=True)
@@ -162,8 +161,7 @@ def _push_session(user: Any, op: str, data: dict[str, Any]) -> tuple[Any, str, b
     from focus.models import FocusSession
     from focus.serializers import FocusSessionSyncSerializer
     from focus.services.sessions import delete_session, sync_session
-
-    from ..view_serializers import SyncDeleteSerializer
+    from tracking.view_serializers import SyncDeleteSerializer
 
     serializer: Any = SyncDeleteSerializer if op == "delete" else FocusSessionSyncSerializer
     payload = serializer(data=data)
@@ -219,9 +217,8 @@ def _sources(user: Any) -> list[tuple[str, Any, Any, Any]]:
     from habits.serializers import HabitSerializer, ReminderSerializer
     from notifications.models import Notification
     from notifications.serializers import MilestoneSerializer, NotificationSerializer
-
-    from ..models import Milestone, PeriodResult
-    from ..serializers import HabitLogSerializer, PeriodResultSerializer
+    from tracking.models import Milestone, PeriodResult
+    from tracking.serializers import HabitLogSerializer, PeriodResultSerializer
 
     deleted_at = Q(deleted_at__isnull=False)
     tombstone = Q(is_deleted=True)

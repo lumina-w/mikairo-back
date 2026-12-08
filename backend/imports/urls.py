@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from imports import views
 
 urlpatterns = [
     path("imports/habits/template", views.ImportTemplateView.as_view(), name="import-template"),
