@@ -14,12 +14,8 @@ from core.concurrency import ensure_not_stale
 from core.pagination import StandardCursorPagination
 from core.schema import IF_UNMODIFIED_SINCE
 from core.time import local_midnight
-from integrations.selectors.calendar import block_in_progress
-from tracking.serializers import DateRangeSerializer
-from tracking.services.logs import habit_of
-
-from .models import FocusPreset, FocusSession, FocusStatus
-from .serializers import (
+from focus.models import FocusPreset, FocusSession, FocusStatus
+from focus.serializers import (
     CurrentBlockSerializer,
     FocusPresetInputSerializer,
     FocusPresetSerializer,
@@ -29,8 +25,16 @@ from .serializers import (
     FocusSessionStartedSerializer,
     FocusSessionUpdateSerializer,
 )
-from .services.presets import create_preset, delete_preset, update_preset
-from .services.sessions import check_preconditions, create_session, delete_session, update_session
+from focus.services.presets import create_preset, delete_preset, update_preset
+from focus.services.sessions import (
+    check_preconditions,
+    create_session,
+    delete_session,
+    update_session,
+)
+from integrations.selectors.calendar import block_in_progress
+from tracking.serializers import DateRangeSerializer
+from tracking.services.logs import habit_of
 
 
 def _presets(user: Any):

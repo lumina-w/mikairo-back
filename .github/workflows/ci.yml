@@ -31,7 +31,7 @@ jobs:
       # Relative to working-directory (backend/). The api, worker and beat
       # services share one image, so building api proves it. This file alone
       # (without the local override) builds the runtime stage.
-      compose-file: ../docker-compose.yml
+      compose-file: ../docker-compose.yml  # allow-parent-path: the shared workflow resolves it from working-directory
       compose-services: api
       test-image-target: dev
       postgres-image: postgres:16

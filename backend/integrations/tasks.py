@@ -2,10 +2,10 @@ import logging
 
 from celery import shared_task
 
-from .models import CalendarConnection, CalendarStatus
-from .providers.google import ProviderError
-from .services.oauth import rotate_tokens
-from .services.sync import sync_connection
+from integrations.models import CalendarConnection, CalendarStatus
+from integrations.providers.google import ProviderError
+from integrations.services.oauth import rotate_tokens
+from integrations.services.sync import sync_connection
 
 logger = logging.getLogger(__name__)
 

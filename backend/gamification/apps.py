@@ -7,9 +7,12 @@ class GamificationConfig(AppConfig):
 
     def ready(self) -> None:
         from core import registry
+        from gamification.services.coins import (
+            export_freezes,
+            export_transactions,
+            on_period_evaluated,
+        )
         from tracking.signals import period_evaluated
-
-        from .services.coins import export_freezes, export_transactions, on_period_evaluated
 
         period_evaluated.connect(on_period_evaluated, dispatch_uid="gamification-coins")
         registry.register_exporter("coin_transactions", export_transactions)

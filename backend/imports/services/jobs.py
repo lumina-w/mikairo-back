@@ -19,8 +19,7 @@ from habits.models import RULE_FIELDS
 from habits.serializers import HabitCreateSerializer
 from habits.services.habits import create_habit
 from habits.services.rules import Errors, normalize_config, validate_config
-
-from ..models import ImportJob, ImportStatus
+from imports.models import ImportJob, ImportStatus
 
 HEADER = [
     "title",

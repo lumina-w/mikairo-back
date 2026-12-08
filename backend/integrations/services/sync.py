@@ -9,7 +9,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.dateparse import parse_date, parse_datetime
 
-from ..models import (
+from integrations.models import (
     CalendarConnection,
     CalendarEventInstance,
     CalendarEventSeries,
@@ -17,11 +17,11 @@ from ..models import (
     CalendarStatus,
     EventStatus,
 )
-from ..providers import get_provider
-from ..providers.google import ProviderError
-from ..signals import calendar_sync_error
-from .links import break_links, restore_links
-from .oauth import access_token
+from integrations.providers import get_provider
+from integrations.providers.google import ProviderError
+from integrations.services.links import break_links, restore_links
+from integrations.services.oauth import access_token
+from integrations.signals import calendar_sync_error
 
 logger = logging.getLogger(__name__)
 
@@ -171,7 +171,7 @@ def set_source_included(source: CalendarSource, included: bool) -> CalendarSourc
         break_links(source.user, series_ids)
     source.save(update_fields=["included", "sync_token", "updated_at"])
     if included:
-        from ..tasks import sync_calendar_connection
+        from integrations.tasks import sync_calendar_connection
 
         transaction.on_commit(lambda: sync_calendar_connection.delay(str(source.connection_id)))
     return source

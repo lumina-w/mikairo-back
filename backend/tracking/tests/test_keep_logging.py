@@ -13,11 +13,10 @@ from habits.services.pauses import paused_checker, sync_pause
 from tracking.models import Milestone, PeriodResult
 from tracking.selectors.views import month_view
 from tracking.services.evaluation import evaluate_habit
-
-from .helpers import log, make_habit
-from .test_logs_api import URL as LOGS
-from .test_logs_api import payload
-from .test_sync import log_op, push
+from tracking.tests.helpers import log, make_habit
+from tracking.tests.test_logs_api import URL as LOGS
+from tracking.tests.test_logs_api import payload
+from tracking.tests.test_sync import log_op, push
 
 pytestmark = pytest.mark.django_db
 HABITS = "/api/v1/habits"

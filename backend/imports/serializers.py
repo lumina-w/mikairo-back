@@ -1,8 +1,7 @@
 from rest_framework import serializers
 
 from core.enums import Frequency, HabitKind, Unit
-
-from .models import ImportJob, ImportStatus
+from imports.models import ImportJob, ImportStatus
 
 
 class ImportRowErrorSerializer(serializers.Serializer):

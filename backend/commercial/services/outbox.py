@@ -13,7 +13,7 @@ from typing import Any
 from django.db import connection, transaction
 from django.utils import timezone
 
-from ..models import CommercialEvent, CommercialEventType, CommercialTombstone
+from commercial.models import CommercialEvent, CommercialEventType, CommercialTombstone
 
 SEQUENCE_NAME = "commercial_event_seq"  # also literal in committed_watermark()
 OUTBOX_LOCK_KEY = 727_002  # distinct from core.models.CHANGE_SEQ_LOCK_KEY

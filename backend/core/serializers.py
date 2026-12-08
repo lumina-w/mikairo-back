@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from . import enums
+from core import enums
 
 
 class HealthSerializer(serializers.Serializer):

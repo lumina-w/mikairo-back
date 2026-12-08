@@ -1,7 +1,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from .models import CalendarEventInstance, CalendarEventSeries, CalendarSource
+from integrations.models import CalendarEventInstance, CalendarEventSeries, CalendarSource
 
 
 class ConnectionSerializer(serializers.Serializer):
@@ -50,7 +50,7 @@ class CalendarSourceSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
     def get_events_this_week(self, obj: CalendarSource) -> int:
-        from .selectors.calendar import events_this_week
+        from integrations.selectors.calendar import events_this_week
 
         return events_this_week(obj)
 
@@ -129,7 +129,7 @@ class CalendarEventInstanceSerializer(serializers.ModelSerializer):
     def get_linked_habits(self, obj: CalendarEventInstance) -> list[str]:
         links = self.context.get("links")
         if links is None:
-            from .services.links import linked_habit_ids
+            from integrations.services.links import linked_habit_ids
 
             links = linked_habit_ids([obj.series_id])
         return [str(i) for i in links.get(obj.series_id, [])]

@@ -6,8 +6,12 @@ from django.utils import timezone
 
 from core.periods import week_start
 from core.time import local_midnight, local_today
-
-from ..models import CalendarConnection, CalendarEventInstance, CalendarEventSeries, EventStatus
+from integrations.models import (
+    CalendarConnection,
+    CalendarEventInstance,
+    CalendarEventSeries,
+    EventStatus,
+)
 
 
 def integration_status(user: Any) -> dict[str, Any]:

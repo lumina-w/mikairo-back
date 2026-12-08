@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from integrations import views
 
 urlpatterns = [
     path(

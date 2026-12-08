@@ -13,12 +13,15 @@ target-version = "py312"
 extend-exclude = ["backend/*/migrations"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF"]
+select = ["E", "F", "W", "I", "B", "UP", "DJ", "S", "C4", "SIM", "RUF", "TID"]
 ignore = [
     "E501",   # black owns line length
     "RUF012", # Django and DRF class attributes are mutable by design
     "DJ001",  # nullable text fields are deliberate: the contract returns null, not ""
 ]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
 
 [tool.ruff.lint.per-file-ignores]
 "backend/**/tests/**" = ["S101", "S105", "S106", "S311"]

@@ -3,8 +3,7 @@ from typing import Any
 from rest_framework import serializers
 
 from core.enums import Frequency, HabitKind, Unit
-
-from .models import WeeklyReport
+from reports.models import WeeklyReport
 
 
 def _amount(**kwargs: Any) -> serializers.FloatField:

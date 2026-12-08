@@ -109,7 +109,7 @@ class AccountAdapter(DefaultAccountAdapter):
         Reached only after the credentials (or the Google identity) were
         verified, so it reveals nothing to someone without them.
         """
-        from .services.restoration import is_pending_deletion, offer_restore
+        from accounts.services.restoration import is_pending_deletion, offer_restore
 
         if is_pending_deletion(user):
             from allauth.account.internal.stagekit import clear_login
