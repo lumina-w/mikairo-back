@@ -1,7 +1,7 @@
 from rest_framework import serializers
 
-from .models import DataExport, Locale, Theme, User
-from .validators import validate_timezone
+from accounts.models import DataExport, Locale, Theme, User
+from accounts.validators import validate_timezone
 
 
 class UserSerializer(serializers.ModelSerializer):

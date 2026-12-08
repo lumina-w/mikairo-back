@@ -1,7 +1,7 @@
 from celery import shared_task
 
-from .services.deletion import purge_due_accounts
-from .services.export import build_export
+from accounts.services.deletion import purge_due_accounts
+from accounts.services.export import build_export
 
 
 @shared_task

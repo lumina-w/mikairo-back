@@ -1,6 +1,6 @@
 from django.urls import path, re_path
 
-from . import views
+from commercial import views
 
 urlpatterns = [
     path("meta", views.MetaView.as_view()),

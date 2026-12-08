@@ -10,9 +10,8 @@ from django.db.models import QuerySet
 from core.periods import week_start
 from core.time import local_today
 from habits.models import Habit
-
-from ..models import PeriodResult
-from ..services.evaluation import open_period_progress
+from tracking.models import PeriodResult
+from tracking.services.evaluation import open_period_progress
 
 ZERO = Decimal("0")
 

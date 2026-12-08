@@ -9,11 +9,10 @@ from rest_framework.response import Response
 from core.concurrency import ensure_not_stale
 from core.pagination import StandardCursorPagination
 from core.schema import IF_UNMODIFIED_SINCE
-
-from .models import HabitLog
-from .selectors.logs import logs_for
-from .selectors.stats import habit_stats, history_for
-from .serializers import (
+from tracking.models import HabitLog
+from tracking.selectors.logs import logs_for
+from tracking.selectors.stats import habit_stats, history_for
+from tracking.serializers import (
     DateRangeSerializer,
     HabitLogCreateSerializer,
     HabitLogSerializer,
@@ -22,7 +21,7 @@ from .serializers import (
     PeriodResultSerializer,
     StatsQuerySerializer,
 )
-from .services.logs import create_log, delete_log, habit_of, update_log
+from tracking.services.logs import create_log, delete_log, habit_of, update_log
 
 FROM = OpenApiParameter("from", OpenApiTypes.DATE, description="Inclusive local date.")
 TO = OpenApiParameter("to", OpenApiTypes.DATE, description="Inclusive local date.")

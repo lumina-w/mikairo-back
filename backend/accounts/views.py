@@ -13,14 +13,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.authentication import enforce_csrf
-from core.concurrency import ensure_not_stale
-from core.errors import ApiError, ErrorCode
-from core.idempotency import idempotent
-from core.schema import IDEMPOTENCY_KEY, IF_UNMODIFIED_SINCE
-
-from .models import DataExport, ExportStatus
-from .serializers import (
+from accounts.models import DataExport, ExportStatus
+from accounts.serializers import (
     AccountDeletionRequestSerializer,
     AccountDeletionSerializer,
     AccountRestoreSerializer,
@@ -29,10 +23,15 @@ from .serializers import (
     UserSerializer,
     UserUpdateSerializer,
 )
-from .services.deletion import request_deletion
-from .services.export import request_export
-from .services.profile import update_profile
-from .services.restoration import discard_restore, pending_restore, restore_account
+from accounts.services.deletion import request_deletion
+from accounts.services.export import request_export
+from accounts.services.profile import update_profile
+from accounts.services.restoration import discard_restore, pending_restore, restore_account
+from core.authentication import enforce_csrf
+from core.concurrency import ensure_not_stale
+from core.errors import ApiError, ErrorCode
+from core.idempotency import idempotent
+from core.schema import IDEMPOTENCY_KEY, IF_UNMODIFIED_SINCE
 
 
 @method_decorator(ensure_csrf_cookie, name="get")

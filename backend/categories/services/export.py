@@ -1,6 +1,6 @@
 from typing import Any
 
-from ..models import Category
+from categories.models import Category
 
 
 def export_categories(user: Any) -> list[dict[str, Any]]:

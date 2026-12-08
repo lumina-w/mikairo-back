@@ -24,9 +24,8 @@ from core.periods import is_due, period_from
 from core.time import local_today
 from habits.models import ArchivedReason, Habit, HabitConfigVersion, HabitStatus
 from habits.services.pauses import paused_checker, paused_ranges, sync_pause
-
-from ..models import HabitLog, Milestone, NegativeStatus, PeriodResult
-from ..signals import (
+from tracking.models import HabitLog, Milestone, NegativeStatus, PeriodResult
+from tracking.signals import (
     habit_consolidated,
     milestone_achieved,
     milestone_revoked,

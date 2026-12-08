@@ -116,7 +116,7 @@ def test_problems_match_the_contract(contract, service, make_token, monkeypatch)
     """IPI-TEST-04: error bodies are valid `Problem` objects, `request_id` included."""
     from rest_framework.test import APIClient
 
-    from .conftest import BASE
+    from commercial.tests.conftest import BASE
 
     bodies = {
         "capability_not_supported": service("/plans"),

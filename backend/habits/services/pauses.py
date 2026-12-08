@@ -15,8 +15,7 @@ from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError
 from core.time import local_today
-
-from ..models import Habit, HabitPause
+from habits.models import Habit, HabitPause
 
 PausedRange = tuple[date, date | None]
 

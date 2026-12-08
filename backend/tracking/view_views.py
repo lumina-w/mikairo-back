@@ -15,10 +15,9 @@ from core.idempotency import idempotent
 from core.periods import week_start
 from core.schema import IDEMPOTENCY_KEY
 from core.time import local_today
-
-from .selectors.views import day_view, month_view, today_view, week_view
-from .services.sync import encode_cursor, pull, push
-from .view_serializers import (
+from tracking.selectors.views import day_view, month_view, today_view, week_view
+from tracking.services.sync import encode_cursor, pull, push
+from tracking.view_serializers import (
     CalendarDaySerializer,
     CalendarMonthSerializer,
     MonthQuerySerializer,

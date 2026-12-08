@@ -13,8 +13,7 @@ from habits.models import Habit
 from tracking.models import PeriodResult
 from tracking.selectors.views import day_status, load, month_view, today_view, week_view
 from tracking.services.evaluation import evaluate_habit
-
-from .helpers import log, make_habit
+from tracking.tests.helpers import log, make_habit
 
 pytestmark = pytest.mark.django_db
 

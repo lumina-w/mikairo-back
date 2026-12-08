@@ -1,8 +1,7 @@
 from rest_framework import serializers
 
+from gamification.models import CoinReason, CoinTransaction, FreezeStatus, StreakFreeze
 from tracking.serializers import PeriodResultSerializer
-
-from .models import CoinReason, CoinTransaction, FreezeStatus, StreakFreeze
 
 
 class WalletSerializer(serializers.Serializer):

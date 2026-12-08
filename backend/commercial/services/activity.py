@@ -7,8 +7,8 @@ from zoneinfo import ZoneInfo
 from django.conf import settings
 from django.utils import timezone
 
-from ..models import ActivityDaily, CommercialEvent, CommercialTombstone, InternalAccessLog
-from ..selectors.activity import activity_counts
+from commercial.models import ActivityDaily, CommercialEvent, CommercialTombstone, InternalAccessLog
+from commercial.selectors.activity import activity_counts
 
 EVENT_RETENTION_DAYS = 180
 TOMBSTONE_RETENTION_DAYS = 730

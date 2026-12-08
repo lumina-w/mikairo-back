@@ -1,6 +1,6 @@
 """Production and staging (same settings, different environment values)."""
 
-from .base import *
+from config.settings.base import *
 
 DEBUG = False
 SESSION_COOKIE_SECURE = True

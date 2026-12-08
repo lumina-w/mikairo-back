@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import view_views, views
+from tracking import view_views, views
 
 urlpatterns = [
     path("logs", views.LogListView.as_view(), name="logs"),

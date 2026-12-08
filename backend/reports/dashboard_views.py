@@ -8,8 +8,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import dashboard_serializers as ds
-from .selectors import dashboard
+from reports import dashboard_serializers as ds
+from reports.selectors import dashboard
 
 FILTERS = [
     OpenApiParameter(

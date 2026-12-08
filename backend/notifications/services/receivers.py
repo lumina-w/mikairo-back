@@ -1,8 +1,7 @@
 from typing import Any
 
 from core.enums import NotificationType
-
-from ..models import Notification
+from notifications.models import Notification
 
 
 def notify(user_id: Any, type_: str, payload: dict[str, Any]) -> Notification:

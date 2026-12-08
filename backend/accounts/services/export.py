@@ -11,12 +11,11 @@ from typing import Any
 from django.conf import settings
 from django.utils import timezone
 
+from accounts.models import DataExport, ExportStatus
+from accounts.services.mail import send_user_email
 from core import registry
 from core.audit import record
 from core.models import AuditAction
-
-from ..models import DataExport, ExportStatus
-from .mail import send_user_email
 
 logger = logging.getLogger(__name__)
 
@@ -53,7 +52,7 @@ def export_profile(user: Any) -> list[dict[str, Any]]:
 def request_export(user: Any, request: Any = None) -> DataExport:
     export = DataExport.objects.create(user=user)
     record(AuditAction.DATA_EXPORT, user=user, request=request)
-    from ..tasks import build_data_export
+    from accounts.tasks import build_data_export
 
     build_data_export.delay(str(export.id))
     return export
