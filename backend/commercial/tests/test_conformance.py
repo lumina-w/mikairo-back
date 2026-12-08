@@ -18,8 +18,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import UserFactory
-
-from .conftest import BASE, _public_pem
+from commercial.tests.conftest import BASE, _public_pem
 
 pytestmark = pytest.mark.django_db
 

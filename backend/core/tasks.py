@@ -2,8 +2,8 @@ import logging
 
 from celery import shared_task
 
-from . import registry
-from .idempotency import purge_expired_records
+from core import registry
+from core.idempotency import purge_expired_records
 
 logger = logging.getLogger(__name__)
 

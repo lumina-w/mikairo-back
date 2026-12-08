@@ -9,17 +9,16 @@ from rest_framework.views import APIView
 from core.idempotency import idempotent
 from core.pagination import StandardCursorPagination
 from core.schema import IDEMPOTENCY_KEY
-from tracking.services.logs import habit_of
-
-from .models import CoinTransaction
-from .serializers import (
+from gamification.models import CoinTransaction
+from gamification.serializers import (
     CoinTransactionSerializer,
     StreakFreezeAppliedSerializer,
     StreakFreezeApplySerializer,
     StreakFreezePurchaseSerializer,
     WalletSerializer,
 )
-from .services.coins import apply_freeze, purchase_freeze, wallet
+from gamification.services.coins import apply_freeze, purchase_freeze, wallet
+from tracking.services.logs import habit_of
 
 
 class WalletView(APIView):

@@ -8,7 +8,7 @@ from typing import Any
 from django.conf import settings
 from django.http import HttpRequest
 
-from .models import AuditAction, AuditLog
+from core.models import AuditAction, AuditLog
 
 logger = logging.getLogger(__name__)
 

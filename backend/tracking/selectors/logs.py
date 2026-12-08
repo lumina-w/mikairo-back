@@ -3,7 +3,7 @@ from typing import Any
 
 from django.db.models import QuerySet
 
-from ..models import HabitLog
+from tracking.models import HabitLog
 
 
 def logs_for(user: Any, start: date, end: date, habit: Any = None) -> QuerySet[HabitLog]:

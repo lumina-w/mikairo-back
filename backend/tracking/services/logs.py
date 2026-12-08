@@ -14,9 +14,8 @@ from core.time import local_today
 from habits.models import Habit, HabitConfigVersion
 from habits.services.pauses import ensure_logging_on
 from habits.services.rules import Errors
-
-from ..models import HabitLog
-from .evaluation import evaluate_habit
+from tracking.models import HabitLog
+from tracking.services.evaluation import evaluate_habit
 
 CLOCK_SKEW = timedelta(hours=24)
 

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import AuditLog
+from core.models import AuditLog
 
 
 @admin.register(AuditLog)

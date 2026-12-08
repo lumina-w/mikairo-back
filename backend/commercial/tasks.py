@@ -2,7 +2,7 @@ from typing import Any
 
 from celery import shared_task
 
-from .services.activity import prune, snapshot_day
+from commercial.services.activity import prune, snapshot_day
 
 
 @shared_task

@@ -1,8 +1,7 @@
 from rest_framework import serializers
 
+from focus.models import FocusPreset, FocusSession, FocusSource, FocusStatus
 from integrations.serializers import CalendarEventInstanceSerializer
-
-from .models import FocusPreset, FocusSession, FocusSource, FocusStatus
 
 
 class FocusConfigSerializer(serializers.Serializer):

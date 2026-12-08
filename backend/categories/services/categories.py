@@ -6,10 +6,9 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
+from categories.models import Category
 from core.errors import ApiError, ErrorCode, field_error
 from core.models import update_with_change_seq
-
-from ..models import Category
 
 
 def _duplicate() -> ApiError:

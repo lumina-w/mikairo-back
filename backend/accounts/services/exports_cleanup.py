@@ -3,7 +3,7 @@ from pathlib import Path
 
 from django.utils import timezone
 
-from ..models import DataExport, ExportStatus
+from accounts.models import DataExport, ExportStatus
 
 logger = logging.getLogger(__name__)
 

@@ -13,9 +13,8 @@ from core.periods import week_number, week_start
 from core.time import local_midnight, local_today
 from focus.services.sessions import minutes_by_source
 from habits.models import Habit
+from reports.models import WeeklyReport
 from tracking.models import PeriodResult
-
-from ..models import WeeklyReport
 
 ZERO = Decimal("0")
 
@@ -195,7 +194,7 @@ def generate(user: Any, start: date, now: datetime | None = None) -> WeeklyRepor
 def enqueue_report(user_id: Any, start: date) -> None:
     """Queue `generate_weekly_report` once the current transaction commits, so the
     task reads the period results that triggered it."""
-    from ..tasks import generate_weekly_report
+    from reports.tasks import generate_weekly_report
 
     transaction.on_commit(partial(generate_weekly_report.delay, str(user_id), start.isoformat()))
 

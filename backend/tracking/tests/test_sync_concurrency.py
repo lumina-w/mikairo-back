@@ -12,8 +12,7 @@ from core.models import committed_change_seq
 from core.time import local_today
 from tracking.models import HabitLog
 from tracking.services.sync import decode_cursor, pull
-
-from .helpers import make_habit
+from tracking.tests.helpers import make_habit
 
 pytestmark = pytest.mark.django_db(transaction=True)
 

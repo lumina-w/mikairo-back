@@ -14,11 +14,10 @@ from django.utils.translation import gettext_lazy as _
 from core.errors import ApiError
 from core.models import lock_change_seq
 from core.time import local_midnight
+from gamification.models import CoinReason, CoinTransaction, FreezeStatus, StreakFreeze
 from habits.models import Habit
 from tracking.models import PeriodResult
 from tracking.services.evaluation import evaluate_habit
-
-from ..models import CoinReason, CoinTransaction, FreezeStatus, StreakFreeze
 
 
 def _locked_user(user_id: Any) -> Any:
