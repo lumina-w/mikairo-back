@@ -2,9 +2,8 @@ from django.utils.translation import gettext as _
 from rest_framework import serializers
 
 from core.enums import NotificationType
+from notifications.models import Notification
 from tracking.models import Milestone
-
-from .models import Notification
 
 
 class NotificationSerializer(serializers.ModelSerializer):

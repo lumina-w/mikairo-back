@@ -7,8 +7,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.enums import Frequency, HabitKind, LinkType, Unit
-
-from .models import Habit, HabitConfigVersion, Reminder
+from habits.models import Habit, HabitConfigVersion, Reminder
 
 
 def decimal_field(**kwargs: Any) -> serializers.DecimalField:

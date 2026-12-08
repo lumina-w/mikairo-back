@@ -12,7 +12,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db.models import QuerySet
 
-from ..models import CommercialTombstone
+from commercial.models import CommercialTombstone
 
 
 def consenting_versions() -> list[str]:

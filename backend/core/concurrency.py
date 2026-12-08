@@ -7,7 +7,7 @@ from django.utils.http import parse_http_date_safe
 from rest_framework.fields import DateTimeField
 from rest_framework.request import Request
 
-from .errors import ApiError, ErrorCode
+from core.errors import ApiError, ErrorCode
 
 
 def ensure_not_stale(request: Request, instance: Any, current: dict[str, Any]) -> None:

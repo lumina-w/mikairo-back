@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from focus import views
 
 urlpatterns = [
     path("focus/presets", views.FocusPresetListView.as_view(), name="focus-presets"),

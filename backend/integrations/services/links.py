@@ -7,9 +7,8 @@ from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError, ErrorCode
 from core.models import update_with_change_seq
-
-from ..models import CalendarConnection, CalendarEventSeries, CalendarStatus
-from ..signals import calendar_link_broken
+from integrations.models import CalendarConnection, CalendarEventSeries, CalendarStatus
+from integrations.signals import calendar_link_broken
 
 
 def active_connection(user: Any) -> CalendarConnection | None:

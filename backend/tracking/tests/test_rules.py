@@ -11,8 +11,7 @@ from habits.services.habits import unarchive_habit
 from tracking.models import Milestone, PeriodResult
 from tracking.services.evaluation import evaluate_habit, open_period_progress
 from tracking.signals import habit_consolidated, milestone_achieved, period_evaluated
-
-from .helpers import NOW, TODAY, days_before, log, make_habit
+from tracking.tests.helpers import NOW, TODAY, days_before, log, make_habit
 
 pytestmark = pytest.mark.django_db
 

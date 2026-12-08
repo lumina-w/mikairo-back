@@ -12,10 +12,22 @@ from core.enums import LinkType
 from core.errors import ApiError, ErrorCode
 from core.periods import first_boundary_on_or_after, period_bounds
 from core.time import local_today
-
-from ..models import RULE_FIELDS, ArchivedReason, Habit, HabitConfigVersion, HabitStatus, Reminder
-from .pauses import sync_pause
-from .rules import Errors, normalize_config, validate_config, validate_link, validate_presentation
+from habits.models import (
+    RULE_FIELDS,
+    ArchivedReason,
+    Habit,
+    HabitConfigVersion,
+    HabitStatus,
+    Reminder,
+)
+from habits.services.pauses import sync_pause
+from habits.services.rules import (
+    Errors,
+    normalize_config,
+    validate_config,
+    validate_link,
+    validate_presentation,
+)
 
 MAX_REMINDERS = 10
 

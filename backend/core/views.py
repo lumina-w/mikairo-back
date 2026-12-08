@@ -14,12 +14,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import enums
-from .authentication import SessionAuthentication
-from .errors import TITLES, ErrorCode
-from .exceptions import PROBLEM_BASE_URI, PROBLEM_CONTENT_TYPE
-from .serializers import EnumsSerializer, HealthSerializer
-from .services.api_reference import build_reference
+from core import enums
+from core.authentication import SessionAuthentication
+from core.errors import TITLES, ErrorCode
+from core.exceptions import PROBLEM_BASE_URI, PROBLEM_CONTENT_TYPE
+from core.serializers import EnumsSerializer, HealthSerializer
+from core.services.api_reference import build_reference
 
 
 class HealthView(APIView):

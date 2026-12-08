@@ -6,8 +6,7 @@ class CategoriesConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
 
     def ready(self) -> None:
+        from categories.services.export import export_categories
         from core import registry
-
-        from .services.export import export_categories
 
         registry.register_exporter("categories", export_categories)

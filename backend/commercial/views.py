@@ -23,26 +23,26 @@ from rest_framework.response import Response
 from rest_framework.throttling import SimpleRateThrottle
 from rest_framework.views import APIView
 
-from .authentication import ServiceAssertionAuthentication, ServicePrincipal
-from .models import CommercialEventType, InternalAccessLog
-from .problems import (
+from commercial.authentication import ServiceAssertionAuthentication, ServicePrincipal
+from commercial.models import CommercialEventType, InternalAccessLog
+from commercial.problems import (
     REQUEST_ID_HEADER,
     InternalProblem,
     internal_exception_handler,
     problem,
     resolve_request_id,
 )
-from .selectors.accounts import ACTIVE, DELETED, SUSPENDED
-from .selectors.api import (
+from commercial.selectors.accounts import ACTIVE, DELETED, SUSPENDED
+from commercial.selectors.api import (
     account_detail,
     account_page,
     activity_rows,
     event_page,
     parse_aware_datetime,
 )
-from .services.activity import EVENT_RETENTION_DAYS
-from .services.outbox import committed_watermark
-from .services.profile import build_profile, product_slug
+from commercial.services.activity import EVENT_RETENTION_DAYS
+from commercial.services.outbox import committed_watermark
+from commercial.services.profile import build_profile, product_slug
 
 CONTRACT_VERSION = "1.1.0"
 STANDARD_VERSION = "1.3.0"

@@ -3,8 +3,7 @@ from typing import Any
 from django.db.models import Count, Prefetch, Q, QuerySet
 
 from core.time import local_today
-
-from ..models import Habit, HabitConfigVersion
+from habits.models import Habit, HabitConfigVersion
 
 
 def habits_for(user: Any) -> QuerySet[Habit]:

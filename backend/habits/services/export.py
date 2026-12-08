@@ -1,6 +1,6 @@
 from typing import Any
 
-from ..models import Habit
+from habits.models import Habit
 
 
 def export_habits(user: Any) -> list[dict[str, Any]]:
@@ -34,7 +34,7 @@ def export_habits(user: Any) -> list[dict[str, Any]]:
 
 
 def export_reminders(user: Any) -> list[dict[str, Any]]:
-    from ..models import Reminder
+    from habits.models import Reminder
 
     return [
         {

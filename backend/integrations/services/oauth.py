@@ -17,11 +17,10 @@ from core import crypto
 from core.audit import record
 from core.errors import ApiError, ErrorCode
 from core.models import AuditAction
-
-from ..models import CalendarConnection, CalendarSource, CalendarStatus
-from ..providers import get_provider
-from ..providers.google import SCOPE, ProviderError
-from .links import break_links
+from integrations.models import CalendarConnection, CalendarSource, CalendarStatus
+from integrations.providers import get_provider
+from integrations.providers.google import SCOPE, ProviderError
+from integrations.services.links import break_links
 
 logger = logging.getLogger(__name__)
 STATE_KEY = "calendar_oauth"
@@ -94,7 +93,7 @@ def complete_callback(
                 included=calendar["primary"],
             )
         record(AuditAction.CALENDAR_CONNECT, user=user, request=request)
-    from ..tasks import sync_calendar_connection
+    from integrations.tasks import sync_calendar_connection
 
     transaction.on_commit(lambda: sync_calendar_connection.delay(str(connection.id)))
     return "connected"
@@ -132,7 +131,7 @@ def disconnect(user: Any, request: HttpRequest | None = None) -> bool:
     if connection is None:
         return False
     _revoke(connection)
-    from ..models import CalendarEventSeries
+    from integrations.models import CalendarEventSeries
 
     series_ids = list(
         CalendarEventSeries.objects.filter(source__connection=connection).values_list(
@@ -160,7 +159,7 @@ def end_connection_on_deletion(user: Any) -> None:
     whose deletion is cancelled shows the broken link state until the user
     connects Google Calendar again.
     """
-    from ..models import CalendarEventSeries
+    from integrations.models import CalendarEventSeries
 
     for connection in CalendarConnection.objects.filter(user=user):
         _revoke(connection)

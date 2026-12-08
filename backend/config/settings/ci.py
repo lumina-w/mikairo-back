@@ -1,3 +1,3 @@
 """Alias used by the shared CI workflow of lumina-w/agents (config.settings.ci)."""
 
-from .test import *
+from config.settings.test import *

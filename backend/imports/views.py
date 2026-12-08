@@ -12,10 +12,9 @@ from rest_framework.views import APIView
 
 from core.idempotency import idempotent
 from core.schema import IDEMPOTENCY_KEY
-
-from .models import ImportJob
-from .serializers import ImportConfirmSerializer, ImportJobSerializer, ImportUploadSerializer
-from .services.jobs import TEMPLATE, confirm, upload
+from imports.models import ImportJob
+from imports.serializers import ImportConfirmSerializer, ImportJobSerializer, ImportUploadSerializer
+from imports.services.jobs import TEMPLATE, confirm, upload
 
 
 class CSVRenderer(BaseRenderer):

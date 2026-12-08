@@ -5,8 +5,7 @@ from django.contrib.auth import get_user_model
 from django.utils import timezone
 
 from core.time import local_date_of, local_today
-
-from .services.evaluation import evaluate_user
+from tracking.services.evaluation import evaluate_user
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +36,6 @@ def evaluate_user_periods(user_id: str) -> int:
 @shared_task
 def purge_tombstones() -> int:
     """Daily at 04:00 UTC: tombstones and soft deletes past `TOMBSTONE_RETENTION_DAYS`."""
-    from .services.sync import purge_tombstones as purge
+    from tracking.services.sync import purge_tombstones as purge
 
     return purge()
