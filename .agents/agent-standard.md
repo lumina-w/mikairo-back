@@ -99,14 +99,15 @@ make an agent stricter, never looser: it cannot lift a rule of this file.
 5. One task, one branch, one PR. Unrelated work goes on its own branch.
 6. Work in a worktree of the one clone, on any machine. A repository has a
    single clone per machine, and every task runs in a `git worktree` of it,
-   created inside that clone under `.worktrees/`, on a branch named as in
+   created inside that clone under `.agents/worktrees/`, on a branch named as in
    step 4:
-   `git worktree add -b <type>/<description> .worktrees/<type>-<description> <start point>`.
+   `git worktree add -b <type>/<description> .agents/worktrees/<type>-<description> <start point>`.
    Never a second clone, a copied folder or a sibling directory of the same
    code (`<repo>-dev`, `<repo>-billing`): they share no branches, stashes or
    worktree list with the clone, so the collision checks and the cleanup
-   cannot see the work in them. `.worktrees/` is in the repository's
-   `.gitignore`.
+   cannot see the work in them. `.agents/worktrees/` is in the repository's
+   `.gitignore`. The path is the same for every agent (Claude Code, Codex or
+   any other), never a tool's own folder such as `.claude/worktrees/`.
 
 ## User interface
 
