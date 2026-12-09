@@ -97,7 +97,7 @@ are under `backend/commercial/tests/`; `deploy/tests/run.sh` runs in the CI
 | Access report | `test_access_report.py` (no traffic reports unknown rates, counts, percentiles, anomalies, no `jti` or request id in the output) |
 | IPI-TEST-07 Lúmina OS roles and MFA | Not applicable: Lúmina OS side |
 | IPI-TEST-08 outbox | `test_outbox.py` (one event per transition, rollback leaves none, `test_watermark_waits_for_a_concurrent_writer_and_sequences_commit_in_order`) |
-| IPI-TEST-09 erasure | `test_outbox.py::test_purge_writes_erased_event_and_tombstone_and_nothing_personal`, `test_api.py::test_account_detail_and_tombstone`; payments not applicable (no billing, `capability_not_supported`) |
+| IPI-TEST-09 erasure | `test_outbox.py::test_purge_writes_erased_event_and_tombstone_and_nothing_personal`, `test_api.py::test_account_detail_and_tombstone`; payments not applicable (no billing yet: `/payments` answers an empty page) |
 | IPI-TEST-10 contract checksum | `test_contract.py::test_contract_file_matches_its_checksum` |
 | IPI-OBS-05 request correlation | `test_request_id.py` |
 

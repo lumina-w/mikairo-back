@@ -11,7 +11,7 @@ AUDIENCE = "mikairo:dev"
 ISSUER = "lumina-os:dev"
 ALL_SCOPES = (
     "commercial.meta:read commercial.accounts:read commercial.events:read "
-    "commercial.activity:read"
+    "commercial.activity:read commercial.subscriptions:read commercial.payments:read"
 )
 BASE = "/internal/commercial/v1"
 
