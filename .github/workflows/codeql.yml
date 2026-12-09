@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   analyze:
-    uses: lumina-w/engineering-standards/.github/workflows/shared-codeql.yml@v1.15.7
+    uses: lumina-w/engineering-standards/.github/workflows/shared-codeql.yml@v1.15.8
     permissions:
       security-events: write
       actions: read
