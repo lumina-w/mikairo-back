@@ -148,7 +148,7 @@ services:
 
   # One-off: scripts/certificate.sh issues and renews the certificate.
   certbot:
-    image: certbot/certbot:v2.11.0
+    image: certbot/certbot:v5.10.0
     volumes:
       - certs:/etc/letsencrypt
       - acme:/var/www/acme
