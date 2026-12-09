@@ -40,13 +40,14 @@ from commercial.selectors.api import (
     event_page,
     parse_aware_datetime,
 )
+from commercial.selectors.billing import payment_page, plan_rows, subscription_page
 from commercial.services.activity import EVENT_RETENTION_DAYS
 from commercial.services.outbox import committed_watermark
 from commercial.services.profile import build_profile, product_slug
 
 CONTRACT_VERSION = "1.1.0"
 STANDARD_VERSION = "1.3.0"
-CAPABILITIES = ["accounts", "events", "activity", "profile"]
+CAPABILITIES = ["accounts", "events", "activity", "profile", "plans", "subscriptions", "payments"]
 STATEMENT_TIMEOUT_MS = 5000
 MAX_LIMIT = 500
 
@@ -265,10 +266,62 @@ class UnknownPathView(InternalView):
         raise InternalProblem(404, "not_found")
 
 
-class NotSupportedView(InternalView):
-    """Billing resources: Mikairo has no plans, subscriptions or payments."""
+SUBSCRIPTION_STATUSES = ("trialing", "active", "past_due", "canceled", "expired", "free")
+PAYMENT_STATUSES = (
+    "pending",
+    "succeeded",
+    "failed",
+    "refunded",
+    "partially_refunded",
+    "canceled",
+)
 
-    required_scope = None
+
+def _status(request: Request, allowed: tuple[str, ...]) -> str | None:
+    status = request.query_params.get("status")
+    if status is not None and status not in allowed:
+        raise InternalProblem(400, "invalid_parameter", "Unknown `status`.")
+    return status
+
+
+class PlanListView(InternalView):
+    required_scope = "commercial.subscriptions:read"
 
     def get(self, request: Request) -> Response:
-        raise InternalProblem(404, "capability_not_supported")
+        rows = plan_rows()
+        self.record_count = len(rows)
+        return Response({"data": rows})
+
+
+class SubscriptionListView(InternalView):
+    """Empty until Mikairo charges: see `commercial.selectors.billing`."""
+
+    required_scope = "commercial.subscriptions:read"
+
+    def get(self, request: Request) -> Response:
+        rows, next_cursor, has_more = subscription_page(
+            limit=_limit(request),
+            cursor=request.query_params.get("cursor"),
+            updated_since=_datetime(request, "updated_since"),
+            status=_status(request, SUBSCRIPTION_STATUSES),
+            account_id=request.query_params.get("account_id"),
+        )
+        self.record_count = len(rows)
+        return Response({"data": rows, "page": _page(next_cursor, has_more)})
+
+
+class PaymentListView(InternalView):
+    """Empty until Mikairo charges: see `commercial.selectors.billing`."""
+
+    required_scope = "commercial.payments:read"
+
+    def get(self, request: Request) -> Response:
+        rows, next_cursor, has_more = payment_page(
+            limit=_limit(request),
+            cursor=request.query_params.get("cursor"),
+            updated_since=_datetime(request, "updated_since"),
+            status=_status(request, PAYMENT_STATUSES),
+            account_id=request.query_params.get("account_id"),
+        )
+        self.record_count = len(rows)
+        return Response({"data": rows, "page": _page(next_cursor, has_more)})
