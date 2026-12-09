@@ -102,6 +102,14 @@ production.
 | `CATALOG_REBUILD_WEBHOOK_URLS` | S | Comma-separated HTTPS deploy hook URLs (e.g. Vercel) triggered by Celery after catalog writes |
 | `CATALOG_REBUILD_DEBOUNCE_SECONDS` | C | Debounce window in seconds before firing `CATALOG_REBUILD_WEBHOOK_URLS`, default `15` |
 
+### Local Lúmina OS integration
+
+A local Lúmina OS (luminaw-os-back) pulls this stack's internal APIs with fictitious data only:
+
+1. Start luminaw-os-back, then this stack with the overlay: put `COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.os.yml` in `.env` (Compose reads it there, and naming files replaces the automatic override) and run `docker compose up -d`. The api joins the OS network `os-net` as `mikairo-api`, which `ALLOWED_HOSTS` in `.env.example` already accepts.
+2. In `.env`: `INTERNAL_COMMERCIAL_API_ENABLED=true`, `INTERNAL_CATALOG_API_ENABLED=true`, `INTERNAL_COMMERCIAL_PUBLIC_KEYS` with the entry `python manage.py integrations_signing_key` prints in luminaw-os-back, `CF_ACCESS_AUD` empty, and `PRIVACY_POLICY_VERSION=2` so the demo accounts accept a version that covers the internal analytics purpose.
+3. `docker compose exec api python manage.py seed_commercial_demo` creates 120 consenting accounts on `demo.example.com` with habit and focus activity over the last 90 days, and their daily snapshots. It runs only with `DEBUG` on and only adds missing accounts.
+
 ## Sync, exports and limits
 
 | Variable | Kind | Description |

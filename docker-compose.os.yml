@@ -1,0 +1,18 @@
+# Optional overlay: lets a local Lúmina OS pull this stack's internal commercial API.
+# Start luminaw-os-back first (it creates the `os-net` network), then add to .env
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.os.yml
+# and run `docker compose up -d` (naming files replaces the automatic override).
+# The api joins `os-net` as `mikairo-api`, the host the OS seed points the mikairo
+# source to (http://mikairo-api:8000/internal/commercial/v1). docs/environment.md,
+# "Local Lúmina OS integration", lists the .env values it needs.
+services:
+  api:
+    networks:
+      default:
+      os-net:
+        aliases:
+          - mikairo-api
+
+networks:
+  os-net:
+    external: true
