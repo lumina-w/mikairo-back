@@ -12,7 +12,7 @@ sync, Google Calendar (read-only), focus sessions, coins and streak freezes,
 notifications, the weekly report, CSV import and the dashboard. Deployment,
 backup and restore scripts are in `deploy/`
 ([`docs/deployment.md`](docs/deployment.md)); the CD workflows follow
-`mikairo-docs/docs/ROADMAP.md`.
+`mikairo-docs/docs/roadmap.md`.
 
 ## Quick start
 
@@ -66,7 +66,7 @@ the single source of truth.
 | [`docs/api.md`](docs/api.md) | The contract in `mikairo-docs`, its copy in `contract/` and the contract test |
 | [`docs/environment.md`](docs/environment.md) | Expected environment variables (names and descriptions only) |
 | [`docs/security.md`](docs/security.md) | Security rules that apply to the backend |
-| [`docs/ROADMAP.md`](docs/ROADMAP.md) | Backend part of the roadmap |
+| [`docs/roadmap.md`](docs/roadmap.md) | Backend part of the roadmap |
 | [`docs/checkpoints/`](docs/checkpoints/) | Backend part of each dated checkpoint |
 | [`docs/adr/`](docs/adr/) | Index of the ADRs that affect this repository |
 

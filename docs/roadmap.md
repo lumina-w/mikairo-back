@@ -1,19 +1,16 @@
-# Roadmap (mikairo-back)
+# Roadmap
 
-Last updated: 10-11-2026
+Pending work on this repository. Each item says what is missing and who it depends on; a closed item is deleted (its history stays in git and the pull requests).
 
 > **No Phase 2 work starts until every MVP item is complete.**
 
-Backend part of the roadmap. The full roadmap, with Phase 2, Phase 3+ and the
-backlog of ideas, is
-[`mikairo-docs/docs/ROADMAP.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/ROADMAP.md);
-this file only lists what changes in this repository and never adds items of
-its own.
+Phase 2, Phase 3+ and the backlog of product ideas live in the product roadmap, [`mikairo-docs/docs/roadmap.md`](https://github.com/lumina-w/mikairo-docs/blob/main/docs/roadmap.md).
 
 ## Contents
 
 <!-- toc -->
 - [MVP (backend deliverables)](#mvp-backend-deliverables)
+- [Production operations](#production-operations)
 - [Phase 2 and later](#phase-2-and-later)
 - [Engineering standards adoption (audit 2026-12-07)](#engineering-standards-adoption-audit-2026-12-07)
   - [1. Agent and git flow text](#1-agent-and-git-flow-text)
@@ -33,21 +30,11 @@ its own.
 ## MVP (backend deliverables)
 
 - [ ] Repository setup: `dev` and `stg`, branch protection (required checks on `dev`), GitHub environments `staging` and `production` with the deploy secrets and variables (`docs/deployment.md`), `@lumina-w/dev-standards`, CI callers (`shared-ci-django.yml`, gitleaks, pip-audit, commitlint, PR title, base validation)
-- [x] Django project skeleton, settings per environment, Docker files, `.env.example`, CI (ruff, black, mypy, pytest with PostgreSQL and Redis, pip-audit, bandit, contract test)
-- [x] `core`: base model, owner scoping, RFC 9457 handler, pagination, throttles, idempotency, concurrency, MultiFernet, audit, structured logs
-- [x] `accounts`: email + password and Google via django-allauth headless, verification and recovery, consent, timezone, week start, locale, theme, `/me`, export and deletion (items 1 and 15, account part)
-- [x] `categories` (item 2)
-- [x] `habits` and `tracking`: habits, reminders, logs, period results, streaks, archive, milestones (items 3, 5, 6, 7; milestone endpoints with notifications)
-- [x] Aggregated views (`/today`, `/week`, `/calendar/*`) and sync (item 4)
-- [x] `integrations`: Google Calendar provider, OAuth, encrypted tokens, incremental sync, broken links (item 10)
-- [x] `focus`: presets, sessions, preconditions, block suggestion (item 11)
-- [x] `gamification`, `notifications`, `reports`, `imports` (items 8, 9, 13, 14)
-- [x] `dashboard` selectors (item 12)
-- [x] Security hardening, final documentation, checkpoint
-- [x] Celery tasks and schedule of `mikairo-docs/docs/architecture/background-jobs.md`
-- [x] Translations `es` and `en` complete
-- [x] Deployment scripts, backups and restore for the VPS (`deploy/`, `docs/deployment.md`)
-- [x] CD workflows: image publish to GHCR and the deploy job (`cd-staging.yml`, `cd-production.yml`, `deploy-vps.yml`)
+
+## Production operations
+
+- [ ] `deploy/scripts/backup-db.sh` fails in production: `deploy/.env.prod` on the VPS lacks `INTERNAL_GATEWAY` (production was deployed by hand). Mi Kairo database backups currently come from the host-level `~deploy/bin/db-backup.sh` instead. Fix: add `INTERNAL_GATEWAY` to `deploy/.env.prod` and confirm the repository backup runs. Depends on: the owner (VPS). Not verified since 2026-12-05.
+- [ ] Technical profile in production: the catalog code is on `main`; deploy production, then set `INTERNAL_CATALOG_API_ENABLED`, `CATALOG_PRODUCT_SLUG` and `CATALOG_DOCS_URL` in `deploy/.env.prod`, run `seed_catalog` and `import_technical_profile`, and set `catalog_base_url` in the Lúmina W OS admin. The production proxy must join the network `luminaw-os-mikairo`. Depends on: the owner (VPS). Not verified whether done.
 
 ## Phase 2 and later
 

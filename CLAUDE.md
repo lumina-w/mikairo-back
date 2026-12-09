@@ -26,7 +26,7 @@ against `contract/catalog/v1/openapi.yaml` (initial data via
 `python manage.py seed_catalog`). Its `/technical` resource (ADR 0017) holds
 the commercial status and technical map Lúmina OS edits, and
 `/internal/commercial/v1/profile` is built from it, never from env vars. Still open: the GitHub
-settings listed in `docs/ROADMAP.md`.
+settings listed in `docs/roadmap.md`.
 
 ## Read before acting
 
