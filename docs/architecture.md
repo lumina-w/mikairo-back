@@ -203,4 +203,4 @@ new logs and sessions (`422 habit_logging_off`, also per item in
 ## What is not built here in the MVP
 
 Server push, PDF reports, any calendar write, Microsoft Calendar, Google Fit,
-billing and plans. They are listed only in `mikairo-docs/docs/ROADMAP.md`.
+billing and plans. They are listed only in `mikairo-docs/docs/roadmap.md`.
