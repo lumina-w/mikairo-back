@@ -362,6 +362,19 @@ def test_every_request_is_logged_without_the_token(service, make_token):
     assert all(token not in r.jti_hash and len(r.jti_hash) == 64 for r in rows)
 
 
+def test_a_refused_assertion_logs_the_kid_it_claims(service, make_token):
+    """Standard 15.3 step 4: use of a retired key must be traceable."""
+    service("/meta", token=make_token(_kid="retired-2026"))
+    service("/meta", token=make_token(_kid="evil\nkid" + "x" * 80))
+    service("/meta", token="not-a-jwt")
+    rows = list(InternalAccessLog.objects.order_by("id"))
+    assert [(r.status, r.kid, r.jti_hash) for r in rows] == [
+        (401, "retired-2026", ""),
+        (401, "evilkid" + "x" * 57, ""),
+        (401, "", ""),
+    ]
+
+
 def test_responses_are_not_cached(service):
     assert service("/meta")["Cache-Control"] == "no-store"
 
