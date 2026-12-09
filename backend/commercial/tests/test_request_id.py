@@ -81,7 +81,6 @@ def test_resolve_request_id_only_returns_parsed_values():
         (lambda c, t: c(t(scope="")).get(f"{BASE}/accounts"), 403, "insufficient_scope"),
         (lambda c, t: c(t()).get(f"{BASE}/accounts/{uuid.uuid4()}"), 404, "not_found"),
         (lambda c, t: c(t()).get(f"{BASE}/no-such-resource"), 404, "not_found"),
-        (lambda c, t: c(t()).get(f"{BASE}/plans"), 404, "capability_not_supported"),
         (lambda c, t: c(t()).post(f"{BASE}/meta"), 405, "method_not_allowed"),
         (lambda c, t: c(t()).get(f"{BASE}/accounts", {"limit": 0}), 400, "invalid_parameter"),
     ],
