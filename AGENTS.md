@@ -39,7 +39,7 @@ Read `mikairo-docs/docs/VARIABLES.md`, `mikairo-docs/docs/product/mvp-scope.md`,
 
 ## Rules
 
-1. MVP only; non-MVP ideas go to `mikairo-docs/docs/ROADMAP.md`.
+1. MVP only; non-MVP ideas go to `mikairo-docs/docs/roadmap.md`.
 2. English in everything committed; user-facing strings translated to `es`
    and `en`; no em dashes, no emojis.
 3. Every query scoped to the authenticated user; 404 across users; no `user`
