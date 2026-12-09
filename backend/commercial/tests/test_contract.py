@@ -105,6 +105,9 @@ def test_responses_match_the_contract(contract, service):
             {"from": "2026-01-01", "to": "2026-03-31"},
             page_schema(contract, "/activity/daily"),
         ),
+        ("/plans", {}, page_schema(contract, "/plans")),
+        ("/subscriptions", {}, page_schema(contract, "/subscriptions")),
+        ("/payments", {}, page_schema(contract, "/payments")),
     ]
     for path, params, node in checks:
         response = service(path, **params)
@@ -119,7 +122,6 @@ def test_problems_match_the_contract(contract, service, make_token, monkeypatch)
     from commercial.tests.conftest import BASE
 
     bodies = {
-        "capability_not_supported": service("/plans"),
         "not_found": service("/no-such-resource"),
         "invalid_parameter": service("/accounts", limit=0),
         "invalid_cursor": service("/events", after="x"),

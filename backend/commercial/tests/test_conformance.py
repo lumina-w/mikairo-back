@@ -29,9 +29,9 @@ ENDPOINTS = [
     (f"/accounts/{uuid.UUID(int=1)}", {}, "commercial.accounts:read"),
     ("/events", {}, "commercial.events:read"),
     ("/activity/daily", {"from": "2026-11-01", "to": "2026-11-30"}, "commercial.activity:read"),
-    ("/plans", {}, None),
-    ("/subscriptions", {}, None),
-    ("/payments", {}, None),
+    ("/plans", {}, "commercial.subscriptions:read"),
+    ("/subscriptions", {}, "commercial.subscriptions:read"),
+    ("/payments", {}, "commercial.payments:read"),
     ("/no-such-resource", {}, None),
 ]
 ENDPOINT_IDS = [path for path, _params, _scope in ENDPOINTS]
