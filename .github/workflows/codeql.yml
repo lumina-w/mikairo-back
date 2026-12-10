@@ -1,0 +1,30 @@
+name: CodeQL
+
+# Thin caller. Logic in lumina-w/engineering-standards (shared-codeql.yml). Results go to
+# Security > Code scanning; informative, it does not block the PR.
+on:
+  push:
+    branches: [dev, stg, main]
+  pull_request:
+    branches: [dev, stg, main]
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    uses: lumina-w/engineering-standards/.github/workflows/shared-codeql.yml@v1.15.8
+    permissions:
+      security-events: write
+      actions: read
+      contents: read
+    with:
+      runner-label: ubuntu-latest
+      language: python

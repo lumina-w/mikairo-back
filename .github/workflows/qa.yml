@@ -11,7 +11,7 @@ on:
 jobs:
   qa:
     if: github.event.label.name == 'testing-qa-ready'
-    uses: lumina-w/agents/.github/workflows/qa-agent.yml@v4
+    uses: lumina-w/agents/.github/workflows/qa-agent.yml@v5
     permissions:
       contents: read
       issues: write

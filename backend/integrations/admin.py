@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import CalendarConnection
+from integrations.models import CalendarConnection
 
 
 @admin.register(CalendarConnection)

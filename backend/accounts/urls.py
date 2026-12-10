@@ -1,6 +1,6 @@
 from django.urls import include, path
 
-from .views import AccountRestoreView, CsrfView, ExportDetailView, ExportRequestView, MeView
+from accounts.views import AccountRestoreView, CsrfView, ExportDetailView, ExportRequestView, MeView
 
 urlpatterns = [
     path("auth/csrf", CsrfView.as_view(), name="auth-csrf"),

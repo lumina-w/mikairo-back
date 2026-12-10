@@ -10,10 +10,9 @@ from core.concurrency import ensure_not_stale
 from core.enums import HabitKind, LinkType
 from core.schema import IF_UNMODIFIED_SINCE
 from core.time import local_today
-
-from .models import HabitStatus, Reminder
-from .selectors.habits import filter_habits, habits_for
-from .serializers import (
+from habits.models import HabitStatus, Reminder
+from habits.selectors.habits import filter_habits, habits_for
+from habits.serializers import (
     HabitCreateSerializer,
     HabitSerializer,
     HabitUpdateSerializer,
@@ -21,7 +20,7 @@ from .serializers import (
     ReminderSerializer,
     ReminderUpdateSerializer,
 )
-from .services.habits import (
+from habits.services.habits import (
     apply_due_configs,
     archive_habit,
     create_habit,

@@ -12,8 +12,7 @@ from rest_framework.test import APIClient
 from accounts.services.deletion import purge_due_accounts
 from accounts.tests.factories import UserFactory
 from commercial.models import ActivityDaily, CommercialEvent, InternalAccessLog
-
-from .conftest import BASE
+from commercial.tests.conftest import BASE
 
 pytestmark = pytest.mark.django_db
 
@@ -176,7 +175,15 @@ def test_meta_and_health(service):
     meta = service("/meta").json()
     assert meta["product"] == "mikairo"
     assert meta["environment"] == "dev"
-    assert meta["capabilities"] == ["accounts", "events", "activity", "profile"]
+    assert meta["capabilities"] == [
+        "accounts",
+        "events",
+        "activity",
+        "profile",
+        "plans",
+        "subscriptions",
+        "payments",
+    ]
     assert meta["reporting_timezone"] == "America/Bogota"
     health = service("/health").json()
     assert health["status"] == "ok"
@@ -185,11 +192,86 @@ def test_meta_and_health(service):
     )
 
 
-def test_billing_resources_are_not_supported(service):
-    for path in ("/plans", "/subscriptions", "/payments"):
+def test_subscriptions_and_payments_are_empty_until_mikairo_charges(service):
+    for path in ("/subscriptions", "/payments"):
         response = service(path)
-        assert response.status_code == 404
-        assert problem_code(response) == "capability_not_supported"
+        assert response.status_code == 200, path
+        assert response.json() == {"data": [], "page": {"next_cursor": None, "has_more": False}}
+
+
+def test_billing_lists_validate_their_parameters(service):
+    for path in ("/subscriptions", "/payments"):
+        assert problem_code(service(path, status="nope")) == "invalid_parameter"
+        assert problem_code(service(path, limit=0)) == "invalid_parameter"
+        assert problem_code(service(path, cursor="x")) == "invalid_cursor"
+        assert problem_code(service(path, updated_since="yesterday")) == "invalid_parameter"
+    assert service("/subscriptions", status="active").status_code == 200
+    assert service("/payments", status="refunded").status_code == 200
+
+
+def test_billing_needs_its_scopes(service, make_token):
+    def reader():
+        return make_token(scope="commercial.subscriptions:read")
+
+    assert service("/plans", token=reader()).status_code == 200
+    assert service("/subscriptions", token=reader()).status_code == 200
+    assert problem_code(service("/payments", token=reader())) == "insufficient_scope"
+    accounts_only = make_token(scope="commercial.accounts:read")
+    assert problem_code(service("/plans", token=accounts_only)) == "insufficient_scope"
+
+
+def test_plans_come_from_the_catalog_one_per_paid_interval(service):
+    from decimal import Decimal
+
+    from catalog.models import CatalogPlan, CatalogPlanPrice
+
+    free = CatalogPlan.objects.create(
+        code="free", status="active", pricing_mode="free", name={"en": "Free"}, sort_order=1
+    )
+    CatalogPlanPrice.objects.create(plan=free, currency="COP", interval="month", amount=0)
+    pro = CatalogPlan.objects.create(
+        code="pro", status="active", pricing_mode="paid", name={"en": "Pro"}, sort_order=2
+    )
+    for currency, interval, amount in (
+        ("COP", "month", "19900.00"),
+        ("USD", "month", "5.99"),
+        ("COP", "year", "169900.00"),
+        ("USD", "year", "49.99"),
+    ):
+        CatalogPlanPrice.objects.create(
+            plan=pro, currency=currency, interval=interval, amount=Decimal(amount)
+        )
+    CatalogPlan.objects.create(code="beta", status="draft", pricing_mode="paid", name={"en": "B"})
+    old = CatalogPlan.objects.create(
+        code="legacy", status="archived", pricing_mode="paid", name={"en": "Legacy"}, sort_order=3
+    )
+    CatalogPlanPrice.objects.create(plan=old, currency="USD", interval="month", amount=4)
+
+    plans = {p["code"]: p for p in service("/plans").json()["data"]}
+
+    assert set(plans) == {"free", "pro_month", "pro_year", "legacy"}
+    assert plans["free"] == {
+        "code": "free",
+        "name": "Free",
+        "is_paid": False,
+        "active": True,
+        "billing_interval": None,
+        "interval_count": None,
+        "prices": [],
+        "custom_pricing": False,
+    }
+    assert plans["pro_month"]["prices"] == [
+        {"amount_minor": 1990000, "currency": "COP"},
+        {"amount_minor": 599, "currency": "USD"},
+    ]
+    assert plans["pro_year"]["billing_interval"] == "year"
+    assert plans["pro_year"]["prices"][0] == {"amount_minor": 16990000, "currency": "COP"}
+    legacy = plans["legacy"]
+    assert (legacy["is_paid"], legacy["active"], legacy["billing_interval"]) == (
+        True,
+        False,
+        "month",
+    )
 
 
 def test_accounts_page_with_cursor_and_filters(service):
@@ -278,6 +360,19 @@ def test_every_request_is_logged_without_the_token(service, make_token):
         (f"{BASE}/accounts", 403, "k1"),
     ]
     assert all(token not in r.jti_hash and len(r.jti_hash) == 64 for r in rows)
+
+
+def test_a_refused_assertion_logs_the_kid_it_claims(service, make_token):
+    """Standard 15.3 step 4: use of a retired key must be traceable."""
+    service("/meta", token=make_token(_kid="retired-2026"))
+    service("/meta", token=make_token(_kid="evil\nkid" + "x" * 80))
+    service("/meta", token="not-a-jwt")
+    rows = list(InternalAccessLog.objects.order_by("id"))
+    assert [(r.status, r.kid, r.jti_hash) for r in rows] == [
+        (401, "retired-2026", ""),
+        (401, "evilkid" + "x" * 57, ""),
+        (401, "", ""),
+    ]
 
 
 def test_responses_are_not_cached(service):

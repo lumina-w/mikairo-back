@@ -11,8 +11,7 @@ from core.time import local_today
 from habits.models import Reminder
 from tracking.models import HabitLog
 from tracking.services.sync import decode_cursor, encode_cursor, purge_tombstones
-
-from .helpers import make_habit
+from tracking.tests.helpers import make_habit
 
 pytestmark = pytest.mark.django_db
 PUSH, PULL = "/api/v1/sync/push", "/api/v1/sync/pull"

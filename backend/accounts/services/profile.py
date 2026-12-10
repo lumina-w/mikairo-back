@@ -7,7 +7,7 @@ from django.db import transaction
 from django.http import HttpRequest
 from django.utils import timezone
 
-from ..models import Locale
+from accounts.models import Locale
 
 
 def _language_of(request: HttpRequest | None) -> str:

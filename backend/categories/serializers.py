@@ -1,8 +1,7 @@
 from rest_framework import serializers
 
+from categories.models import Category
 from core.enums import CategoryColor
-
-from .models import Category
 
 
 class CategorySerializer(serializers.ModelSerializer):

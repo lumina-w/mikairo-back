@@ -1,6 +1,6 @@
 from typing import Any
 
-from ..models import HabitLog, PeriodResult
+from tracking.models import HabitLog, PeriodResult
 
 
 def export_logs(user: Any) -> list[dict[str, Any]]:

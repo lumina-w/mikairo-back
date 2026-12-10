@@ -7,7 +7,6 @@ class ImportsConfig(AppConfig):
 
     def ready(self) -> None:
         from core import registry
-
-        from .services.jobs import purge_expired_jobs
+        from imports.services.jobs import purge_expired_jobs
 
         registry.register_cleaner(purge_expired_jobs)

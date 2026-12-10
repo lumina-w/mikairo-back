@@ -18,8 +18,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.tests.factories import UserFactory
-
-from .conftest import BASE, _public_pem
+from commercial.tests.conftest import BASE, _public_pem
 
 pytestmark = pytest.mark.django_db
 
@@ -30,9 +29,9 @@ ENDPOINTS = [
     (f"/accounts/{uuid.UUID(int=1)}", {}, "commercial.accounts:read"),
     ("/events", {}, "commercial.events:read"),
     ("/activity/daily", {"from": "2026-11-01", "to": "2026-11-30"}, "commercial.activity:read"),
-    ("/plans", {}, None),
-    ("/subscriptions", {}, None),
-    ("/payments", {}, None),
+    ("/plans", {}, "commercial.subscriptions:read"),
+    ("/subscriptions", {}, "commercial.subscriptions:read"),
+    ("/payments", {}, "commercial.payments:read"),
     ("/no-such-resource", {}, None),
 ]
 ENDPOINT_IDS = [path for path, _params, _scope in ENDPOINTS]

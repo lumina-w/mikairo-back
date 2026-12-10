@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import PeriodResult
+from tracking.models import PeriodResult
 
 
 @admin.register(PeriodResult)

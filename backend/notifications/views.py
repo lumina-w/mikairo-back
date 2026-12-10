@@ -10,10 +10,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from core.pagination import StandardCursorPagination
+from notifications.models import Notification
+from notifications.serializers import MilestoneSerializer, NotificationSerializer, ReadAllSerializer
 from tracking.models import Milestone
-
-from .models import Notification
-from .serializers import MilestoneSerializer, NotificationSerializer, ReadAllSerializer
 
 
 class Flags(serializers.Serializer):

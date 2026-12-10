@@ -6,13 +6,16 @@ from rest_framework import generics
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from categories.selectors.categories import categories_for
+from categories.serializers import (
+    CategoryInputSerializer,
+    CategorySerializer,
+    CategoryUpdateSerializer,
+)
+from categories.services.categories import create_category, delete_category, update_category
 from core.concurrency import ensure_not_stale
 from core.errors import field_error
 from core.schema import IF_UNMODIFIED_SINCE
-
-from .selectors.categories import categories_for
-from .serializers import CategoryInputSerializer, CategorySerializer, CategoryUpdateSerializer
-from .services.categories import create_category, delete_category, update_category
 
 
 class CategoryListView(generics.ListAPIView):

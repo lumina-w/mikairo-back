@@ -4,6 +4,15 @@ Rules for any coding agent that edits `mikairo-back`. `CLAUDE.md` holds the same
 rules for Claude Code; if the two ever differ, `CLAUDE.md` wins and this file
 is fixed in the same change.
 
+## Mandatory standard
+
+Before any change, read `.agents/agent-standard.md` and follow it. It is the
+Lúmina W agent standard, a byte-for-byte copy of `docs/agent-standard.md` in
+`lumina-w/engineering-standards`: branches, commits, verification, collision
+checks, pull requests, merging limits and documentation. Never edit the copy
+here; change the canonical file and recopy it. This file adds only what is
+specific to this repository and wins over the standard where they overlap.
+
 ## Scope
 
 The Django REST API and Celery jobs of Mikairo. Status: build phase (opened
@@ -30,7 +39,7 @@ Read `mikairo-docs/docs/VARIABLES.md`, `mikairo-docs/docs/product/mvp-scope.md`,
 
 ## Rules
 
-1. MVP only; non-MVP ideas go to `mikairo-docs/docs/ROADMAP.md`.
+1. MVP only; non-MVP ideas go to `mikairo-docs/docs/roadmap.md`.
 2. English in everything committed; user-facing strings translated to `es`
    and `en`; no em dashes, no emojis.
 3. Every query scoped to the authenticated user; 404 across users; no `user`

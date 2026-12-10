@@ -15,9 +15,8 @@ from core.periods import is_due, week_number, week_start
 from core.time import daterange, local_midnight, local_today
 from habits.models import Habit, HabitConfigVersion, HabitPause, HabitStatus
 from habits.services.pauses import paused_checker
-
-from ..models import HabitLog, NegativeStatus, PeriodResult
-from ..services.evaluation import (
+from tracking.models import HabitLog, NegativeStatus, PeriodResult
+from tracking.services.evaluation import (
     Outcome,
     Period,
     day_values,

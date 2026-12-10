@@ -8,7 +8,7 @@ from typing import Any
 
 from django.db.models import Aggregate, Count, FloatField, Max, Q, Sum
 
-from ..models import InternalAccessLog
+from commercial.models import InternalAccessLog
 
 AUTH_FAILURE_ALERT = 10
 

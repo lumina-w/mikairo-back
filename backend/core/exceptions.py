@@ -10,7 +10,7 @@ from rest_framework import exceptions as drf
 from rest_framework.response import Response
 from rest_framework.views import exception_handler as drf_exception_handler
 
-from .errors import TITLES, ApiError, ErrorCode
+from core.errors import TITLES, ApiError, ErrorCode
 
 logger = logging.getLogger(__name__)
 

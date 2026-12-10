@@ -10,6 +10,7 @@ from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError, field_error
 from core.time import local_date_of, local_midnight
+from focus.models import FocusPreset, FocusSession, FocusSource, FocusStatus
 from habits.models import TIME_UNITS, Habit
 from habits.services.pauses import ensure_logging_on
 from integrations.models import CalendarEventInstance
@@ -17,8 +18,6 @@ from integrations.selectors.calendar import block_in_progress
 from integrations.services.links import active_connection
 from tracking.services.evaluation import evaluate_habit
 from tracking.services.logs import clamp_updated_at, habit_of, not_found
-
-from ..models import FocusPreset, FocusSession, FocusSource, FocusStatus
 
 MAX_DURATION = timedelta(hours=24)
 

@@ -3,8 +3,7 @@ from typing import Any
 from django.utils.translation import gettext_lazy as _
 
 from core.errors import ApiError
-
-from ..models import FocusPreset
+from focus.models import FocusPreset
 
 
 def editable(preset: FocusPreset) -> FocusPreset:

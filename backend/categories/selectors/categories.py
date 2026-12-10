@@ -2,7 +2,7 @@ from typing import Any
 
 from django.db.models import Count, Q, QuerySet
 
-from ..models import Category
+from categories.models import Category
 
 
 def categories_for(user: Any) -> QuerySet[Category]:
