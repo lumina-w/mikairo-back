@@ -52,7 +52,7 @@ jobs:
     name: Build, scan and push the image
     needs: guard
     if: needs.guard.outputs.build == 'true'
-    uses: lumina-w/engineering-standards/.github/workflows/shared-cd-docker-publish.yml@v1.15.8
+    uses: lumina-w/engineering-standards/.github/workflows/shared-cd-docker-publish.yml@v3.1.0
     permissions:
       contents: read
       packages: write
